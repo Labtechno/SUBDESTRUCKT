@@ -100,7 +100,8 @@ static int testCrossLevers(const char* directory) {
   refresh(); TK_CHECK(m->getWidth()==1440&&m->getHeight()==900&&m->zoomPercent()==100);
   const auto initial=p.snapshotState();
   int choices=0;
-  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab<=2?3:1);++sub) {
+  std::set<int> modSwitches;
+  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab<=2?3:tab==4?15:1);++sub) {
     m->showSubContext(1,tab,tab==1 && sub?15+sub:tab==2 && sub==2?36:sub); refresh();
     bool contained=true;
     walk([&](juce::Component& c) {
@@ -113,8 +114,10 @@ static int testCrossLevers(const char* directory) {
       if(auto* q=dynamic_cast<SynapticTrack*>(&c)) {
         ++choices; TK_CHECK(!paramModulatable(q->boundId()));
         const bool fmSwitch = tab==1 && sub==2 && paramSpec(q->boundId()).type==ParamType::Bool;
-        if (fmSwitch) TK_CHECK(q->isDetent() && choiceCount(q->boundId())==0);
-        if (fmSwitch || q->boundId()==ParamId::WtZFund || q->boundId()==ParamId::WtZGain) {
+        const bool modSwitch=tab==4 && paramSpec(q->boundId()).type==ParamType::Bool;
+        if(modSwitch)modSwitches.insert(idx(q->boundId()));
+        if (fmSwitch || modSwitch) TK_CHECK(q->isDetent() && choiceCount(q->boundId())==0);
+        if (fmSwitch || modSwitch || q->boundId()==ParamId::WtZFund || q->boundId()==ParamId::WtZGain) {
           const juce::StringArray expected{"OFF","ON"};
           TK_CHECK(q->optionsShown()==expected);
         } else TK_CHECK(q->optionsShown().size()==choiceCount(q->boundId()));
@@ -126,6 +129,7 @@ static int testCrossLevers(const char* directory) {
     save(*m,"1440x900-sound-design-"+juce::String(tab)+(sub?"-"+juce::String(sub):juce::String()));
   }
   TK_CHECK(choices>30);
+  TK_CHECK(modSwitches.size()==13);
 
   // The original dropdown opens without writing a parameter. Keyboard selection
   // remains an ordinary discrete edit with one Undo, including lists >7 choices.

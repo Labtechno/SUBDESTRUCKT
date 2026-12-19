@@ -228,15 +228,13 @@ class LocatorFlash : public juce::Component, private juce::Timer {
 #include "ui/u1/Fm.inc"
 #include "ui/u1/Cross.inc"
 #include "ui/u1/Process.inc"
+#include "ui/u1/Modulation.inc"
 
 class SoundDesignView2 : public SpaceView {
  public:
   explicit SoundDesignView2(UiContext& c)
       : SpaceView(c),
-        nav_(tok::cross),
-        envPlate_(juce::String::fromUTF8("ENVELOPPES — EVOLUTION DANS LE TEMPS"), tok::mod),
-        lfoPlate_("MOUVEMENTS CYCLIQUES", tok::mod),
-        rndPlate_(nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW")), tok::mod) {
+        nav_(tok::cross) {
     day::enable(*this);
     getProperties().set("dayWorkflow", true);
     nav_.setTabs({tabName(0), tabName(1), tabName(2), tabName(3), tabName(4)});  // titres validés de la nomenclature (CROSS : nouveau texte)
@@ -258,15 +256,14 @@ class SoundDesignView2 : public SpaceView {
   }
 
   int numTabs() const override { return ctx_.matrixPage ? 6 : 5; }
-  // MM-4 : MODULATION a un second contexte, options des LFO montrées (exploration des commandes, UI04-COV / AX-01)
-  int numSubContexts(int tab) const override { return tab == 0 ? 3 : tab == 1 ? 18 : tab == 2 ? 37 : tab == 3 ? 10 : tab == 4 ? 2 : 1; }
+  int numSubContexts(int tab) const override { return tab == 0 ? 3 : tab == 1 ? 18 : tab == 2 ? 37 : tab == 3 ? 10 : tab == 4 ? 15 : 1; }
   juce::String subContextName(int tab, int sub) const override {
     if (tab == 3) return process_.title(sub);
     if (tab == 2) return cross_.title(sub);
     if (tab == 0) return wavetable_.title(sub);
     if (tab == 1 && sub>=16) return fm_.title(sub-15);
     if (tab == 1) return "OP" + juce::String(sub / 4 + 1) + juce::String::fromUTF8(" → OP") + juce::String(sub % 4 + 1);
-    return tab == 4 && sub == 1 ? juce::String("OPTIONS") : juce::String();
+    return tab == 4 ? modulation_.title(sub) : juce::String();
   }
   void showSubContext(int tab, int sub) override {
     if (tab == 3) return process_.show(sub);
@@ -279,8 +276,7 @@ class SoundDesignView2 : public SpaceView {
       fm_.network.selectSlot(routeSlot(s / 4 + 1, s % 4 + 1));
       return;
     }
-    if (tab != 4) return;
-    for (int k = 0; k < 4; ++k) setLfoOptions(k, sub == 1);
+    if (tab == 4) modulation_.show(sub);
   }
   juce::String tabName(int k) const override {
     switch (juce::jlimit(0, numTabs() - 1, k)) {
@@ -304,6 +300,7 @@ class SoundDesignView2 : public SpaceView {
     if (t != 0) wavetable_.close();
     if (t != 2) cross_.close();
     if (t != 3) process_.close();
+    if (t != 4) modulation_.close();
     if (t != 1) fm_.close();
     tab_ = t;
     nav_.setCurrent(tab_);
@@ -331,6 +328,7 @@ class SoundDesignView2 : public SpaceView {
   // R2-O (O-2) : commande visible d'une destination dans les quatre pages (page k), nullptr si aucune ; une commande
   // cachée (module d'un autre type, par exemple) ne compte pas (O-2d)
   juce::Component* findControl(ParamId id, int& page) const {
+    if (auto* c = const_cast<modpage::Page&>(modulation_).control(id)) {page=4;return c;}
     if (auto* c = process_.control(id)) { page = 3; return c; }
     if (auto* c = cross_.control(id)) { page = 2; return c; }
     if (auto* c = fm_.control(id)) { page = 1; return c; }
@@ -372,6 +370,7 @@ class SoundDesignView2 : public SpaceView {
     else showTab(k);
     if (k == 2) cross_.reveal(id);
     if (k == 3) process_.reveal(id);
+    if (k == 4) modulation_.control(id,true);
     if (k == 1) fm_.select(fm_.pageFor(id));
     if (k == 0) wavetable_.select(wavetable_.pageFor(id));
     auto* hit = findControl(id, k);  // après la navigation : mise en page à jour
@@ -420,7 +419,7 @@ class SoundDesignView2 : public SpaceView {
   static bool full(int pageW) { return pageW >= kFullPageW; }
   void cancelGestures() override {
     wavetable_.finish();
-    for (auto& e : envEd_) e->closeGesture();
+    modulation_.finish();
     if(matrixPage_)matrixPage_->closeGestures();
     fm_.finish();
     cross_.finish();
@@ -431,12 +430,6 @@ class SoundDesignView2 : public SpaceView {
     const auto pv = ctx_.proc.parameters().values();
     wavetable_.syncBank();
     process_.refreshState();
-    // LFO : courbes Custom
-    const auto curves = ctx_.proc.lfoCurves();
-    for (int k = 0; k < 4; ++k) {
-      const auto& cv = curves[static_cast<size_t>(k)];
-      lfoEd_[static_cast<size_t>(k)]->setCurve(cv);
-    }
     if (tab_ == 2) cross_.refresh();
     if (tab_ == 1) fm_.refresh();
     if (tab_ == 0) wavetable_.refresh();
@@ -451,8 +444,6 @@ class SoundDesignView2 : public SpaceView {
   void tick() override {
     syncTabs();                                // R2-O (O-2) : interrupteur de la page MATRIX
     if (tab_ == 5 && matrixPage_ != nullptr) matrixPage_->refresh();
-    for (auto* g : grips_) g->syncVisible();  // R2-O (O-1c) : interrupteur du lot
-    if (links_ != nullptr) links_->refresh();  // R2-O (O-1e)
     if (++ticks_ % 6 == 0) refreshState();  // cadence lente : état changé hors de l'hôte (préréglage, Undo, automation)
     if (tab_ == 0 || tab_ == 1) {           // réseau (profondeurs effectives, mode OFF) et ordre Z : repeints seulement s'ils changent
       if (tab_ == 1) fm_.refresh();
@@ -461,11 +452,7 @@ class SoundDesignView2 : public SpaceView {
     if (tab_ == 2) cross_.refresh();
     if (tab_ == 3) process_.refresh();
     else process_.refreshState();
-    if (tab_ == 4) {
-      for (auto& l : lfoEd_) l->tick();  // repère de phase (repeint seulement s'il bouge)
-      for (auto& e : envEd_)
-        if (e != nullptr) e->tick();  // Q-7 (ENV-EFF-01) : enveloppe jouée (repeinte seulement si elle change)
-    }
+    if(tab_==4)modulation_.refresh();
   }
 
   void resized() override {
@@ -563,240 +550,15 @@ class SoundDesignView2 : public SpaceView {
     process_.setBounds(0,0,r.getWidth(),std::max(processpage::Page::required(r.getWidth()),pages_[2].getHeight()));
   }
   // ------------------------------------------------------------------ MODULATION
-  struct EnvRow {
-    ModuleBox* box = nullptr;
-    RowTag* tag = nullptr;
-    Rule* rule = nullptr;
-    ModGrip* grip = nullptr;  // R2-O (O-1c) : poignée de la source
-    Group knobs, choices;
-  };
-  struct LfoRow {
-    ModuleBox* box = nullptr;
-    RowTag* tag = nullptr;
-    Rule* rule = nullptr;
-    ModGrip* grip = nullptr;
-    Group knobs;
-    Group opts;                  // MM-4 : DELAY, RISE, SMOOTH, ONE SHOT (aux places des réglages, derrière OPTIONS)
-    ActionCell* optBtn = nullptr;
-    bool showOpts = false;       // état de l'éditeur seulement (ni preset ni projet)
-  };
-  // MM-4 (décision du propriétaire du 2026-12-04) : un clic sur OPTIONS remplace les 6 réglages du LFO par ses 4 options
-  void setLfoOptions(int k, bool on) {
-    auto& row = lfo_[static_cast<size_t>(k)];
-    row.showOpts = on;
-    for (auto& c : row.knobs) c->setVisible(!on);
-    for (auto& c : row.opts) c->setVisible(on);
-    if (row.optBtn != nullptr) row.optBtn->setToggleState(on, juce::dontSendNotification);
-    layoutLfoPlate();
-  }
-  bool lfoOptionsShown(int k) const { return lfo_[static_cast<size_t>(juce::jlimit(0, 3, k))].showOpts; }
-  void buildModulation() {
-    auto& pg = pages_[3];
-    for (auto* p : {&envPlate_, &lfoPlate_, &rndPlate_}) pg.addAndMakeVisible(*p);
-    links_ = std::make_unique<ModLinksCounter>(ctx_);
-    lfoPlate_.addChildComponent(*links_);
-    using P = ParamId;
-    static const char* envNames[5] = {"AMP", "ENV 1", "ENV 2", "ENV 3", "ENV 4"};
-    for (int e = 0; e < 5; ++e) {
-      auto& row = env_[static_cast<size_t>(e)];
-      row.box = &own<ModuleBox>(envPlate_);
-      row.tag = &own<RowTag>(envPlate_, envNames[e], tok::mod, false);
-
-      if (e > 0) row.rule = &own<Rule>(envPlate_);
-      envEd_[static_cast<size_t>(e)] = std::make_unique<TimeEnvelopeEditor>(ctx_);
-      envEd_[static_cast<size_t>(e)]->setEnvelope(e);
-      {  // R2-P : bulle de l'écran (ses poignées de courbure ont la leur)
-        static const char* envRef[5] = {"ui.sd.env_screen.amp", "ui.sd.env_screen.wt", "ui.sd.env_screen.fm", "ui.sd.env_screen.aux1", "ui.sd.env_screen.aux2"};
-        help::tag(*envEd_[static_cast<size_t>(e)], envRef[e], help::Gest::EnvScreen);
-      }
-      envPlate_.addAndMakeVisible(*envEd_[static_cast<size_t>(e)]);
-      const auto ps = EnvelopeEditor::paramsOf(e);  // delay, attack, hold, decay, sustain, release
-      static const char* caps[6] = {"DLY", "ATK", "HOLD", "DEC", "SUS", "REL"};
-      for (size_t k = 0; k < ps.size() && k < 6; ++k) row.knobs.push_back(make(envPlate_, ps[k], caps[k], tok::mod));
-      if (e == 0) {
-        row.knobs.push_back(make(envPlate_, P::AmpVelocity, "VEL", tok::mod));
-        fill(envPlate_, row.choices, tok::mod, {{P::AmpCurve, "CURVE"}, {P::AmpTrigger, "TRIG"}, {P::AmpSync, "SYNC"}});
-      } else {
-        // bloc principal de 8 (DELAY à LOOP) par enveloppe ; TRIGGER et SYNC ajoutés plus tard, par paires
-        const auto at = [e](ParamId wt) { return static_cast<ParamId>(idx(wt) + (idx(ParamId::EnvFmDelay) - idx(ParamId::EnvWtDelay)) * (e - 1)); };
-        const auto at2 = [e](ParamId wt) { return static_cast<ParamId>(idx(wt) + (idx(ParamId::EnvFmTrigger) - idx(ParamId::EnvWtTrigger)) * (e - 1)); };
-        fill(envPlate_, row.choices, tok::mod, {{at(P::EnvWtCurve), "CURVE"}, {at2(P::EnvWtTrigger), "TRIG"}, {at(P::EnvWtLoop), "LOOP"}, {at2(P::EnvWtSync), "SYNC"}});
-      }
-    }
-    for (int k = 0; k < 4; ++k) {
-      auto& row = lfo_[static_cast<size_t>(k)];
-      row.box = &own<ModuleBox>(lfoPlate_);
-      row.tag = &own<RowTag>(lfoPlate_, "LFO" + juce::String(k + 1), tok::mod, false);
-
-      if (k > 0) row.rule = &own<Rule>(lfoPlate_);
-      lfoEd_[static_cast<size_t>(k)] = std::make_unique<LfoScreen>(ctx_, k);
-      help::tag(*lfoEd_[static_cast<size_t>(k)], "ui.sd.lfo_screen." + juce::String(k + 1), help::Gest::LfoScreen);  // R2-P
-      // RM-LFO-01 (M-7) : repère sur la phase de lecture publiée par le moteur (T-10, fin de bloc) ; c'est un état du
-      // moteur (règle B2-06) : aucun repère tant qu'aucun bloc n'est publié, puis la dernière phase publiée
-      lfoEd_[static_cast<size_t>(k)]->phaseSource = [this, k] {
-        return ctx_.watch.published() ? ctx_.proc.telemetry().lfoPhase[static_cast<size_t>(k)].load(std::memory_order_relaxed) : -1.0;
-      };
-      lfoPlate_.addAndMakeVisible(*lfoEd_[static_cast<size_t>(k)]);
-      const auto L = [k](ParamId p1) { return static_cast<ParamId>(idx(p1) + (idx(ParamId::Lfo2Shape) - idx(ParamId::Lfo1Shape)) * k); };
-      fill(lfoPlate_, row.knobs, tok::mod,
-           {{L(P::Lfo1Shape), "SHAPE"}, {L(P::Lfo1Rate), "RATE"}, {L(P::Lfo1Sync), "SYNC"}, {L(P::Lfo1Phase), "PHASE"}, {L(P::Lfo1Div), "DIV"}, {L(P::Lfo1Retrig), "RETRIG"}});
-      // MM-4 : options du LFO, cachées tant qu'OPTIONS n'est pas allumé
-      const auto LO = [k](ParamId p1) { return static_cast<ParamId>(idx(p1) + 4 * k); };
-      fill(lfoPlate_, row.opts, tok::mod, {{LO(P::Lfo1Delay), "DELAY"}, {LO(P::Lfo1Rise), "RISE"}, {LO(P::Lfo1Smooth), "SMOOTH"}, {LO(P::Lfo1OneShot), "ONE SHOT"}});
-      for (auto& c : row.opts) c->setVisible(false);
-      // libellé et nom complet validés le 2026-12-04 (MM4-LABEL-ADDITIONS.csv)
-      const std::string optRef = "sound.mod.lfo" + std::to_string(k + 1) + ".options";
-      row.optBtn = &own<ActionCell>(lfoPlate_, nomenclatureText(optRef.c_str(), nomen::kOut, "OPTIONS"), tok::mod);
-      row.optBtn->setClickingTogglesState(true);
-      row.optBtn->setComponentID(juce::String("action:") + optRef);
-      row.optBtn->setTitle(juce::String::fromUTF8(labels::fullName(optRef.c_str(), nomen::kOut)));
-      row.optBtn->setTooltip("LFO" + juce::String(k + 1) + juce::String::fromUTF8(": show DELAY, RISE, SMOOTH and ONE SHOT in place of the main controls; click again to return."));
-      row.optBtn->onClick = [this, k] { setLfoOptions(k, lfo_[static_cast<size_t>(k)].optBtn->getToggleState()); };
-      help::tag(*row.optBtn, "ui.sd.lfo_options." + juce::String(k + 1), help::Gest::Switch, help::textCaption());  // R2-P
-    }
-    const auto rsec = [this](const char* t, std::initializer_list<Item> items, std::initializer_list<ModSource> srcs) {
-      Section s;
-      auto& card = own<ModuleBox>(rndPlate_);
-      card.setComponentID("mod.source.card." + juce::String(static_cast<int>(rndSecs_.size())));
-      s.label = &own<SectionLabel>(rndPlate_, juce::String::fromUTF8(t));
-      fill(rndPlate_, s.items, tok::mod, items);
-      (void)srcs;
-      rndSecs_.push_back(std::move(s));
+  void buildModulation(){
+    for(int k=0;k<4;k++)modulation_.screens[k]->phaseSource=[this,k]{
+      return ctx_.watch.published() ? ctx_.proc.telemetry().lfoPhase[static_cast<size_t>(k)].load(std::memory_order_relaxed) : -1.0;
     };
-    using MS = ModSource;
-    rsec("Random", {{P::RndHoldRate, "S&H RATE"}, {P::RndSmoothRate, "SMOOTH"}}, {MS::RandomHold, MS::RandomSmooth});
-    rsec("Chaos", {{P::ChaosRate, "RATE"}}, {MS::Chaos});
-    rsec("Follower 1 / WT", {{P::Fol1Attack, "ATK"}, {P::Fol1Release, "REL"}}, {MS::Follower1});
-    rsec("Follower 2 / FM", {{P::Fol2Attack, "ATK"}, {P::Fol2Release, "REL"}}, {MS::Follower2});
-    rsec("Follower 3 / GLOBAL", {{P::Fol3Attack, "ATK"}, {P::Fol3Release, "REL"}}, {MS::Follower3});
+    pages_[3].addAndMakeVisible(modulation_);
   }
-  static int envRowHeight(int width) { return width >= 720 ? 114 : 22 + 110 + 2 * 78 + 8; }
-  static int envPlateHeight(int width) { return 50 + 5 * envRowHeight(width); }
-  int modulationHeight(int width) const {
-    if (width >= 1280) return envPlateHeight(width * 60 / 100 - 16) + 152;
-    return envPlateHeight(width - 16) + 680 + std::max(144, 36 + rndContentHeight(width - 20)) + 16;
-  }
-  void layoutModulation(juce::Rectangle<int> r) {
-    if (r.getWidth() >= 1280) {
-      auto bottom = r.removeFromBottom(144);
-      rndPlate_.setBounds(bottom);
-      r.removeFromBottom(8);
-      envPlate_.setBounds(r.removeFromLeft(r.getWidth() * 60 / 100));
-      r.removeFromLeft(8);
-      lfoPlate_.setBounds(r);
-    } else {
-      envPlate_.setBounds(r.removeFromTop(envPlateHeight(r.getWidth() - 16)));
-      r.removeFromTop(8);
-      lfoPlate_.setBounds(r.removeFromTop(680));
-      r.removeFromTop(8);
-      rndPlate_.setBounds(r.removeFromTop(std::max(144, 36 + rndContentHeight(r.getWidth() - 20))));
-    }
-    layoutEnvPlate();
-    layoutLfoPlate();
-    layoutRndPlate();
-  }
-  void layoutEnvPlate() {
-    auto c = inner(envPlate_);
-    const int rh = c.getWidth() >= 720 ? std::max(114, c.getHeight() / 5) : envRowHeight(c.getWidth());
-    for (int e = 0; e < 5; ++e) {
-      auto& row = env_[e];
-      const int y = c.getY() + e * rh;
-      row.box->setBounds(c.getX(), y, c.getWidth(), rh - 5);
-      if (row.rule) row.rule->setVisible(false);
-      if (c.getWidth() >= 720) {
-        const int controlsW = 7 * 60;
-        const int ew = c.getWidth() - controlsW - 84;
-        const int x = c.getRight() - controlsW - 8;
-        row.tag->setBounds(c.getX() + 8, y + 9, 60, 22);
-        envEd_[e]->setBounds(c.getX() + 68, y + 8, ew, rh - 22);
-        const int knobH = rh < 118 ? 66 : 70;
-        for (size_t k = 0; k < row.knobs.size(); ++k) row.knobs[k]->setBounds(x + int(k) * 60, y + 4, 58, knobH);
-        const int choiceW = controlsW / static_cast<int>(row.choices.size());
-        for (size_t k = 0; k < row.choices.size(); ++k) row.choices[k]->setBounds(x + int(k) * choiceW, y + 4 + knobH, choiceW - 5, 38);
-      } else {
-        row.tag->setBounds(c.getX() + 8, y + 4, 80, 20);
-        envEd_[e]->setBounds(c.getX() + 8, y + 28, c.getWidth() - 16, 104);
-        const int knobW = (c.getWidth() - 16) / 7;
-        for (size_t k = 0; k < row.knobs.size(); ++k) row.knobs[k]->setBounds(c.getX() + 8 + int(k) * knobW, y + 136, knobW - 4, 70);
-        const int choiceW = (c.getWidth() - 16) / 4;
-        for (size_t k = 0; k < row.choices.size(); ++k) row.choices[k]->setBounds(c.getX() + 8 + int(k) * choiceW, y + 210, choiceW - 5, 58);
-      }
-    }
-  }
-  void layoutLfoPlate() {
-    auto c = inner(lfoPlate_);
-    const int cw = (c.getWidth() - 10) / 2, rh = c.getHeight() / 2;
-    if (links_) links_->setBounds(lfoPlate_.getWidth() - 132, 4, 120, 18);
-    for (int k = 0; k < 4; ++k) {
-      auto& row = lfo_[k];
-      const int x = c.getX() + (k % 2) * (cw + 10), y = c.getY() + (k / 2) * rh;
-      row.box->setBounds(x, y, cw, rh - 8);
-      if (row.rule) row.rule->setVisible(false);
-      row.tag->setBounds(x + 10, y + 5, 72, 24);
-      row.optBtn->setBounds(x + cw - 108, y + 4, 100, 26);
-      const int eh = std::max(80, rh - 186);
-      lfoEd_[k]->setBounds(x + 8, y + 36, cw - 16, eh);
-      const int cellW = (cw - 16) / 3;
-      for (size_t j = 0; j < row.knobs.size(); ++j)
-        row.knobs[j]->setBounds(x + 8 + int(j % 3) * cellW, y + 42 + eh + int(j / 3) * 66, cellW - 4, 64);
-      const int optionW = (cw - 16) / 2;
-      for (size_t j = 0; j < row.opts.size(); ++j)
-        row.opts[j]->setBounds(x + 8 + int(j % 2) * optionW, y + 42 + eh + int(j / 2) * 66, optionW - 5, 64);
-    }
-  }
-  // aléatoire et suiveurs : groupes en flux (une rangée à 1440, plusieurs sur une page étroite)
-  int rndContentHeight(int innerW) const {
-    Flow f(0, 0, innerW, 26);
-    for (const auto& sct : rndSecs_) f.place(std::max(static_cast<int>(sct.items.size()) * 68 - 4, 90), sg::kSecH + 10 + sg::kCellH);
-    return f.bottom();
-  }
-  void layoutRndPlate() {
-    using namespace sg;
-    auto c = inner(rndPlate_);
-    if (c.getWidth() >= 1200) {
-      const int cardW = (c.getWidth() - 4 * 8) / 5;
-      for (size_t n = 0; n < rndSecs_.size(); ++n) {
-        auto& sct = rndSecs_[n];
-        const int x = c.getX() + int(n) * (cardW + 8);
-        if (auto* box = rndPlate_.findChildWithID("mod.source.card." + juce::String(int(n)))) box->setBounds(x, c.getY(), cardW, c.getHeight());
-        sct.label->setBounds(x + 10, c.getY() + 5, cardW - 20, 24);
-        const int itemW = (cardW - 20) / static_cast<int>(sct.items.size());
-        for (size_t k = 0; k < sct.items.size(); ++k)
-          sct.items[k]->setBounds(x + 10 + int(k) * itemW, c.getY() + 32, itemW - 5, 66);
-      }
-      return;
-    }
-    Flow f(c.getX() + 4, c.getY() + 4, c.getWidth() - 4, 26);
-    for (size_t n = 0; n < rndSecs_.size(); ++n) {
-      auto& sct = rndSecs_[n];
-      const int w = std::max(static_cast<int>(sct.items.size()) * 68 - 4, 90);
-      const auto b = f.place(w, kSecH + 10 + kCellH);
-      if (auto* box = rndPlate_.findChildWithID("mod.source.card." + juce::String(int(n)))) box->setBounds(b.expanded(3));
-      sct.label->setBounds(b.getX(), b.getY(), w, kSecH);
-      grid(sct.items, b.getX(), b.getY() + kSecH + 6, static_cast<int>(sct.items.size()), 68, kCellH);
-      for (size_t k = 0; k < sct.grips.size(); ++k)  // à droite de l'intitulé, dans sa rangée
-        sct.grips[k]->setBounds(b.getRight() - static_cast<int>(sct.grips.size() - k) * 20, b.getY() - 1, 18, 16);
-    }
-  }
-
-  // ------------------------------------------------------------------ pile : page plus étroite que les maquettes
-  // (Inspector ancré, petite fenêtre, zoom) : plaques empilées sur toute la largeur, défilement en hauteur seulement
-  struct Flow {
-    int x0, w, gap, x, y, rowH = 0;
-    Flow(int x0_, int y0, int w_, int gap_) : x0(x0_), w(w_), gap(gap_), x(x0_), y(y0) {}
-    juce::Rectangle<int> place(int bw, int bh) {
-      if (x > x0 && x + bw > x0 + w) x = x0, y += rowH + gap, rowH = 0;
-      const juce::Rectangle<int> r(x, y, bw, bh);
-      x += bw + gap;
-      rowH = std::max(rowH, bh);
-      return r;
-    }
-    int bottom() const { return y + rowH; }
-  };
-  int stackModulation(juce::Rectangle<int> r) {
-    const int h = modulationHeight(r.getWidth());
-    layoutModulation(r.withHeight(h));
-    return h;
+  static int modulationHeight(int w){return modpage::Page::required(w);}
+  void layoutModulation(juce::Rectangle<int> r){
+    modulation_.setBounds(0,0,r.getWidth(),std::max(modulationHeight(r.getWidth()),pages_[3].getHeight()));
   }
 
   // ------------------------------------------------------------------ état
@@ -810,16 +572,9 @@ class SoundDesignView2 : public SpaceView {
   std::unique_ptr<LocatorFlash> flash_;      // R2-O (O-2d) : cadre de repérage
   std::vector<std::unique_ptr<juce::Component>> deco_;  // intitulés, filets, fonds (non interactifs)
   crosspage::Page cross_{ctx_};
-  Plate envPlate_, lfoPlate_, rndPlate_;
-  std::vector<Section> rndSecs_;
-  std::vector<ModGrip*> grips_;  // R2-O (O-1c) : toutes les poignées de la vue (visibles avec l'interrupteur du lot)
-  std::unique_ptr<ModLinksCounter> links_;  // R2-O (O-1e) : « Links n / 64 », en-tête de la plaque LFO
+  modpage::Page modulation_{ctx_};
   processpage::Page process_{ctx_};
   int ticks_=0;
-  std::array<EnvRow, 5> env_;
-  std::array<std::unique_ptr<TimeEnvelopeEditor>, 5> envEd_;
-  std::array<LfoRow, 4> lfo_;
-  std::array<std::unique_ptr<LfoScreen>, 4> lfoEd_;
 };
 
 }  // namespace

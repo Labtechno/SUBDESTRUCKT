@@ -391,3 +391,9 @@ Même identifiant, même ordre. En C2, les noms courts de FREQ MODE restent auss
 | cross.bus.mode | RAW, NORM | RAW, NORMALIZED |
 | cross.audio.mode | MIX, XFADE, RING, AM | MIX, CROSSFADE, RING, AM |
 | cross.audio.am_dir | WT→FM, FM→WT | WT > FM, FM > WT |
+
+### A6 · Correspondances de MODULATION
+
+- M001–M085. ENVELOPES reste le premier titre. Le zoom de cadrage devient SHOW ALL. CURVE conserve ses rangs LIN et EXP sous les noms LINEAR et EXPONENTIAL. Les quatre LOOP et les cinq TRIG et SYNC passent aux crans, sans LOOP sur AMP.
+- M086–M133. Les huit cases SHAPE de SHAPES conservent les indices et les alias du registre visuel. DIV garde ses quinze choix. Chaque ancienne touche OPTIONS donne son titre à la carte OPTIONS toujours visible du même LFO, sans bascule.
+- M134–M142. Le titre RANDOM · CHAOS · FOLLOW devient RANDOM & FOLLOWERS. Les neuf réglages gardent leurs noms courts. Les [variantes par identifiant et indice](../U1-LABEL-ADDITIONS.csv) complètent les témoins historiques.

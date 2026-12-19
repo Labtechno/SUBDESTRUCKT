@@ -55,6 +55,7 @@ struct LocalTabs final : TabStrip {
   bool helpAt(juce::Point<int> local,help::Lang,help::Spot& s) const override {
     for (int i=0;i<count();++i) if (tabBox(i).contains(local.toFloat())) {
       s.ref=getComponentID()=="u1.cross.tabs" ? "ui.u1.cross.tab"+S(i+1) : S("ui.u1.wt.views");
+      if (getComponentID()=="u1.mod.tabs") s.ref=i==0?"ui.u1.mod.env.tiles":i==1?"ui.u1.mod.lfo.tiles":"ui.u1.mod.random.tiles";
       if (getComponentID().startsWith("u1.process.")) {
         static constexpr const char* keys[]={"wt","fm","global","full","wave","harmonics","layers"};
         s.ref="ui.u1.process."+S(keys[i+(modes_?4:0)]);

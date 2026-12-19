@@ -412,7 +412,7 @@ void testUiCoherence() {
       main->showSubTab(space, tab);
       main->refreshNow();
     }
-  constexpr int selections[] = {3,18,37,10,2,1};
+  constexpr int selections[] = {3,18,37,10,15,1};
   for (int tab = 0; tab < 6; ++tab) {
     layoutOk &= main->numSubContexts(1,tab) == selections[tab];
     for (int sub = 0; sub < selections[tab]; ++sub) {

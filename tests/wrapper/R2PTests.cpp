@@ -810,7 +810,7 @@ static bool checkBubbleFit(bool sourceOnly) {
       }
     return -1;
   };
-  int sourceBubbles = 0, tensorBubbles = 0, enabledBubbles = 0, wtBubbles = 0, fmBubbles = 0, crossBubbles = 0, processBubbles = 0;
+  int sourceBubbles = 0, tensorBubbles = 0, enabledBubbles = 0, wtBubbles = 0, fmBubbles = 0, crossBubbles = 0, processBubbles = 0, modBubbles = 0;
   for (const auto& t : help::texts()) {
     const bool source = juce::String(t.ref) == "ui.mx.source";
     const bool t5 = juce::String(t.ref).startsWith("ui.t5.") || juce::String(t.ref) == "ui.bar.tab.tensor";
@@ -847,6 +847,7 @@ static bool checkBubbleFit(bool sourceOnly) {
         if (juce::String(t.ref).startsWith("ui.u1.fm.")) ++fmBubbles;
         if (juce::String(t.ref).startsWith("ui.u1.cross.")) ++crossBubbles;
         if (juce::String(t.ref).startsWith("ui.u1.process.")) ++processBubbles;
+        if (juce::String(t.ref).startsWith("ui.u1.mod.")) ++modBubbles;
         if (t5) ++tensorBubbles;
         if (enabled) ++enabledBubbles;
         if (tl.getWidth() > (source || t5 || enabled ? 360.0f : SymbioticLook::kTooltipTextMaxW + 0.5f)) ++wide;
@@ -865,8 +866,8 @@ static bool checkBubbleFit(bool sourceOnly) {
   }
   const bool ok = sourceBubbles == 4 && SymbioticLook::kTooltipTextMaxW == 360.0f &&
                   boundsBad == 0 && cut == 0 && wide == 0 &&
-                  (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles - crossBubbles - processBubbles == 3916 && tensorBubbles == 95 * 4 &&
-                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 136 * 4 && crossBubbles == 17 * 4 && processBubbles == 14 * 4 && bubbles == 4300 + 34 * 4 + 136 * 4 + 17 * 4 + 14 * 4));
+                  (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles - crossBubbles - processBubbles - modBubbles == 3916 && tensorBubbles == 95 * 4 &&
+                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 136 * 4 && crossBubbles == 17 * 4 && processBubbles == 14 * 4 && modBubbles == 12 * 4 && bubbles == 4300 + 12 * 4 + 34 * 4 + 136 * 4 + 17 * 4 + 14 * 4));
   if (sourceOnly) return ok;
   TK_CHECK(ok);
   tk::result("RP-FIT-01", ok,
@@ -1369,6 +1370,7 @@ void testR2PGestures() {
   } else {
     g.ok("ecran d'enveloppe", false, "introuvable");
   }
+  rig.m->showSubContext(1,4,5);rig.m->refreshLayout();
   if (auto* lf = firstShowingP<LfoScreen>(*rig.m, [](LfoScreen& s) { return s.lfo() == 0; })) {
     const auto pa = lf->getLocalBounds().toFloat().reduced(20.0f);
     rig.dragBy(*lf, pa.getCentre(), {0.0f, -15.0f});

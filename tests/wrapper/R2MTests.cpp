@@ -339,6 +339,7 @@ void testR2MEnvelope() {
   int ticksChecked = 0, ticksBad = 0;
   double worstTickPx = 0.0;
   for (auto* e : eds) {
+    r.m->showSubContext(1,4,e->envelope());r.m->refreshLayout();
     const auto sync = e->envelope() == 0 ? ParamId::AmpSync : static_cast<ParamId>(idx(ParamId::EnvWtSync) + 2 * (e->envelope() - 1));
     for (int mode = 0; mode < 4; ++mode) {
       r.set(sync, mode == 3 ? 1.0f : 0.0f);
@@ -363,6 +364,7 @@ void testR2MEnvelope() {
     e->resetWindow();
   }
   // (b) instants dessinés = instants du moteur (48 kHz), Linear et Exponential, enveloppe AMP
+  r.m->showSubContext(1,4,0);r.m->refreshLayout();
   auto* amp = eds[0];
   double worstTimeErr = 0.0;
   int timeBad = 0;
@@ -392,6 +394,7 @@ void testR2MEnvelope() {
   int drags = 0, dragBad = 0, wrongParam = 0, gestureBad = 0;
   double worstHandlePx = 0.0;
   for (auto* e : eds) {
+    r.m->showSubContext(1,4,e->envelope());r.m->refreshLayout();
     const auto ids = EnvelopeEditor::paramsOf(e->envelope());
     const auto curveId = e->envelope() == 0 ? ParamId::AmpCurve : static_cast<ParamId>(idx(ParamId::EnvWtCurve) + 8 * (e->envelope() - 1));
     for (int curve = 0; curve < 2; ++curve) {
@@ -438,6 +441,7 @@ void testR2MEnvelope() {
   // (d) segments tirés : attaque vers le haut = Exponential, décroissance vers le haut = Linear (enveloppe WT)
   int curveBad = 0;
   {
+    r.m->showSubContext(1,4,1);r.m->refreshLayout();
     auto* e = eds[1];
     const auto ids = EnvelopeEditor::paramsOf(1);
     const float start[6] = {0.0f, 0.2f, 0.0f, 0.3f, 0.4f, 0.3f};
@@ -498,6 +502,10 @@ void testR2MLfo() {
   std::fprintf(stderr, "[R2-M : apercu des LFO (RM-LFO-01)]\n");
   RigM r;
   auto screens = r.find<LfoScreen>();
+  const auto selectLfo=[&](int k){
+    r.m->showSubContext(1,4,5+k);r.m->refreshLayout();r.m->refreshNow();
+    TK_CHECK(screens[size_t(k)]->isShowing());
+  };
   TK_CHECK(screens.size() == 4);
   if (screens.size() != 4) return;
   // formes de l'aperçu = formules du moteur (formes déterministes 0 à 4)
@@ -515,7 +523,7 @@ void testR2MLfo() {
     for (int shape : {0, 7, 2, 7}) {
       r.set(static_cast<ParamId>(idx(ParamId::Lfo1Shape) + 6 * k), static_cast<float>(shape));
       r.m->refreshNow();
-      auto* s = screens[static_cast<size_t>(k)];
+      selectLfo(k); auto* s = screens[static_cast<size_t>(k)];
       if (s->custom() != (shape == 7) || s->editor().isVisible() != (shape == 7)) ++visBad;
     }
   // conversion : LFO1 en sinus, la crête tirée de 20 px vers le bas devient un point Custom sous la souris
@@ -524,7 +532,7 @@ void testR2MLfo() {
   {
     r.set(ParamId::Lfo1Shape, 0.0f);
     r.m->refreshNow();
-    auto* s = screens[0];
+    selectLfo(0); auto* s = screens[0];
     const auto a = s->editor().plotArea();
     const juce::Point<float> peak(a.getX() + 0.25f * a.getWidth(), a.getY());
     const auto to = peak + juce::Point<float>(2.0f, 20.0f);
@@ -546,7 +554,7 @@ void testR2MLfo() {
   // repère de phase : placé à la phase fournie, absent sans phase (puis source de la vue en service rétablie)
   int markBad = 0;
   {
-    auto* s = screens[1];
+    selectLfo(1); auto* s = screens[1];
     const auto keep = s->phaseSource;
     const auto a = s->editor().plotArea();
     s->phaseSource = [] { return 0.3; };
@@ -638,7 +646,7 @@ void testR2MLfo() {
         }
         prev[j] = p;
         // (e) repère de la vue en service à la phase publiée
-        auto* s = screens[static_cast<size_t>(j)];
+        selectLfo(j); auto* s = screens[static_cast<size_t>(j)];
         const auto a = s->editor().plotArea();
         const double want = a.getX() + p * a.getWidth();
         const double ee = s->phaseMarkerX() < 0.0f ? 1e9 : std::abs(s->phaseMarkerX() - want);
@@ -668,7 +676,7 @@ void testR2MLfo() {
   int keepBad = 0;
   for (int k = 0; k < 31; ++k) r.m->refreshNow();
   for (int j = 0; j < 4; ++j) {
-    auto* s = screens[static_cast<size_t>(j)];
+    selectLfo(j); auto* s = screens[static_cast<size_t>(j)];
     const auto a = s->editor().plotArea();
     const double want = a.getX() + tel.lfoPhase[static_cast<size_t>(j)].load() * a.getWidth();
     keepBad += (s->phaseMarkerX() >= 0.0f && std::abs(s->phaseMarkerX() - want) <= 1.0) ? 0 : 1;
@@ -890,8 +898,8 @@ void testR2MLayout() {
   int cases1 = 0, scroll1 = 0, over1 = 0, cut1 = 0, plates1 = 0, minCtl = 1 << 30;
   std::string first1;
   for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}})
-    for (int tab = 0; tab < 4; ++tab)
-      for (int sub = 0; sub < (tab <= 2 ? 3 : 10); ++sub)
+    for (int tab = 0; tab < 5; ++tab)
+      for (int sub = 0; sub < (tab <= 2 ? 3 : tab==3?10:15); ++sub)
       for (int worst = 0; worst < (tab >= 2 ? 2 : 1); ++worst) {
         worstProcess(r, worst == 1);
         r.host.setBounds(0, 0, sz.x, sz.y);
@@ -915,20 +923,20 @@ void testR2MLayout() {
         if (first1.empty() && !lc.first.empty()) first1 = std::string(kPages[tab]) + " " + std::to_string(sz.x) + " : " + lc.first;
       }
   worstProcess(r, false);
-  const bool ok1 = cases1 == 64 && wrongCounts == 0 && scroll1 == 0 && over1 == 0 && cut1 == 0 && plates1 == 0 && minCtl > 0;
+  const bool ok1 = cases1 == 124 && wrongCounts == 0 && scroll1 == 0 && over1 == 0 && cut1 == 0 && plates1 == 0 && minCtl > 0;
   TK_CHECK(ok1);
   tk::result("RM-LAY-01", ok1,
-             "%d cas (WAVETABLE x3, FM x3, CROSS x3, PROCESS a 1440 x 900 et 1920 x 1200, rang 2 aussi avec F4 + Y1 + D2) : page qui defile %d, chevauchements %d, commandes coupees %d, "
+             "%d cas (WAVETABLE x3, FM x3, CROSS x3, PROCESS x10, MODULATION x15 a 1440 x 900 et 1920 x 1200, rang 2 aussi avec F4 + Y1 + D2) : page qui defile %d, chevauchements %d, commandes coupees %d, "
              "plaques hors de la vue %d (au moins %d commandes par page)%s%s",
              cases1, scroll1, over1, cut1, plates1, minCtl, first1.empty() ? "" : " ; premier : ", first1.c_str());
   // RM-LAY-02 : 1600 x 1000 et 1440 x 900 : tout atteignable par défilement, sans chevauchement
   wrongCounts = 0;
   int cases2 = 0, over2 = 0, out2 = 0, noScroll2 = 0, wide2 = 0;
   std::string first2;
-  // En A5 WAVETABLE, FM, CROSS et PROCESS ont migré. Les autres pages gardent les cadres injectés de 65164c73-1.
+  // En A6 les cinq premières pages ont migré. Les autres pages gardent les cadres injectés de 65164c73-1.
   for (const juce::Point<int> oldSize : {juce::Point<int>{1180, 760}, {960, 640}})
-    for (int tab = 0; tab < 4; ++tab)
-    for (int sub = 0; sub < (tab <= 2 ? 3 : 10); ++sub) {
+    for (int tab = 0; tab < 5; ++tab)
+    for (int sub = 0; sub < (tab <= 2 ? 3 : tab==3?10:15); ++sub) {
       const auto sz = oldSize.x == 1180 ? juce::Point<int>{1600, 1000} : juce::Point<int>{1440, 900};
       r.host.setBounds(0, 0, sz.x, sz.y);
       r.m->setBounds(0, 0, sz.x, sz.y);
@@ -988,10 +996,10 @@ void testR2MLayout() {
     if (first2.empty() && !lc.first.empty()) first2 = "PROCESS " + std::to_string(sz.x) + " apres changement de type : " + lc.first;
     worstProcess(r, false);
   }
-  const bool ok2 = cases2 == 40 && wrongCounts == 0 && over2 == 0 && out2 == 0 && noScroll2 == 0 && wide2 == 0;
+  const bool ok2 = cases2 == 70 && wrongCounts == 0 && over2 == 0 && out2 == 0 && noScroll2 == 0 && wide2 == 0;
   TK_CHECK(ok2);
   tk::result("RM-LAY-02", ok2,
-             "%d cas (WAVETABLE x3, FM x3 et CROSS x3 a 1600 x 1000 et 1440 x 900, PROCESS x10 aux deux tailles, PROCESS aussi apres changement de type a l'affichage) : vue plus grande que sa fenetre sans defilement %d, "
+             "%d cas (WAVETABLE x3, FM x3 et CROSS x3 a 1600 x 1000 et 1440 x 900, MODULATION x15, PROCESS x10 aux deux tailles, PROCESS aussi apres changement de type a l'affichage) : vue plus grande que sa fenetre sans defilement %d, "
              "defilement en largeur %d (R2-D : vertical seul), "
              "chevauchements %d, commandes hors de la vue %d%s%s",
              cases2, noScroll2, wide2, over2, out2, first2.empty() ? "" : " ; premier : ", first2.c_str());
@@ -1002,18 +1010,17 @@ void testR2MLayout() {
   int crossPages=0, crossViews=0, processPages=0, processViews=0;
   int fmPages = 0, fmViews = 0;
   int subTabs = 0, strips = 0, pages = 0, views = 0, general = 0;
-  // MM-4 (déclaré, 2026-12-04) : le second contexte de MODULATION (options des LFO montrées par leurs boutons OPTIONS)
-  // n'est pas un onglet — aucune rangée d'onglets n'est dessinée pour lui (compte `strips` ci-dessous) ; il est exclu
-  // Adaptation declaree (decision du proprietaire du 2026-12-07, onglets WAVETABLE et FM separes) : MODULATION est
-  // retrouvee par son nom, plus par son ancien rang.
+  int modPages=0,modViews=0;
   const int modTab = sbd::testsupport::soundTab(*r.m, "MODULATION");
   // Les seize liaisons partagent NETWORK. Deux autres vues sur la même rangée.
   const int fmTab = sbd::testsupport::soundTab(*r.m, "FM");
-  for (int tab = 0; tab < r.m->numTabs(1); ++tab) subTabs += (r.m->numSubContexts(1, tab) > 1 && tab != modTab) ? 1 : 0;
+  for (int tab = 0; tab < r.m->numTabs(1); ++tab) subTabs += (r.m->numSubContexts(1, tab) > 1) ? 1 : 0;
   std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
     for (auto* ch : c.getChildren()) {
       if (auto* strip = dynamic_cast<TabStrip*>(ch)) {
         ++strips;
+        if(strip->getComponentID()=="u1.mod.tabs" && strip->count()==3)++modPages;
+        if(strip->getComponentID()=="u1.mod.views" && strip->count()==3)++modViews;
         if (strip->getComponentID() == "u1.wt.tabs" && strip->count() == 3) ++pages;
         if (strip->getComponentID() == "u1.wt.views" && strip->count() == 3) ++views;
         if (strip->getComponentID()=="u1.process.tabs" && strip->count()==4) ++processPages;
@@ -1034,10 +1041,10 @@ void testR2MLayout() {
   if (auto* view = r.m->currentView()) walk(*view);
   // R2-O (O-2, déclaré) : page MATRIX en service (décision du propriétaire du 2026-12-04, 15 h 57) : cinq pages
   // Decision du 2026-12-07 (onglets WAVETABLE et FM separes) : six pages
-  const bool ok3 = r.m->numTabs(1) == 6 && subTabs == 4 && r.m->numSubContexts(1,3)==10 && r.m->numSubContexts(1,2)==37 && fmTab == 1 && r.m->numSubContexts(1, fmTab) == 18 && r.m->numSubContexts(1, 0) == 3 &&
-                   strips == 9 && processPages==1 && processViews==1 && crossPages==1 && crossViews==1 && fmPages == 1 && fmViews == 1 && general == 1 && pages == 1 && views == 1 && ok1;
+  const bool ok3 = r.m->numTabs(1) == 6 && modTab==4 && subTabs == 5 && r.m->numSubContexts(1,4)==15 && r.m->numSubContexts(1,3)==10 && r.m->numSubContexts(1,2)==37 && fmTab == 1 && r.m->numSubContexts(1, fmTab) == 18 && r.m->numSubContexts(1, 0) == 3 &&
+                   strips == 11 && modPages==1 && modViews==1 && processPages==1 && processViews==1 && crossPages==1 && crossViews==1 && fmPages == 1 && fmViews == 1 && general == 1 && pages == 1 && views == 1 && ok1;
   TK_CHECK(ok3);
-  tk::result("RM-TAB-01", ok3, "pages %d (6 attendues : WAVETABLE et FM separes, MATRIX en service), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 generale et 8 locales attendues) ; pages tenues sans defilement : %s",
+  tk::result("RM-TAB-01", ok3, "pages %d (6 attendues : WAVETABLE et FM separes, MATRIX en service), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 generale et 10 locales attendues) ; pages tenues sans defilement : %s",
              r.m->numTabs(1), subTabs, strips, ok1 ? "oui (RM-LAY-01)" : "NON");
 }
 
@@ -1209,17 +1216,18 @@ void testR2MCost() {
       r.m->refreshNow();
     }
   };
-  static const char* kPages[13] = {"TABLE & POSITION", "TRANSFORM", "TUNE & LEVEL", "NETWORK", "TUNING & SOURCE", "PLAY & MIX", "WT→FM","FM→WT","AUDIO","WT CHAIN","FM CHAIN","GLOBAL CHAIN","FULL CHAIN"};
+  static const char* kPages[16] = {"TABLE & POSITION", "TRANSFORM", "TUNE & LEVEL", "NETWORK", "TUNING & SOURCE", "PLAY & MIX", "WT→FM","FM→WT","AUDIO","WT CHAIN","FM CHAIN","GLOBAL CHAIN","FULL CHAIN","ENVELOPES","LFO","RANDOM & FOLLOWERS"};
   juce::StringArray rows{"page;taille;repetitions;mediane_ms;p95_ms;repeints_au_repos_sur_60"};
   int restBad = 0;
-  std::array<int, 13> rest{}, animated{};
-  std::array<Stat2, 13> cost{};
-  for (int tab = 0; tab < 13; ++tab) {
+  std::array<int, 16> rest{}, animated{};
+  std::array<Stat2, 16> cost{};
+  for (int tab = 0; tab < 16; ++tab) {
     r.m->showSpace(1);
     if (tab < 3) r.m->showSubContext(1, 0, tab);
     else if (tab < 6) r.m->showSubContext(1, 1, tab == 3 ? 0 : tab + 12);
     else if(tab<9) r.m->showSubContext(1,2,tab==8?36:tab-6);
-    else r.m->showSubContext(1,3,(tab-9)*3);
+    else if(tab<13)r.m->showSubContext(1,3,(tab-9)*3);
+    else r.m->showSubContext(1,4,tab==13?0:tab==14?5:11);
     r.m->refreshLayout();
     blocks(40);  // mise en route : dernière mise à jour de tout ce qui suit l'état
     auto* view = r.m->currentView();
@@ -1234,7 +1242,7 @@ void testR2MCost() {
       // par le moteur (RM-LFO-01) ; un repeint confiné à la bande du repère d'un aperçu (5 px de large au plus) est compté
       // à part ; tout autre repeint de la vue, aperçus compris, reste un repeint au repos
       std::vector<juce::Rectangle<int>> lfoAreas;
-      if (tab == 9)
+      if (tab == 14)
         for (auto* l : r.find<LfoScreen>())
           if (l->isShowing()) lfoAreas.push_back(r.host.getLocalArea(l, l->getLocalBounds()));
       for (const auto& c : peer->calls) {
@@ -1265,7 +1273,7 @@ void testR2MCost() {
   const bool ok = peer != nullptr && restBad == 0;
   TK_CHECK(ok);
   tk::result("RM-COST-01", ok,
-             "60 rafraichissements au repos : WAVETABLE %d/%d/%d, FM %d/%d/%d, CROSS %d/%d/%d, PROCESS %d/%d/%d/%d (hors %d bandes LFO de 5 px au plus) ; "
+             "60 rafraichissements au repos : WAVETABLE %d/%d/%d, FM %d/%d/%d, CROSS %d/%d/%d, PROCESS %d/%d/%d/%d, MODULATION %d/%d/%d (hors %d bandes LFO de 5 px au plus) ; "
              "medianes et p95 des 30 dessins par page a 1440 x 900 dans le journal et m5-page-cost.csv",
-             rest[0], rest[1], rest[2], rest[3], rest[4], rest[5], rest[6], rest[7], rest[8], rest[9], rest[10], rest[11], rest[12], animated[9]+animated[10]+animated[11]+animated[12]);
+             rest[0], rest[1], rest[2], rest[3], rest[4], rest[5], rest[6], rest[7], rest[8], rest[9], rest[10], rest[11], rest[12], rest[13],rest[14],rest[15],animated[14]);
 }

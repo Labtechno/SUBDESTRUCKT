@@ -279,7 +279,7 @@ juce::Point<float> centre(juce::Component& c) { return {c.getWidth() * 0.5f, c.g
 bool fitWholeEnvelope(juce::Component& env) {
   juce::Button* fit = nullptr;
   std::function<void(juce::Component&)> find = [&](juce::Component& c) {
-    if (auto* b = dynamic_cast<juce::Button*>(&c); b != nullptr && b->getButtonText() == juce::String::fromUTF8("Tout voir")) fit = b;
+    if (auto* b = dynamic_cast<juce::Button*>(&c); b != nullptr && b->getButtonText() == (dynamic_cast<TimeEnvelopeEditor*>(&env) ? juce::String("SHOW ALL") : juce::String::fromUTF8("Tout voir"))) fit = b;
     for (auto* ch : c.getChildren()) find(*ch);
   };
   find(env);
@@ -841,6 +841,7 @@ void runEnvelopeClose() {
       r.m->refreshNow();
       r.m->showSubTab(1, sbd::testsupport::soundTabOld(*r.m, 2));
       r.m->refreshLayout();
+      r.m->showSubContext(1,4,0);r.m->refreshLayout();
       auto envA = findEnvelope(*r.m);
       auto* env = envA.c;
       if (env == nullptr) return blocked(id, "EnvelopeEditor introuvable");
@@ -1607,7 +1608,7 @@ void runTrackContract() {
   int shown = 0;
   for (const auto& [why, n] : blockedWhy)
     if (shown++ < 10) detail << juce::String::fromUTF8(why.c_str()) << " x" << n << " ; ";
-  const bool geometry = legacy == 12 * 85 && t5Layouts == 48 && t5Bars == 48 && t5LayoutBad == 0;
+  const bool geometry = legacy == 12 * 98 && t5Layouts == 48 && t5Bars == 48 && t5LayoutBad == 0;
   tk::info("TRK-G T5 : %d contextes, %d barres, %d ecarts", t5Layouts, t5Bars, t5LayoutBad);
   const bool okG = geometry && seenTracks > 0 && r1Tracks > 0 && seenTabs > 0 && noReason == 0 && clipped == 0;
   tk::result("TRK-G", okG, "SYNAPTIC : %d pistes visibles (12 configurations, tous contextes), R1 %d ; %d barres d'onglets, R1 %d ; sans raison %d, "

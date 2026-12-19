@@ -1153,7 +1153,7 @@ void testR2DCurveKeyboard() {
       rig.configure(1440, 900, false);
       if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(ParamId::Lfo1Shape)])) hp->setValueNotifyingHost(hp->convertTo0to1(7.0f));
       rig.m->showSubTab(1, sbd::testsupport::soundTabOld(*rig.m, 2));
-      rig.m->showSubContext(1, sbd::testsupport::soundTabOld(*rig.m, 2), 0);
+      rig.m->showSubContext(1, sbd::testsupport::soundTabOld(*rig.m, 2), 5);
       rig.m->refreshLayout();
       for (int i = 0; i < 8; ++i) rig.m->refreshNow();
       PointCurveEditor* ed = nullptr;

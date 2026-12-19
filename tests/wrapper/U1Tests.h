@@ -261,9 +261,10 @@ inline void visit(MainEditor& m, int tab, int sub) {
   U1_REQUIRE(m.space() == 1 && view && view->currentTab() == tab && view->isVisible());
   if (tab == 1 || tab == 4) {
     int selected = -1, fmPage = -1;
-    bool options = false, regular = false;
+    bool options = false, regular = false, tile=false;
     const auto walk = [&](auto&& recurse, juce::Component& c) -> void {
       if (!c.isVisible()) return;
+      if(c.getComponentID()=="u1.mod.tile."+juce::String(sub))tile=dynamic_cast<juce::Button&>(c).getToggleState();
       if (c.getComponentID()=="u1.fm.tabs") fmPage=dynamic_cast<ui::TabStrip&>(c).current();
       if (auto* panel = dynamic_cast<ui::FmInteractionPanel*>(&c)) selected = panel->selectedSlot();
       if (auto* control = dynamic_cast<ui::BoundControl*>(&c)) {
@@ -278,12 +279,12 @@ inline void visit(MainEditor& m, int tab, int sub) {
       if (sub<16) U1_REQUIRE(selected == routeSlot(sub/4+1,sub%4+1));
       else U1_REQUIRE(selected == -1);
     }
-    else U1_REQUIRE(options == (sub == 1) && regular == (sub == 0));
+    else U1_REQUIRE(tile && options == (sub == 5) && regular == (sub == 5));
   }
 }
 
 // Un sélecteur par page. Les effectifs ne sont pas dérivés de numSubContexts.
-constexpr int pages[] = {3,18,37,10,2,1};
+constexpr int pages[] = {3,18,37,10,15,1};
 inline void itinerary(MainEditor& m) {
   constexpr int tabs[] = {1,6,10,1};
   int total = 0;
@@ -298,7 +299,7 @@ inline void itinerary(MainEditor& m) {
       }
     }
   }
-  U1_REQUIRE(total == 89);
+  U1_REQUIRE(total == 102);
 }
 
 struct History {
@@ -434,7 +435,8 @@ inline void visibility() {
       visit(m, tab, k);
       m.refreshNow();
       const auto token = t.observation.command();
-      const unsigned expected = tab==0 && k<2 ? 6u+unsigned(k) : tab==2 && k==36 ? 4u : tab==3 && k<9 ? 1u+unsigned(k/3) : 0u;
+      const unsigned expected = tab==0 && k<2 ? 6u+unsigned(k) : tab==2 && k==36 ? 4u : tab==3 && k<9 ? 1u+unsigned(k/3) :
+        tab==4 && k>=5 ? (k<9?unsigned(k+3):k<11?12u:14u) : 0u;
       U1_REQUIRE((token & 255u) == expected);
       if ((previous & 255u)==expected) U1_REQUIRE(token==previous);
       const bool wanted = external || tab == 1; // hôte affiché et réactif pendant le parcours
@@ -1828,6 +1830,167 @@ inline void crossGestures() {
 #include "ui/u1/Process.inc"
 #undef SBD_U1_PROCESS_READERS_ONLY
 
+#define SBD_U1_MOD_READERS_ONLY
+#include "ui/u1/Modulation.inc"
+#undef SBD_U1_MOD_READERS_ONLY
+
+inline void modReadings() {
+  ModMatrixState saved;
+  Id dest=Id::Count;
+  U1_REQUIRE(modpage::links(5,saved,dest)==0);
+  ModRoute r;
+  r.source=ModSource::Macro1;r.dest=Id::WtX;r.via=ModSource::Lfo1;r.enabled=false;
+  saved.routes.push_back(r);
+  U1_REQUIRE(modpage::links(5,saved,dest)==1 && dest==Id::WtX);
+  r.source=ModSource::Lfo1;r.enabled=true;r.dest=Id::WtY;
+  saved.routes.push_back(r);
+  U1_REQUIRE(modpage::links(5,saved,dest)==2 && modpage::links(6,saved,dest)==0);
+  r.via=ModSource::None;r.dest=Id::WtZ;saved.routes.push_back(r);
+  U1_REQUIRE(modpage::links(5,saved,dest)==3);
+
+  ObservationChannel q;
+  q.reserve();
+  modpage::History h;
+  uint64_t date=0;
+  for(int n=5;n<15;n++){
+    h.select(q,n);
+    auto token=q.command();
+    U1_REQUIRE((token&255)==unsigned(n<9?n+3:n<11?12:14) && !h.used);
+    const auto origin=date;
+    for(int j=0;j<4*48000+1;j++){
+      ChainFrame frame{};
+      const float wave=float(j%991)/991.f;
+      for(int k=0;k<8;k++)frame.values[k]=wave+k;
+      if(n==9)frame.values[0]=double((j/480)%2);
+      ObservationEvent e{date,{wave,-wave},uint8_t(n==10),false};
+      q.deposit(frame,date++,token,48000,1,n<9 && j==0?2:0,&e,(n==9||n==10)&&j%480==479?1:0);
+      if(j%1600==1599){q.finish();h.read(q);}
+    }
+    q.finish();h.read(q);
+    U1_REQUIRE(h.start==origin && h.end==date-1 && h.anchored==(n<9));
+    int count=0;
+    h.visit([&](float t,const auto& point){
+      const int j=int(point.date-origin);
+      U1_REQUIRE(j>=0 && j<=192000 && std::abs(t-j/192000.)<1e-6);
+      const float wave=float(j%991)/991.f;
+      const int channel=n<=9?0:n==10?1:n==11?6:(n-12)*2;
+      if(n==9)U1_REQUIRE(point.a==float((j/480)%2));
+      else U1_REQUIRE(point.a==wave+channel);
+      U1_REQUIRE(point.b==wave+(channel==1?0:channel+1));
+      ++count;
+    });
+    U1_REQUIRE(count>=4800 && count<=4801);
+    if(n==9 || n==10){
+      U1_REQUIRE(h.draws==400);
+      for(int j=0;j<400;j++)U1_REQUIRE(h.events[j].date==origin+480*(j+1)-1 && h.events[j].source==n-9);
+    }
+    q.beginGeneration();q.deposit(ChainFrame{},date++,token,48000,1);q.finish();h.read(q);
+    U1_REQUIRE(h.used==1 && !h.anchored);
+    q.deposit(ChainFrame{},++date,token,48000,1);q.finish();h.read(q);
+    U1_REQUIRE(h.used==1 && h.start==date);
+    ++date;
+  }
+  h.select(q,-1);
+  U1_REQUIRE(!h.used && !(q.command()&255));
+  tk::info("MODULATION 10 fenetres de 4 s, 400 tirages par generateur, Lorenz et trois suiveurs, relance et rupture");
+}
+inline void modControls() {
+  Fixture f;
+  auto& m=f.m;
+  auto& p=*f.p;
+  std::set<int> selectors;
+  int choices=0,cases=0;
+  for(auto size:{std::pair{1440,900},std::pair{1920,1200},std::pair{2560,1600}})
+    for(bool inspector:{false,true})for(int zoom:{100,150,75,125}){
+      m.setSize(size.first,size.second);m.setInspectorOpen(inspector);m.setZoomPercent(zoom);
+      std::set<int> ids;
+      for(int n=0;n<15;n++){
+        visit(m,4,n);m.refreshNow();
+        if(size.first==1440 && zoom==100 && !inspector)
+          U1_REQUIRE(m.currentView()->getHeight()<=m.viewport().getMaximumVisibleHeight());
+        int count=0;
+        juce::Component* page=nullptr;
+        for(auto* q:m.visibleControls()){
+          auto& c=q->asComponent();auto* a=c.getParentComponent();
+          if(!a || a->getComponentID()!="u1.mod")continue;
+          page=a;
+          const Id id=q->boundId();
+          const auto box=c.getBounds();
+          check(!box.isEmpty() && a->getLocalBounds().contains(box) && q->textFits(),paramSpec(id).stableId);
+          check(a->getComponentAt(box.getCentre())==&c,paramSpec(id).stableId);
+          ids.insert(idx(id));++count;
+          for(auto lang:{ui::help::Lang::En,ui::help::Lang::Fr}){
+            ui::help::Spot spot;
+            check(ui::help::spotFor(m.context(),c,c.getLocalBounds().getCentre(),lang,spot) &&
+                  ui::help::compose(spot,lang).isNotEmpty(),paramSpec(id).stableId);
+          }
+          auto* t=dynamic_cast<ui::SynapticTrack*>(&c);
+          if(!t || !selectors.insert(idx(id)).second)continue;
+          const int length=paramSpec(id).type==ParamType::Bool?2:choiceCount(id);
+          U1_REQUIRE(t->count()==length && length>=2);
+          const auto original=t->shownBase();
+          auto set=[&](float value){
+            auto* a=p.parameters().param(idx(id));
+            a->setValueNotifyingHost(a->convertTo0to1(value));m.refreshNow();
+          };
+          for(int j=0;j<length;j++){
+            set(j?j-1:1);
+            auto before=p.snapshotState(),after=before;after.params[id]=float(j);
+            U1_REQUIRE(t->keyPressed(juce::KeyPress(j?juce::KeyPress::rightKey:juce::KeyPress::leftKey)));m.refreshNow();
+            check(p.snapshotState()==after && t->shownBase()==j,paramSpec(id).stableId);
+            U1_REQUIRE(p.undo());m.refreshNow();
+            check(p.snapshotState()==before && t->shownBase()==before.params[id],paramSpec(id).stableId);
+            if(length==8){
+              auto pt=juce::Point<float>(c.getWidth()*((j%4)+.5f)/4,c.getHeight()*((j/4)+.5f)/2);
+              auto now=juce::Time::getCurrentTime();
+              auto e=juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),pt,juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,&c,&c,now,pt,now,1,false);
+              c.mouseDown(e);c.mouseUp(e);m.refreshNow();
+              U1_REQUIRE(p.snapshotState()==after && p.undo());m.refreshNow();U1_REQUIRE(p.snapshotState()==before);
+            }
+            ++choices;
+          }
+          set(original);
+        }
+        U1_REQUIRE(page && count==(n<9?10:9));
+        auto* bar=dynamic_cast<ui::TabStrip*>(page->findChildWithID("u1.mod.tabs"));
+        U1_REQUIRE(bar && bar->count()==3 && bar->current()==(n<5?0:n<9?1:2));
+        for(int i=0;i<3;i++){
+          auto r=bar->tabBox(i);
+          U1_REQUIRE(std::abs(r.getWidth()-float(bar->getWidth())/3)<.001f);
+          U1_REQUIRE(page->getComponentAt(page->getLocalPoint(bar,r.getCentre()).roundToInt())==bar);
+        }
+        auto* tile=dynamic_cast<juce::Button*>(page->findChildWithID("u1.mod.tile."+juce::String(n)));
+        U1_REQUIRE(tile && page->getComponentAt(tile->getBounds().getCentre())==tile);
+        if(n>=12 && size.first==1440 && !inspector && zoom==100){
+          for(int j=0;j<2;j++){
+            const Id id=Id(idx(Id::Fol1Attack)+2*(n-12)+j);
+            auto* param=p.parameters().param(idx(id));const auto saved=param->getValue();
+            param->setValueNotifyingHost(.4f);m.refreshNow();
+            auto before=p.snapshotState();
+            // The two visible grips are in the lower corners of the left editor.
+            auto start=juce::Point<float>(j?page->getWidth()*.5f-80.f:80.f,float(page->getHeight()-39));
+            auto target=start.translated(0,-24);
+            U1_REQUIRE(page->getComponentAt(start.roundToInt())==page);
+            auto stamp=juce::Time::getCurrentTime();
+            auto event=[&](juce::Point<float> pt,bool moved){
+              return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),pt,juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,page,page,stamp,start,stamp,1,moved);
+            };
+            page->mouseDown(event(start,false));page->mouseDrag(event(target,true));page->mouseUp(event(target,true));m.refreshNow();
+            auto after=before;
+            after.params[id]=p.snapshotState().params[id];
+            U1_REQUIRE(after.params[id]>before.params[id] && p.snapshotState()==after);
+            U1_REQUIRE(p.undo());m.refreshNow();U1_REQUIRE(p.snapshotState()==before);
+            param->setValueNotifyingHost(saved);m.refreshNow();
+          }
+        }
+        ++cases;
+      }
+      U1_REQUIRE(ids.size()==99);
+    }
+  U1_REQUIRE(cases==360 && selectors.size()==39 && choices==159);
+  tk::info("MODULATION 360 selections, 99 commandes et 15 losanges, 39 selecteurs, 159 positions et Undo, 32 cases SHAPE");
+}
+
 inline void processReadings() {
   ObservationChannel q;
   q.reserve();
@@ -2097,12 +2260,13 @@ inline void verify() {
   const auto report=[](const char* id,const std::string& err,const char* description) {
     tk::result(id,err.empty(),"%s",err.empty()?description:err.c_str());
   };
-  const auto geometry=exercise(bounds), shape=exercise(processControls)+exercise(layout)+exercise(fmLayout)+exercise(crossLayout), nav=exercise(processNavigation)+exercise(wtNavigation)+exercise(fmNavigation)+exercise(crossNavigation);
+  const auto modulation=exercise(modControls), series=exercise(modReadings);
+  const auto geometry=exercise(bounds), shape=modulation+exercise(processControls)+exercise(layout)+exercise(fmLayout)+exercise(crossLayout), nav=exercise(processNavigation)+exercise(wtNavigation)+exercise(fmNavigation)+exercise(crossNavigation);
   const auto grid=exercise(crossGestures);
-  const auto edits=exercise(processArms)+exercise(gestures)+exercise(checkFmSelectors)+exercise(crossSelectors)+grid+exercise(fmStage), tips=exercise(bubbles), dots=exercise(dotted)+exercise(fmDotted);
-  const auto timing=exercise(wtCost)+exercise(fmCost)+exercise(crossCost), model=exercise(projections)+exercise(crossReadings)+exercise(processReadings), flow=exercise(sequence);
+  const auto edits=modulation+exercise(processArms)+exercise(gestures)+exercise(checkFmSelectors)+exercise(crossSelectors)+grid+exercise(fmStage), tips=exercise(bubbles), dots=exercise(dotted)+exercise(fmDotted);
+  const auto timing=exercise(wtCost)+exercise(fmCost)+exercise(crossCost), model=series+exercise(projections)+exercise(crossReadings)+exercise(processReadings), flow=exercise(sequence);
   report("U1-GEO-01",geometry+shape,"352 bornages, 72 vues WT, 72 FM, 72 CROSS, barre 1420 x 30 a (10,121), cadres et trois captures");
-  report("U1-INV-01",shape+model,"W001-W032 : banque, 29 commandes, ordre, alerte, 63 options. FM : 90 commandes et 106 options. CROSS : 52 parametres et 14 options. PROCESS : 425 commandes, 54 MORE, 296 positions");
+  report("U1-INV-01",shape+model,"W001-W032 : banque, 29 commandes, ordre, alerte, 63 options. FM : 90 commandes et 106 options. CROSS : 52 parametres et 14 options. PROCESS : 425 commandes, 54 MORE, 296 positions. MODULATION 99 commandes et 15 losanges, 159 positions");
   report("U1-LIS-01",shape,"CROSS 1272 commandes, 336 choix. WT 696 commandes, 1512 choix, 48 paires de legendes");
   report("U1-EN-01",shape+model,"CROSS 52 identifiants, WT 29 noms, 63 options et six titres, ordre et avertissement");
   report("U1-HIT-01",nav+edits,"864 clics, 384 exterieurs, 35 couples CROSS, 16 cases FM et quatre gestes carte");
@@ -2113,7 +2277,7 @@ inline void verify() {
   report("U1-DOT-01",dots,"X Y INTERP, A B ORDER F0 GAIN, PHASE SRC PROFILE, FM TUNE, MOD, COUPL, CHAR, PAN, modulation et retour");
   report("U1-VIE-03",timing+flow,"banque 64 x 16, 1 et 64 liaisons, 72 series, profils 4/6/7 et arret");
   report("U1-VIE-04",model,"PROCESS P3, CROSS X2 et X4, 90 projections, 8 combinaisons de domaines et ordre, trois vues");
-  report("U1-VIE-05",flow,"debut, 36 blocs, arret, reprise, masquage et reouverture par profil");
+  report("U1-VIE-05",series+flow,"MODULATION 10 fenetres de 4 s, 2 x 400 tirages, relances et interruptions. debut, 36 blocs, arret, reprise, masquage et reouverture par profil");
   report("U1-COUT-01",timing,"72 series de 30 et 8 reseau, x1/x2, p95 anime < 33.33 ms, 18 x 60 refresh stables");
 }
 }  // namespace wavetable

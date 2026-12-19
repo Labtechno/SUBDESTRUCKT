@@ -1471,8 +1471,20 @@ void helpTest() {
   const Str en = "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns.";
   // U1 A2 : isoler le supplément, vérifier W019 et restituer les octets A1
   // avant tous les contrôles historiques, y compris tensor.enabled à sa position.
-  const auto processCsv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
-  const auto processTable = readBytes(repo / "ui/r2/HelpTexts.inc");
+  const auto modulationCsv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
+  const auto modulationTable = readBytes(repo / "ui/r2/HelpTexts.inc");
+  frozen(modulationCsv,1289,"f489845555236efd767253be0f20ee5b91ce62e129ebf10e8d82d6dcc77c7104");
+  frozen(modulationTable,1290,"fab28f9fd3859ce0aa7b8e18a902e852a3d2ad1758c8c5ba956d0d03595bf360");
+  REQUIRE(prefix(modulationCsv,1289)==modulationCsv && prefix(modulationTable,1290)==modulationTable);
+  const auto processCsv=prefix(modulationCsv,1277),processTable=prefix(modulationTable,1278);
+  std::istringstream a6(modulationCsv.substr(processCsv.size()));
+  Str id6;
+  for (int i=0;i<12;++i) {
+    REQUIRE(std::getline(a6,id6) && id6.rfind("ui.u1.mod.",0)==0);
+    const auto* t=help::find(juce::String(id6.substr(0,id6.find(';'))));
+    REQUIRE(t && *t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
+  }
+  REQUIRE(!std::getline(a6,id6));
   frozen(processCsv,1277,"d7864d307b8103db5db7690d5761b7fd967d96fe2d16895eb9cfffc4898bf02d");
   frozen(processTable,1278,"9fbfb62b6c9f0ae7d05ee44d071bf5261c3232ee5afc0f6f61867f6096e517af");
   REQUIRE(prefix(processCsv,1277)==processCsv && prefix(processTable,1278)==processTable);

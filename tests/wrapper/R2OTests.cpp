@@ -1217,7 +1217,7 @@ void testR2OLimit() {
     m->refreshLayout();
     for (int i = 0; i < 4; ++i) m->refreshNow();
   };
-  page(sbd::testsupport::soundTab(*m, "MODULATION"));
+  page(sbd::testsupport::soundTab(*m, "MATRIX"));
   const auto counter = [&]() -> ModLinksCounter* {
     ModLinksCounter* c = nullptr;
     std::function<void(juce::Component&)> walk = [&](juce::Component& x) {
@@ -1245,8 +1245,17 @@ void testR2OLimit() {
   std::string first;
   for (int n : {0, 5, 63, 64}) {
     fillTo(n);
-    page(sbd::testsupport::soundTab(*m, "MODULATION"));
+    page(sbd::testsupport::soundTab(*m, "MATRIX"));
     auto* c = counter();
+    auto* filter=c?c->findParentComponentOfClass<MatrixPage>():nullptr;
+    juce::TextEditor* search=nullptr;
+    if(filter)for(auto* child:filter->getChildren())if(auto* e=dynamic_cast<juce::TextEditor*>(child);e && e->isShowing())search=e;
+    if(!search || !search->onTextChange)++cntBad;
+    else {
+      search->setText("no match U1",false);search->onTextChange();
+      if(c->text()!="Links "+juce::String(n)+" / 64")++cntBad;
+      search->setText("",false);search->onTextChange();
+    }
     const int real = static_cast<int>(p->currentMod().routes.size());
     ++cntN;
     if (c == nullptr || real != n || c->text() != "Links " + juce::String(n) + " / 64") {
@@ -1299,7 +1308,7 @@ void testR2OLimit() {
   const bool ok = cntN == 4 && cntBad == 0 && limBad == 0;
   TK_CHECK(ok);
   tk::result("MO-LIM-01", ok,
-             "(a) compteur de la page MODULATION a 0, 5, 63 et 64 liaisons : %d mesures, ecarts %d ; (b) a 64 : depot et menu refuses avec un message qui nomme la "
+             "(a) compteur de la page MATRIX a 0, 5, 63 et 64 liaisons : %d mesures, ecarts %d ; (b) a 64 : depot et menu refuses avec un message qui nomme la "
              "limite, a 63 le depot ajoute la 64e : erreurs %d%s%s",
              cntN, cntBad, limBad, first.empty() ? "" : " ; premier : ", first.c_str());
   if (ed) p->editorBeingDeleted(ed.get());
@@ -4185,7 +4194,7 @@ void testMM3Handles() {
     if (auto* e = dynamic_cast<TimeEnvelopeEditor*>(&c); e != nullptr && e->isShowing()) eds.push_back(e);
     for (auto* ch : c.getChildren()) walk(*ch);
   };
-  walk(*o.m);
+  for(int n=0;n<5;n++){o.m->showSubContext(1,4,n);o.m->refreshLayout();walk(*o.m);}
   const auto setP = [&](ParamId id, float v) {
     if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(o.p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
     for (int i = 0; i < 2; ++i) o.m->refreshNow();
@@ -4212,6 +4221,7 @@ void testMM3Handles() {
   };
   if (eds.size() != 5) fail("editeurs d'enveloppe visibles : " + std::to_string(eds.size()) + " au lieu de 5");
   for (auto* ed : eds) {
+    o.m->showSubContext(1,4,ed->envelope());o.m->refreshLayout();
     for (int k = 0; k < 3; ++k) {
       auto* h = ed->curveHandle(k);
       if (h == nullptr || !h->isShowing()) {
@@ -4246,6 +4256,7 @@ void testMM3Handles() {
   }
   // (c) poignée sur le tracé et (d) dessin = moteur : courbures -1, 0, +1 (et +-0,5 pour d), LIN et EXP, premier éditeur de chaque enveloppe
   for (auto* ed : eds) {
+    o.m->showSubContext(1,4,ed->envelope());o.m->refreshLayout();
     const int env = ed->envelope();
     const ParamId curveSel = env == 0 ? ParamId::AmpCurve : static_cast<ParamId>(idx(ParamId::EnvWtCurve) + (idx(ParamId::EnvFmDelay) - idx(ParamId::EnvWtDelay)) * (env - 1));
     for (int expo = 0; expo < 2; ++expo)
@@ -4298,6 +4309,7 @@ void testMM3Handles() {
   int pointsTried = 0, pointsTaken = 0;
   for (auto* ed : eds)
     for (int hpt : {0, 1, 2, 3, 5}) {
+      o.m->showSubContext(1,4,ed->envelope());o.m->refreshLayout();
       const auto p = ed->handlePosition(hpt);
       if (!ed->getLocalBounds().toFloat().contains(p)) continue;
       ++pointsTried;
@@ -4323,6 +4335,7 @@ void testMM3Handles() {
     }
   };
   for (auto* ed : eds) {
+    o.m->showSubContext(1,4,ed->envelope());o.m->refreshLayout();
     const auto ids = EnvelopeEditor::paramsOf(ed->envelope());
     const float dec0 = base(ids[3]), sus0 = base(ids[4]);
     for (int k = 0; k < 3; ++k) setP(ed->curveHandle(k)->boundId(), 0.6f);
@@ -4342,6 +4355,7 @@ void testMM3Handles() {
   }
   if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0) {  // preuve visuelle : courbures +0,6 / -0,6 / +0,4
     for (auto* ed : eds) {
+    o.m->showSubContext(1,4,ed->envelope());o.m->refreshLayout();
       setP(ed->curveHandle(0)->boundId(), 0.6f);
       setP(ed->curveHandle(1)->boundId(), -0.6f);
       setP(ed->curveHandle(2)->boundId(), 0.4f);
@@ -4511,7 +4525,7 @@ void testEnvEffectiveTrace() {
     if (auto* e = dynamic_cast<TimeEnvelopeEditor*>(&c); e != nullptr && e->isShowing()) eds.push_back(e);
     for (auto* ch : c.getChildren()) walk(*ch);
   };
-  walk(*o.m);
+  for(int n=0;n<5;n++){o.m->showSubContext(1,4,n);o.m->refreshLayout();walk(*o.m);}
   auto& tel = o.p->telemetry();
   const auto publish = [&](ParamId id, float v) {
     tel.effective[static_cast<size_t>(idx(id))].store(v);
@@ -4536,6 +4550,7 @@ void testEnvEffectiveTrace() {
   clearAll();
   for (int i = 0; i < 2; ++i) o.m->refreshNow();
   for (auto* ed : eds) {
+    o.m->showSubContext(1,4,ed->envelope());o.m->refreshLayout();
     ++checked;
     const int env = ed->envelope();
     const std::string nm = "enveloppe " + std::to_string(env);
@@ -4632,7 +4647,7 @@ void testEnvPlayhead() {
     if (auto* e = dynamic_cast<TimeEnvelopeEditor*>(&c); e != nullptr && e->isShowing()) eds.push_back(e);
     for (auto* ch : c.getChildren()) walk(*ch);
   };
-  walk(*o.m);
+  for(int n=0;n<5;n++){o.m->showSubContext(1,4,n);o.m->refreshLayout();walk(*o.m);}
   auto& tel = o.p->telemetry();
   tel.envBpm.store(120.0f);
   for (int i = 0; i < kNumParams; ++i) tel.modulated[static_cast<size_t>(i)].store(0);
@@ -4658,6 +4673,7 @@ void testEnvPlayhead() {
   };
   static const char* kStage[7] = {"repos", "delai", "attaque", "maintien", "decroissance", "sustain", "relachement"};
   for (auto* ed : eds) {
+    o.m->showSubContext(1,4,ed->envelope());o.m->refreshLayout();
     ++checked;
     const int env = ed->envelope();
     const auto e = static_cast<size_t>(env);
@@ -4751,9 +4767,9 @@ void testRingGap() {
   std::set<const juce::Component*> seen;
   for (int sp = 0; sp < 3; ++sp)
     for (int st = 0; st < 6; ++st)
-      for (int page = 0; page < (sp == 1 && st == 3 ? 10 : sp == 1 && st == 2 ? 37 : sp == 1 && st <= 1 ? 3 : 1); ++page) {
+      for (int page = 0; page < (sp == 1 && st == 4 ? 15 : sp == 1 && st == 3 ? 10 : sp == 1 && st == 2 ? 37 : sp == 1 && st <= 1 ? 3 : 1); ++page) {
       o.m->showSpace(sp);
-      if (sp == 1 && st <= 3) o.m->showSubContext(sp, st, st == 1 && page ? 15 + page : page);
+      if (sp == 1 && st <= 4) o.m->showSubContext(sp, st, st == 1 && page ? 15 + page : page);
       else o.m->showSubTab(sp, st);
       o.m->refreshLayout();
       for (int i = 0; i < 2; ++i) o.m->refreshNow();
@@ -4789,6 +4805,7 @@ void testRingGap() {
         const bool wave = sp == 1 && st == 0 && k->getParentComponent()->getComponentID() == "u1.wavetable";
         const bool fm = sp == 1 && st == 1 && k->getProperties().contains("u1Moog");
         const bool cross = sp == 1 && st == 2 && k->getProperties().contains("u1Cross");
+        const bool modulation = sp==1 && st==4 && k->getParentComponent()->getComponentID()=="u1.mod";
         const bool process = sp==1 && st==3 && k->getProperties().contains("u1Process");
         if (wave) waveIds.insert(k->boundId());
         // (c) nom sous le disque, au-dessus de la valeur, texte entier
@@ -4799,7 +4816,7 @@ void testRingGap() {
         const bool fits = sbd::r2::draw::fitsText(sbd::r2::labelFont(px, false), k->labelShown(), la.getWidth() - 4.0f, lines == 2);
         if (la.getY() < c.y + kg.faceR - 0.01f || la.getBottom() > k->valueBox().getY() + 0.01f || !fits) {
           ++legacyLabel;
-          if (!wave && !fm && !cross && !process) ++labelBad, fail(nm + " : nom sur le disque, sur la valeur ou coupe");
+          if (!wave && !fm && !cross && !process && !modulation) ++labelBad, fail(nm + " : nom sur le disque, sur la valeur ou coupe");
         }
         // (d) bouts des anneaux (course la plus grande) sur le texte du nom (largeur réelle, centrée) : relevé, rapporté
         const float tw = std::min(la.getWidth(), juce::GlyphArrangement::getStringWidth(sbd::r2::labelFont(px, false), k->labelShown()) + 2.0f);
@@ -4811,7 +4828,7 @@ void testRingGap() {
           const juce::Rectangle<float> left(c.x - dy - d, c.y + dy - d, 2.0f * d, 2.0f * d), right(c.x + dy - d, c.y + dy - d, 2.0f * d, 2.0f * d);
           if (textBox.expanded(1.0f).intersects(left) || textBox.expanded(1.0f).intersects(right)) {
             ++legacyCrossed;
-            if (!wave && !fm && !cross && !process) ++crossed;
+            if (!wave && !fm && !cross && !process && !modulation) ++crossed;
             break;
           }
         }
@@ -4822,6 +4839,7 @@ void testRingGap() {
   {
     o.m->showSpace(1);
     o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MODULATION"));
+    o.m->showSubContext(1,4,0);
     o.m->refreshLayout();
     for (const auto& r0 : o.p->currentMod().routes) o.p->modRemove(r0.id);
     const ModSource srcs[3] = {ModSource::Lfo1, ModSource::Lfo2, ModSource::EnvAux1};
@@ -4839,16 +4857,33 @@ void testRingGap() {
       const auto img = k->createComponentSnapshot(k->getLocalBounds(), true, kSc);
       int lines = 1, split = -1;
       sbd::r2::nexusLabelLayout(k->getLocalBounds(), sbd::r2::NexusSize::Micro, k->labelShown(), k->labelPxUsed(), lines, split);
+      int legacyPx=0,legacyHalo=0;
+      {
       const auto la = (sbd::r2::nexusLabelArea(k->getLocalBounds(), sbd::r2::NexusSize::Micro, lines == 2, k->labelPxUsed(), true) * kSc).toNearestInt();
       for (int y = std::max(1, la.getY()); y < std::min(img.getHeight() - 1, la.getBottom()); ++y)
         for (int x = std::max(1, la.getX()); x < std::min(img.getWidth() - 1, la.getRight()); ++x) {
           const auto p = img.getPixelAt(x, y);
           if (p.getBrightness() < 0.70f || p.getSaturation() > 0.20f) continue;  // pixel du texte (clair, neutre)
+          ++legacyPx;
+          for (int dy = -3; dy <= 3; ++dy)  // 1 px logique = 3 px de la capture
+            for (int dx = -3; dx <= 3; ++dx) {
+              const int xx = x + dx, yy = y + dy;
+              if (xx >= 0 && yy >= 0 && xx < img.getWidth() && yy < img.getHeight()) legacyHalo += nearCol(img.getPixelAt(xx, yy), tok::modRing, 60) ? 1 : 0;
+            }
+        }
+      }
+      tk::info("DEC historique bas : %d pixels, %d contacts",legacyPx,legacyHalo);
+      const auto la=(k->labelBox()*kSc).toNearestInt();
+      for (int y = std::max(1, la.getY()); y < std::min(img.getHeight() - 1, la.getBottom()); ++y)
+        for (int x = std::max(1, la.getX()); x < std::min(img.getWidth() - 1, la.getRight()); ++x) {
+          const auto ink = img.getPixelAt(x, y);
+          const auto p=juce::Colour::fromRGB(255-ink.getRed(),255-ink.getGreen(),255-ink.getBlue());
+          if (p.getBrightness() < 0.70f || p.getSaturation() > 0.20f) continue;  // pixel du texte (clair, neutre)
           ++textPx;
           for (int dy = -3; dy <= 3; ++dy)  // 1 px logique = 3 px de la capture
             for (int dx = -3; dx <= 3; ++dx) {
               const int xx = x + dx, yy = y + dy;
-              if (xx >= 0 && yy >= 0 && xx < img.getWidth() && yy < img.getHeight()) haloBad += nearCol(img.getPixelAt(xx, yy), tok::modRing, 60) ? 1 : 0;
+              if (xx >= 0 && yy >= 0 && xx < img.getWidth() && yy < img.getHeight()) haloBad += nearCol(img.getPixelAt(xx, yy), day::modulation, 60) ? 1 : 0;
             }
         }
     } else {
@@ -4875,7 +4910,8 @@ void testRingGap() {
   int crossPoints=0,crossGrips=0,crossHidden=0;
   std::set<ContinuousControl*> crossTested;
   std::set<ParamId> processTested;
-  int pPoints=0,pGrips=0,pHidden=0;
+  int pPoints=0,pGrips=0,pHidden=0,mPoints=0,mGrips=0,mHidden=0;
+  std::set<ParamId> modTested;
   if (w.open()) {
     auto probe=[&](ContinuousControl* k,ParamId id,bool fm,bool cross,bool process=false) {
         const auto previous = w.p->currentMod().routes;
@@ -5028,6 +5064,18 @@ void testRingGap() {
       }
       w.set(types[sub],0);
     }
+    const int pp=pPoints,pg=pGrips,ph=pHidden;
+    for(int n=0;n<15;n++){
+      w.m->showSubContext(1,4,n);w.m->refreshLayout();w.m->refreshNow();
+      for(auto* q:w.m->visibleControls()){
+        auto* k=dynamic_cast<ContinuousControl*>(&q->asComponent());
+        if(!k || k->getParentComponent()->getComponentID()!="u1.mod" ||
+           !paramModulatable(k->boundId()) || !modTested.insert(k->boundId()).second)continue;
+        probe(k,k->boundId(),false,false,true);
+      }
+    }
+    mPoints=pPoints-pp;mGrips=pGrips-pg;mHidden=pHidden-ph;
+    pPoints=pp;pGrips=pg;pHidden=ph;
   }
   tk::info("MO-RING-GAP-01 historique : %d boutons, noms %d, traversees %d. WAVETABLE : %d boutons, %d points, %d masques, "
            "%d contacts, %d noms tronques, %d deplacements, %d prises et annulations",
@@ -5042,7 +5090,10 @@ void testRingGap() {
   tk::info("MO-RING-GAP-01 PROCESS : %d cadrans, %d points, %d masques, %d prises annulees",int(processTested.size()),pPoints,pHidden,pGrips);
   const bool processOk=processTested.size()==316 && pPoints==948 && pGrips==948 && !pHidden;
   TK_CHECK(processOk);
-  const bool waveOk = processOk && crossOk && knobs==206+35 && waveIds==expected && points==36 && !hidden && !contacts && !clips && !moved && grips==36;
+  tk::info("MO-RING-GAP-01 MODULATION : %d cadrans, %d points, %d masques, %d prises annulees",int(modTested.size()),mPoints,mHidden,mGrips);
+  const bool modOk=modTested.size()==60 && mPoints==180 && mGrips==180 && !mHidden;
+  TK_CHECK(modOk);
+  const bool waveOk = modOk && processOk && crossOk && knobs==206+35+12 && waveIds==expected && points==36 && !hidden && !contacts && !clips && !moved && grips==36;
   const bool tensorOk = noTensorRings(*o.m);
   TK_CHECK(tensorOk);
   const bool ok = fmOk && waveOk && tensorOk && knobs >= 100 && gapBad == 0 && outBad == 0 && labelBad == 0 && textPx > 20 && haloBad == 0;
@@ -5087,42 +5138,34 @@ void testMM4Options() {
     }
     return std::make_pair(main, opt);
   };
-  // (b) bascule de chaque LFO, sans écriture de paramètre ; (d) bouton accessible
-  int toggles = 0, toggleBad = 0, otherBad = 0, writeBad = 0, axBad = 0;
-  for (int k = 0; k < 4; ++k) {
-    auto* btn = dynamic_cast<ActionCell*>(findById(*o.m, "action:sound.mod.lfo" + juce::String(k + 1) + ".options"));
-    if (btn == nullptr || !btn->isShowing()) {
-      ++toggleBad;
-      fail("bouton OPTIONS du LFO" + std::to_string(k + 1) + " absent ou cache");
-      continue;
-    }
-    // (d) montage sans fenêtre native : JUCE n'y crée pas de gestionnaire d'accessibilité ; on mesure ce dont il le
-    // construit pour un bouton (titre, bascule -> rôle toggleButton, état coché = état de bascule) — précision déclarée
-    if (btn->getTitle() != "LFO" + juce::String(k + 1) + " options" || !btn->getClickingTogglesState())
-      ++axBad, fail("bouton du LFO" + std::to_string(k + 1) + " : titre ou bascule");
-    const auto before = o.p->parameters().values();
+  // A6, C1. The four choices replace the independent switches. No parameter write.
+  int toggles=0,toggleBad=0,otherBad=0,writeBad=0,axBad=0;
+  o.m->showSubContext(1,4,5);
+  for(int k=0;k<4;k++){
+    const auto before=o.p->parameters().values();
+    auto* btn=dynamic_cast<juce::Button*>(findById(*o.m,"u1.mod.tile."+juce::String(5+k)));
+    if(!btn || !btn->isShowing()){++toggleBad;continue;}
     ++toggles;
-    btn->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
-    for (int i = 0; i < 2; ++i) o.m->refreshNow();
-    const auto on = visibleIds(k);
-    if (on.first != 0 || on.second != 4 || !btn->getToggleState()) ++toggleBad, fail("LFO" + std::to_string(k + 1) + " : options non montrees");
-    if (!btn->getToggleState()) ++axBad, fail("bouton du LFO" + std::to_string(k + 1) + " : etat coche absent");
-    for (int j = 0; j < 4; ++j)
-      if (j != k) {
-        const auto v = visibleIds(j);
-        if (v.first != 6 || v.second != 0) ++otherBad, fail("LFO" + std::to_string(j + 1) + " change par le bouton du LFO" + std::to_string(k + 1));
-      }
-    btn->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
-    for (int i = 0; i < 2; ++i) o.m->refreshNow();
-    const auto off = visibleIds(k);
-    if (off.first != 6 || off.second != 0 || btn->getToggleState()) ++toggleBad, fail("LFO" + std::to_string(k + 1) + " : retour aux reglages principaux");
-    if (o.p->parameters().values() != before) ++writeBad, fail("parametre ecrit par le bouton du LFO" + std::to_string(k + 1));
+    btn->onClick();
+    for(int j=0;j<2;j++)o.m->refreshNow();
+    if(visibleIds(k)!=std::make_pair(6,4) || !btn->getToggleState())++toggleBad;
+    if(btn->getTitle()!="LFO"+juce::String(k+1) || !btn->getWantsKeyboardFocus())++axBad;
+    for(int j=0;j<4;j++)if(j!=k && visibleIds(j)!=std::make_pair(0,0))++otherBad;
+    std::set<int> accessible;
+    for(auto* c:o.m->visibleControls()){
+      auto& ch=c->asComponent();int i=idx(c->boundId());
+      int a=idx(ParamId::Lfo1Shape)+6*k,b=idx(ParamId::Lfo1Delay)+4*k;
+      if(((i>=a&&i<a+6)||(i>=b&&i<b+4)) && ch.isShowing() && ch.getTitle().isNotEmpty() && ch.getWantsKeyboardFocus())accessible.insert(i);
+    }
+    if(accessible.size()!=10)++axBad;
+    if(o.p->parameters().values()!=before)++writeBad;
   }
   // (c) disposition, options montrées : aucune page qui défile (1440 et 1920), aucun chevauchement, rien de coupé
   int cases = 0, scrollBad = 0, overBad = 0, cutBad = 0;
   for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}, {1600, 1000}, {2560, 1600}}) {
     go(sz.x, sz.y);
-    o.m->showSubContext(1, 3, 1);  // contexte « options montrées »
+    for(int l=0;l<4;l++){
+    o.m->showSubContext(1,4,5+l);o.m->refreshLayout();
     for (int i = 0; i < 2; ++i) o.m->refreshNow();
     ++cases;
     auto& vp = o.m->viewport();
@@ -5162,12 +5205,12 @@ void testMM4Options() {
           png.writeImageToStream(o.m->createComponentSnapshot(o.m->getLocalBounds()), os);
         }
       }
-    o.m->showSubContext(1, 3, 0);
+    }
   }
-  const bool ok = toggles == 4 && toggleBad == 0 && otherBad == 0 && writeBad == 0 && axBad == 0 && cases == 4 && scrollBad == 0 && overBad == 0 && cutBad == 0;
+  const bool ok = toggles == 4 && toggleBad == 0 && otherBad == 0 && writeBad == 0 && axBad == 0 && cases == 16 && scrollBad == 0 && overBad == 0 && cutBad == 0;
   TK_CHECK(ok);
   tk::result("MM4-05", ok,
-             "(b) %d boutons OPTIONS : bascule fausse %d, autre LFO change %d, parametre ecrit %d ; (d) role, titre ou etat coche faux %d ; (c) options montrees a "
+             "(b) %d LFO, dix reglages chacun : selection fausse %d, autre LFO change %d, parametre ecrit %d ; (d) accessibilite ou titre faux %d ; (c) options montrees a "
              "1440 x 900, 1920 x 1200, 1600 x 1000, 2560 x 1600 : defilement interdit %d, chevauchements %d, commandes coupees %d ; (a) couverture : UI04-COV, UI04-BIND, "
              "AX-01%s%s",
              toggles, toggleBad, otherBad, writeBad, axBad, scrollBad, overBad, cutBad, first.empty() ? "" : " ; premier : ", first.c_str());

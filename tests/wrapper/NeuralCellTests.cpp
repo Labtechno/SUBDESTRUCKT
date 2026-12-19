@@ -268,7 +268,7 @@ void testNeuralCellIntegration() {
       if (shown++ < 12) detail << juce::String::fromUTF8(why.c_str()) << " x" << n << " ; ";
     tk::info("NC-G T5 : %d contextes, %d bascules dont %d TENSOR On/Off, %d touches, %d touches COMPOSE, %d identifiants, %d ecarts",
              t5, t5Keys, enabledKeys, t5Buttons, t5Cells, int(idsSeen.size()), t5Bad);
-    const bool tensorOk = historical == 12 * 85 && t5 == 48 && t5Bad == 0 && enabledKeys == 48 && idsSeen.size() == 15 + 12 + 17;
+    const bool tensorOk = historical == 12 * 98 && t5 == 48 && t5Bad == 0 && enabledKeys == 48 && idsSeen.size() == 15 + 12 + 17;
     const bool ok = tensorOk && seenCells > 0 && seenActions > 0 && r1Cells + r1Actions > 0 && noReason == 0 && clipped == 0;
     TK_CHECK(ok);
     const auto dir = juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {});

@@ -325,7 +325,7 @@ void TimeEnvelopeEditor::resetWindow() { setWindow(autoWindowFor(shapeFor(0.0)))
 
 void TimeEnvelopeEditor::resized() {
   auto r = getLocalBounds().removeFromTop(day::workflow(*this) ? 26 : 20).reduced(3, 1);
-  fit_.setBounds(r.removeFromRight(66));
+  fit_.setBounds(r.removeFromRight(getProperties().contains("u1Envelope") ? 100 : 66));
   zoomIn_.setBounds(r.removeFromRight(24));
   zoomOut_.setBounds(r.removeFromRight(24));
   layoutHandles();
@@ -355,7 +355,29 @@ void TimeEnvelopeEditor::layoutHandles() {
     if (h == nullptr) continue;
     const auto c = curveHandleTarget(k);
     const int x = juce::roundToInt(c.x), y = juce::jlimit(half, std::max(half, getHeight() - half), juce::roundToInt(c.y));
-    h->setBounds(x - half, y - half, CurveHandle::kSize, CurveHandle::kSize);
+    auto area = juce::Rectangle<int>(x - half, y - half, CurveHandle::kSize, CurveHandle::kSize);
+    if (getProperties().contains("u1Envelope")) {
+      const auto free = [&](juce::Rectangle<int> r) {
+        for (int j=0; j<k; ++j) if (auto* previous=curveHandle(j))
+          if (previous->getBounds().intersects(r)) return false;
+        return true;
+      };
+      if (!free(area)) {
+        // Find the closest free column on the same simulated contour, without moving any time point.
+        const auto levels=traceLevels(kSimSteps);
+        const auto w=window();
+        for (int dx=1; dx<getWidth() && !free(area); ++dx) {
+          for (int sign:{1,-1}) {
+            const int column=x+sign*dx;
+            if(column<half || column>getWidth()-half)continue;
+            const int j=juce::jlimit(0,kSimSteps,juce::roundToInt(xToTime(float(column))*kSimSteps/w));
+            const auto candidate=area.withCentre({column,juce::roundToInt(levelToY(levels[size_t(j)]))});
+            if(free(candidate)){area=candidate;break;}
+          }
+        }
+      }
+    }
+    h->setBounds(area);
   }
 }
 
@@ -647,6 +669,12 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
       g.drawDashedLine(juce::Line<float>(xo, a.getY(), xo, a.getBottom()), dash, 2, 1.0f);
     }
   }
+  if(getProperties().contains("u1Envelope")){
+    const auto x=timeToX(s.t[4]);
+    g.setColour(tok::textMute);
+    g.drawText("NOTE ON",a.withHeight(15),juce::Justification::centredLeft,false);
+    if(x>=a.getX()+65 && x<a.getRight()-62)g.drawText("NOTE OFF",a.withX(x+3).withHeight(15),juce::Justification::centredLeft,false);
+  }
   // tracé du moteur, aire pleine
   {
     const int n = std::max(16, static_cast<int>(a.getWidth() * 2.0f));
@@ -703,7 +731,7 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
   // repères : zoom (manuel ou auto), synchronisation, boucle
   const auto hb = headerBand();
   g.setFont(uiFont(tok::fontMicro));
-  g.drawText(timeLabel(window(), s.sync), hb.withTrimmedLeft(4.0f).withTrimmedRight(118.0f), juce::Justification::centredRight, false);
+  g.drawText(timeLabel(window(), s.sync), hb.withTrimmedLeft(4.0f).withTrimmedRight(getProperties().contains("u1Envelope") ? 152.f : 118.f), juce::Justification::centredRight, false);
   juce::String tags;
   if (s.sync) tags << "SYNC";
   if (s.loop) tags << (tags.isEmpty() ? "" : "  ") << "LOOP";

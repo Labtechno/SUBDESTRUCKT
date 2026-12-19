@@ -81,7 +81,8 @@ void testR2B2Foundation() {
     // propriétaire le 2026-12-05 (T-PERFORMANCE-3/T-LABEL-ADDITIONS.csv : réglages du type choisi, FLT MIX, MOD TYPE, OP1 à
     // OP4 WAVE, CHAR MODE, FM VOLUME)
     constexpr int kAddsT = 25;
-    std::string prefix, previous, suffix, wavetable, fm, cross, process;
+    std::string prefix, previous, suffix, wavetable, fm, cross, process, modulation;
+    int modControls=0,modOptions=0;
     int processControls=0,processOptions=0;
     int crossControls=0,crossOptions=0;
     int fmControls = 0, fmOptions = 0;
@@ -121,13 +122,16 @@ void testR2B2Foundation() {
                 "TENSOR", "TENSOR On/Off", "P2", "1", "NEURAL CELL", "TENSOR"};
         if (n != 3188 || fields != expected) ++invalid;
       } else {
-        const bool isFm = n > 3288, isCross = n > 3444, isProcess = n > 3498;
-        for (const auto& field : fields) (isProcess ? process : isCross ? cross : isFm ? fm : wavetable).append(field).push_back(0);
+        const bool isFm = n > 3288, isCross = n > 3444, isProcess = n > 3498, isMod=n>3900;
+        for (const auto& field : fields) (isMod ? modulation : isProcess ? process : isCross ? cross : isFm ? fm : wavetable).append(field).push_back(0);
         const auto key = ui::labels::detail::key(e.ref, e.family, e.option, e.current);
         const auto* label = ui::labels::validatedAlias(e.ref, e.family, e.option, e.current, false);
         if (!keys.insert(key).second || !label || std::string(label) != e.shortLabel || !e.validated) ++invalid;
         if (stable.count(e.ref)) {
-          if (isProcess) {
+          if (isMod) {
+            if (std::string(e.location)!="SOUND DESIGN / MODULATION (U1 A6)") ++invalid;
+            ++(e.option >= 0 ? modOptions : modControls);
+          } else if (isProcess) {
             if (std::string(e.location)!="SOUND DESIGN / PROCESS (U1 A5)") ++invalid;
             ++(e.option >= 0 ? processOptions : processControls);
           } else if (isCross) {
@@ -187,10 +191,11 @@ void testR2B2Foundation() {
                           ? 1
                           : 0;
     }
-    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 + 402 && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
+    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 + 402 + 198 && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
                     addsR2T == kAddsT && validated == n && validatedP1 == 324 + 2 + kAddsKP1 + kAddsMP1 &&
-                    validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 + 402 && held == 0 && heldOther == 0 && empty == 0 &&
-                    emptyUnits == 3 && paramRefs > 0 && beforeOptions == 537 && options == 641 + 63 + 106 + 14 + 296 &&
+                    validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 + 402 + 198 && held == 0 && heldOther == 0 && empty == 0 &&
+                    emptyUnits == 3 && paramRefs > 0 && beforeOptions == 537 && options == 641 + 63 + 106 + 14 + 296 + 159 &&
+                    modControls==39 && modOptions==159 && sha256Hex(modulation.data(),modulation.size())=="089ed39b5abb472400d1cb16497ffe8b7d1697dd44d734c57db6671e878d169c" &&
                     processControls==106 && processOptions==296 && sha256Hex(process.data(),process.size())=="9ab734028f47d4a0bf9ecb62070e136b5d2f1e9a4287382af7b682b7df382a67" &&
                     crossControls==40 && crossOptions==14 && sha256Hex(cross.data(),cross.size())=="b010b916093acaaa55f54185f2369b9fc56c806083b710d9e3bec8a3d3c3372b" &&
                     fmOptions == 106 && fmControls == 50 && sha256Hex(fm.data(), fm.size()) == "64a46c123abc48ad9bd73a1aa876e1df15fe2d6a8dade692a630a8961292c5f8" &&

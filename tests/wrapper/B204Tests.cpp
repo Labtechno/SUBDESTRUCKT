@@ -185,6 +185,8 @@ void testB204Application() {
   int fmBad = 0;
   std::map<std::string,std::set<std::string>> processShown, processOptions;
   std::set<std::string> processBool;
+  std::map<std::string,std::set<std::string>> modulationShown,modulationOptions;
+  std::set<std::string> modulationBool,modulationTitles;
   auto record = [&](BoundControl* b) {
     ++controls;
     const std::string ref = paramSpec(b->boundId()).stableId;
@@ -223,6 +225,18 @@ void testB204Application() {
     shown[k2(ref, b->labelFamily())].insert(b->labelShown().toStdString());
     const auto opts = b->optionsShown();
     auto* parent = b->asComponent().getParentComponent();
+    if (parent && parent->getComponentID()=="u1.mod") {
+      const auto id=b->boundId();
+      modulationShown[k2(ref,b->labelFamily())].insert(b->labelShown().toStdString());
+      if (paramSpec(id).type==ParamType::Bool) {
+        modulationBool.insert(ref);
+        auto* sw=dynamic_cast<SynapticTrack*>(&b->asComponent());
+        if (!sw || !sw->isDetent() || choiceCount(id)!=0 || opts.size()!=2 ||
+            opts[0]!="OFF" || opts[1]!="ON") ++optionCountBad;
+      } else if (opts.size()!=choiceCount(id)) ++optionCountBad;
+      for(int i=0;i<opts.size();++i) modulationOptions[k2(ref,std::to_string(i))].insert(opts[i].toStdString());
+      return;
+    }
     if (parent && parent->getComponentID()=="u1.process") {
       const auto id=b->boundId();
       processShown[k2(ref,b->labelFamily())].insert(b->labelShown().toStdString());
@@ -359,6 +373,11 @@ void testB204Application() {
             }
             std::vector<juce::Component*> comps;
             collectAll(*m, comps);
+            if(s==1 && t==4)for(auto* child:comps)if(child->getComponentID()=="u1.mod.tabs"){
+              auto* strip=dynamic_cast<TabStrip*>(child);
+              if(strip && strip->count()==3 && strip->current()==(k<5?0:k<9?1:2))
+                modulationTitles.insert(strip->name(strip->current()).toStdString());
+            }
             for (auto* c : comps)
               if (auto* b = dynamic_cast<juce::Button*>(c); b != nullptr && renamedIds.count(c->getComponentID().toStdString()) > 0 && m->isVisibleInEditor(b) &&
                                                              !b->getBounds().isEmpty()) {
@@ -515,6 +534,21 @@ void testB204Application() {
       validatedOfRef[e.option >= 0 ? k2(e.ref, std::to_string(e.option)) : k2(e.ref, e.family)].insert(e.current);
     }
   // Same StableID and index in the frozen historical table and the A5 table.
+  std::map<std::string,std::string> modulationLabels,modulationChoices;
+  int modulationApplied=0;
+  for (const auto& e:labels::table()) {
+    if (std::string(e.location)!="SOUND DESIGN / MODULATION (U1 A6)") continue;
+    const auto& actual=e.option<0?modulationShown:modulationOptions;
+    const auto key=k2(e.ref,e.option<0?std::string(e.family):std::to_string(e.option));
+    auto it=actual.find(key);
+    if (it==actual.end() || it->second!=std::set<std::string>{e.shortLabel}) continue;
+    if (e.option<0) modulationLabels.emplace(e.ref,e.shortLabel);
+    else modulationChoices.emplace(key,e.shortLabel);
+    ++modulationApplied;
+  }
+  const bool modExact=modulationApplied==198 && modulationLabels.size()==39 && modulationChoices.size()==159 &&
+      modulationOptions.size()==159 && modulationBool.size()==13 && modulationTitles.size()==3;
+  tk::info("MODULATION : %d/198 applications, %d choix, %d Bool, %d titres",modulationApplied,int(modulationOptions.size()),int(modulationBool.size()),int(modulationTitles.size()));
   std::map<std::string,std::string> processLabels,processChoices;
   int processApplied=0;
   for (const auto& e:labels::table()) {
@@ -624,6 +658,10 @@ void testB204Application() {
         ++ev.appliedOut;
         continue;
       }
+      if((ref=="sound.mod.rnd" && lab=="RANDOM · CHAOS · FOLLOW" && modulationTitles.count("RANDOM & FOLLOWERS")) ||
+         (ref=="sound.mod.env" && lab=="ENVELOPES" && modulationTitles.count("ENVELOPES"))){
+        ++ev.appliedOut;continue;
+      }
       if (outOfRegistry(fam)) {
         if (deferredSet.count(ref) > 0) {
           ++ev.deferred;
@@ -643,6 +681,17 @@ void testB204Application() {
         continue;
       }
       const std::string location(e.location);
+      const bool oldMod=location.rfind("SOUND DESIGN / MODULATION",0)==0 && location.find("(U1 A6)")==std::string::npos;
+      if(oldMod && e.option<0 && (fam=="MICRO CHOICE"||fam=="SYNAPTIC") &&
+         modulationLabels.count(ref) && modulationLabels.at(ref)==lab) {
+        ++ev.appliedVariant;continue;
+      }
+      if(oldMod && e.option>=0 && fam=="SYNAPTIC TRACK" && modulationChoices.count(k2(ref,std::to_string(e.option)))) {
+        const auto& now=modulationChoices.at(k2(ref,std::to_string(e.option)));
+        if(lab==now || (lab=="LIN" && now=="LINEAR") || (lab=="EXP" && now=="EXPONENTIAL")){
+          ++ev.appliedOpt;continue;
+        }
+      }
       const bool oldProcess=location.rfind("SOUND DESIGN / TRAITEMENTS",0)==0 ||
                             location=="SOUND DESIGN / PROCESS (R2-M)";
       if(oldProcess && e.option<0 && (fam=="NEURAL" || fam=="SYNAPTIC" || fam=="MICRO CHOICE") &&
@@ -675,6 +724,7 @@ void testB204Application() {
           }
         }
         const auto& pool = fam != "SYNAPTIC TRACK (U1)" ? optShown :
+                           location.find("(U1 A6)") != std::string::npos ? modulationOptions :
                            location.find("(U1 A5)") != std::string::npos ? processOptions :
                            std::string(e.location).find("(U1 A4)") != std::string::npos ? crossOptions :
                            std::string(e.location).find("(U1 A3)") != std::string::npos ? fmOptions : wtOptions;
@@ -747,7 +797,7 @@ void testB204Application() {
   int outsideTable = 0;
   std::string firstOutside;
   const auto macroNames = p.macroNames();
-  for (const auto* pool : {&shown, &optShown, &wtOptions, &fmOptions, &crossOptions, &processOptions})
+  for (const auto* pool : {&shown, &optShown, &wtOptions, &fmOptions, &crossOptions, &processOptions, &modulationOptions})
     for (const auto& [key, labs] : *pool)
       for (const auto& l : labs) {
         auto v = validatedOfRef.find(key);
@@ -796,7 +846,7 @@ void testB204Application() {
   tk::info("P1-APPLY / B204-APPLY : son %d, T5 %d commandes, %d alias, %d legendes, %d options, %d hors registre montes, %d contextes, %d etats, %d ecarts",
            int(soundIds.size()), int(tensorIds.size()), int(aliases.size()), int(tensorLabels.size()),
            int(tensorOptions.size()), int(mounted.size()), t5Contexts, t5States, t5Bad);
-  const bool invariants = processExact && crossExact && fmExact && wtExact && t5Exact && soundIds.size() == 735 && m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
+  const bool invariants = modExact && processExact && crossExact && fmExact && wtExact && t5Exact && soundIds.size() == 735 && m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
   {
     const int applied = p1.appliedCtl + p1.appliedVariant + p1.appliedOpt + p1.appliedOut;
     const bool closed = p1.deferredSeen == deferredP1();
@@ -816,7 +866,7 @@ void testB204Application() {
     const bool closed = all.deferredSeen == deferredAll();
     const bool retiredClosed = all.retiredSeen == retiredR2J() && all.retiredStill == 0;  // liste R2-J fermée : chaque ligne retrouvée, absente
     const bool ok = invariants && all.total == 2214 + 2 + 66 /* R2-K : K-LABEL-ADDITIONS.csv */ + 630 /* R2-M : M-LABEL-ADDITIONS.csv */ +
-                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ + 1 /* T5b */ + 100 /* U1 A2 */ + 156 /* U1 A3 */ + 54 /* U1 A4 */ + 402 /* U1 A5 */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ + 1 /* T5b */ + 100 /* U1 A2 */ + 156 /* U1 A3 */ + 54 /* U1 A4 */ + 402 /* U1 A5 */ + 198 /* U1 A6 */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
                     held == 0 && retiredClosed;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,

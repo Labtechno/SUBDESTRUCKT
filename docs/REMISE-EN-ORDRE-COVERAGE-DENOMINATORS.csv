@@ -1,10 +1,10 @@
 famille;avant;apres;justification;reference;note
-NEXUS;22016;22112;Deux CEILING supplémentaires par configuration et neuf accès Inspector sur huit;A4 3c3287b8 et U1 A5;1020 contextes historiques et 48 TENSOR à part
-PLASMA;0;0;Inchangé;A4 3c3287b8 et U1 A5;1020 contextes historiques et 48 TENSOR à part
-NEURAL CELL;996;1104;Neuf visites de barre de plus par taille;A4 3c3287b8 et U1 A5;1020 contextes historiques et 48 TENSOR à part
-ActionCell;12400;13636;Onze actions par visite et deux actions sur deux cartes GLOBAL de plus;A4 3c3287b8 et U1 A5;1020 contextes historiques et 48 TENSOR à part
-PANIC;912;1020;Une par visite;A4 3c3287b8 et U1 A5;1020 contextes historiques et 48 TENSOR à part
-SYNAPTIC TRACK;1956;2208;27 TYPE et 3 LIMITER au lieu de 9 TYPE;A4 3c3287b8 et U1 A5;1020 contextes historiques et 48 TENSOR à part
-Onglets;3260;3704;Deux rangées communes par visite et dix rangées de chaînes plus neuf rangées de vues;A4 3c3287b8 et U1 A5;1020 contextes historiques et 48 TENSOR à part
-Cybernetic HUD;2947;3163;Deux afficheurs de barre par visite;A4 3c3287b8 et U1 A5;1020 contextes historiques et 48 TENSOR à part
-VALUE FIELD;0;0;Inchangé;A4 3c3287b8 et U1 A5;1020 contextes historiques et 48 TENSOR à part
+NEXUS;22112;22276;36 visites RANDOM supplémentaires, 31 boutons des enveloppes en moins et 13 visites Inspector supplémentaires;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
+PLASMA;0;0;Inchangé;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
+NEURAL CELL;1104;1260;13 visites supplémentaires par configuration;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
+ActionCell;13636;15256;13 visites de plus par configuration et retrait des huit visites des boutons OPTIONS;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
+PANIC;1020;1176;Une par visite;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
+SYNAPTIC TRACK;2208;2676;39 sélecteurs sur MODULATION et reclassement des anciens MICRO CHOICE;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
+Onglets;3704;4256;Deux rangées communes par visite et 15 rangées locales plus cinq rangées de vue;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
+Cybernetic HUD;3163;3475;Deux afficheurs de barre par visite;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
+VALUE FIELD;0;0;Inchangé;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part

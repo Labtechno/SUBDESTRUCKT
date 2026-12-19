@@ -307,9 +307,12 @@ static int testDayWorkflow(const char* directory) {
   m->showSubTab(1, 4);
   for (int tick = 0; tick < 3; ++tick) m->refreshNow();
   std::vector<TimeEnvelopeEditor*> envelopes;
-  visit([&](juce::Component& c) {
-    if (auto* e = dynamic_cast<TimeEnvelopeEditor*>(&c)) envelopes.push_back(e);
-  });
+  for(int n=0;n<5;n++){
+    m->showSubContext(1,4,n);m->refreshLayout();
+    visit([&](juce::Component& c) {
+      if (auto* e = dynamic_cast<TimeEnvelopeEditor*>(&c);e && e->isShowing() && e->envelope()==n) envelopes.push_back(e);
+    });
+  }
   check(envelopes.size() == 5, "five independent envelope editors");
   for (size_t k = 0; k < envelopes.size(); ++k) envelopes[k]->setWindow(1.0 + double(k));
   ParamLink attack(p, ParamId::AmpAttack, nullptr);
