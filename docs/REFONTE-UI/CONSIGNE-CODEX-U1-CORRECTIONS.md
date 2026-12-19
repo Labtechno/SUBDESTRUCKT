@@ -4,6 +4,11 @@ Rédigée par Claude, chef de projet, le 19 décembre 2026 vers 20 h 50. Décisi
 et datées dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md) (19 décembre, de 17 h 51 à 20 h 47). **Aucun code avant
 le feu vert du propriétaire sur cette consigne.**
 
+## Feu vert
+
+« Oui, enchaîner C1 puis C2 (Recommandé) » (19 décembre vers 20 h 49) : après le rapport de C1, enchaîne C2 sans attendre
+l'essai du propriétaire ; ses retours sur C1 seront traités ensuite.
+
 ## Ordre et livraisons
 
 Ordre adopté par le propriétaire (« Oui, cet ordre (Recommandé) », vers 20 h 47) ; étape 1 en deux essais (« Deux

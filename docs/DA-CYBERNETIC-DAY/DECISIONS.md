@@ -2579,3 +2579,5 @@ Proposition de Claude : étape 1, corrections de SOUND DESIGN, interface seuleme
 Question : « Cet ordre (1 corrections, 2 sûreté de sortie, 3 trajets de la scène, 4 nouveaux filtres, 5 ENGINEERING, PERFORMANCE puis barre d'onglets) vous convient-il ? » — Réponse : « Oui, cet ordre (Recommandé) ».
 Question : « Pour l'étape 1, combien d'essais sur votre Mac ? » — Réponse : « Deux essais (Recommandé) ».
 Décision : ordre des développements adopté tel que proposé ; étape 1 livrée en deux essais sur le Mac du propriétaire (points 1 à 4, puis point 5 PROCESS V5) ; aucun code avant la consigne de l'étape 1 et le feu vert du propriétaire.
+Question (20 h 49) : « Feu vert pour que Codex code l'étape 1 (C1 puis C2) ? » — Réponse : « Oui, enchaîner C1 puis C2 (Recommandé) ».
+Décision : code de l'étape 1 autorisé selon docs/REFONTE-UI/CONSIGNE-CODEX-U1-CORRECTIONS.md ; Codex enchaîne C2 (PROCESS V5) après le rapport de C1 sans attendre l'essai du propriétaire ; les retours de l'essai de C1 seront corrigés ensuite ; source/ et plugin/ intouchés ; aucune publication par Codex.
