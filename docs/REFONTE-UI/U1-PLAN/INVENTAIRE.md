@@ -104,7 +104,7 @@ Les deux colonnes numériques sont exclusives. Le tiret indique zéro. Les abré
 | F006 | 1 | — | F1 · nœud vers nœud | Glisser pour relier | Y compris le retour sur soi. Relâcher hors cible abandonne la liaison. |
 | F007–F008 | 2 | — | F1 · SELECTED LINK | SOURCE, TRANSFORMS | Deux sélecteurs à 4 crans pour désigner le couple. |
 | F009–F024 | 16 | — | F1 · SELECTED LINK et ALL LINKS | INTENSITY, 4 sources × 4 destinations | 16 profondeurs `fm.matrix`. Moog pour le couple choisi, boucles sur la diagonale. Une ligne par source. |
-| F025–F026 | 2 | — | F1 · SELECTED LINK | LINK, REMOVE | Deux actions alternatives du même bouton existant. État de la liaison à côté. |
+| F025–F026 | 2 | — | F1 · SELECTED LINK | LINK, REMOVE | Deux actions alternatives du même bouton existant. État de la liaison à côté. Décision du 18 décembre vers 23 h 48, « Reliés · intensité nulle, aucun effet » → « Linked · zero intensity » pour la valeur de départ nulle, « Non reliés · intensité mémorisée » → « Not linked · intensity stored », « rétroaction » → « feedback ». |
 | F027 | 1 | — | F1 · LOOPS | LOOP START | `fm.fb_mode`, 2 crans. |
 | F028–F051 | 24 | — | F2 · quatre cartes, TUNING | TUNING (2), RATIO, FIXED, COARSE, FINE, OFFSET × 4 | RATIO sur Moog. Une carte par OP, de 1 à 4. |
 | F052–F063 | 12 | — | F2 · quatre cartes, SOURCE | WAVE (liste de 9), WT X, WT Y × 4 | Les coordonnées restent propres à l’opérateur. |
@@ -374,3 +374,8 @@ Chaque identifiant N représente une présentation ou une interaction nouvelle d
 ## 6. Questions encore ouvertes
 
 Voir [les choix réservés à A7](QUESTIONS.md), dont I3 et I4. Un câble identifié rejoint toujours sa propre ligne.
+
+### Correspondances A3 des légendes et options de FM
+
+- F009 à F024. Les seize profondeurs numérotées i → j deviennent INTENSITY avec la paire indiquée dans SELECTED LINK. F027 garde le réglage de départ des boucles sous LOOP START. F100 passe de CHAR M à GLOBAL GRAIN.
+- Pour chaque opérateur, TUNING, MOD, COUPL., PH MODE, SYNC, ENABLE et MUTE passent du sélecteur compact aux crans, WAVE à la liste. ENABLE et MUTE restent des Bool, OFF puis ON. RETRIG et RAND deviennent RETRIGGER et RANDOM. LIN FM, TZFM et EXP FM deviennent LINEAR FM, THROUGH-ZERO FM et EXPONENTIAL FM. La liste WAVE reprend les neuf noms complets du registre, rang inchangé. Les [variantes par identifiant et indice](../U1-LABEL-ADDITIONS.csv) complètent les témoins historiques.

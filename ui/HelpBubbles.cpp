@@ -283,6 +283,9 @@ bool spotOne(UiContext& ctx, juce::Component& k, juce::Point<int> local, Lang l,
     const auto id = b->boundId();
     Spot t;
     t.ref = paramSpec(id).stableId;
+    if (k.getProperties().contains("u1FmHelp")) t.ref=k.getProperties()["u1FmHelp"].toString();
+    const auto reason=k.getProperties()["u1FmReason"].toString();
+    if (reason.isNotEmpty()) t.states.add(line(reason.toRawUTF8(),l));
     t.caption = b->labelShown();
     if (isTensorParam(id)) {
       t.gest = paramSpec(id).type == ParamType::Int ? Gest::TensorMicro : Gest::TensorAction;
@@ -301,7 +304,7 @@ bool spotOne(UiContext& ctx, juce::Component& k, juce::Point<int> local, Lang l,
     } else if (dynamic_cast<MicroChoice*>(&k) != nullptr) {
       t.gest = Gest::Choice;
     } else if (auto* st = dynamic_cast<SynapticTrack*>(&k)) {
-      t.gest = st->isDetent() ? Gest::Detent : st->segmented() ? Gest::Segments : Gest::Choice;
+      t.gest = st->isDetent() ? Gest::Detent : bool(k.getProperties()["u1Fm"]) ? Gest::List : st->segmented() ? Gest::Segments : Gest::Choice;
     } else if (dynamic_cast<NeuralCell*>(&k) != nullptr) {
       t.gest = Gest::Switch;
     } else if (dynamic_cast<CurveHandle*>(&k) != nullptr) {

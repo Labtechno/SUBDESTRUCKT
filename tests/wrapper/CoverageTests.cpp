@@ -412,7 +412,7 @@ void testCoverageR1() {
     return false;
   };
   for (int f = 0; f < nf; ++f) allSeen = allSeen && (seen[f] > 0 || publishedZero(f));
-  const bool tensorOk = configs == 12 && contexts == 456 && t5Contexts == 48 &&
+  const bool tensorOk = configs == 12 && contexts == 480 && t5Contexts == 48 &&
                         menus == 6 * 48 && parameterSet.size() == 47 && parameterSet.count("tensor.enabled") && switches == 48 && t5Bad == 0 &&
                         t5Seen[static_cast<int>(Fam::Panic)] == 48;
   juce::String extra;

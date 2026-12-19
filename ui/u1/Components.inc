@@ -42,14 +42,15 @@ inline bool missingSource(const ParamValues& v) {
   return v.choice(P::WtSync)!=0 && src>0 && src<=4 && !v.flag(operators[src-1]);
 }
 struct LocalTabs final : TabStrip {
-  explicit LocalTabs(bool modes) : TabStrip(tok::cross), modes_(modes) {
+  explicit LocalTabs(bool modes, bool fm=false) : TabStrip(tok::cross), modes_(modes), fm_(fm) {
     const auto title=[](const char* ref,const char* text) { return nomenclatureText(ref,nomen::kTitle,text); };
     setTabs(modes ? juce::StringArray{title("sound.tab.wt.wave","WAVE"),title("sound.tab.wt.harmonics","HARMONICS"),
                                       title("sound.tab.wt.3d","3D")} :
                     juce::StringArray{title("sound.tab.wt.position","TABLE & POSITION"),title("sound.tab.wt.transform","TRANSFORM"),
                                       title("sound.tab.wt.tune","TUNE & LEVEL")});
-    setTitle(modes?"Wave view":"WAVETABLE pages");
-    setComponentID(modes?"u1.wt.views":"u1.wt.tabs");
+    if (fm && !modes) setTabs({"NETWORK","TUNING & SOURCE","PLAY & MIX"});
+    setTitle(modes?"Wave view":fm?"FM pages":"WAVETABLE pages");
+    setComponentID(fm ? (modes?"u1.fm.views":"u1.fm.tabs") : (modes?"u1.wt.views":"u1.wt.tabs"));
   }
   bool helpAt(juce::Point<int> local,help::Lang,help::Spot& s) const override {
     for (int i=0;i<count();++i) if (tabBox(i).contains(local.toFloat())) {
@@ -67,8 +68,8 @@ struct LocalTabs final : TabStrip {
       const bool active=current()==k;
       if (modes_) {
         const auto r=cell.reduced(3,3);
-        const auto c=active ? day::cyan : silver;
-        box(g,r,active?juce::Colour(0xff316d76):glass,c,3);
+        const auto c=active ? (fm_?day::orange:day::cyan) : silver;
+        box(g,r,active?(fm_?ink:juce::Colour(0xff316d76)):glass,c,3);
         text(g,r,name(k),11.f,c,true,true);
       } else {
         if (active) {
@@ -90,7 +91,7 @@ struct LocalTabs final : TabStrip {
     const float x=float(getWidth()*k)/3.f, end=float(getWidth()*(k+1))/3.f;
     return {x,0.f,end-x,float(getHeight())};
   }
-  const bool modes_;
+  const bool modes_,fm_;
 };
 
 // Each axis acquires at most one automation gesture. A click is committed

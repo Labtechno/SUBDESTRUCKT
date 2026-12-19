@@ -88,6 +88,9 @@ class NeuralView : public juce::Component {
     return area_.getPosition() + (p - area_.getPosition()) * zoom_;
   }  // zone de la scène (contenu de la monture, marges retirées)
   void setScene(sbd::r2::net::Scene s);
+  // U1 FM only. Keep the existing link renderer, chips and event dispatch.
+  std::function<void(juce::Graphics&, bool)> fmLayer;
+  int nodeAt(juce::Point<float> scenePosition) const;
   const sbd::r2::net::Scene& scene() const { return scene_; }
   int paintCount() const { return paints_; }          // dessins effectifs
   int repaintRequests() const { return requests_; }   // demandes de repeint par changement de scène (GS-03 : aucune au repos)
@@ -113,6 +116,7 @@ class NeuralView : public juce::Component {
   void endDepthGesture();
   NeuralHost& tool_;
   sbd::r2::HudMount mount_;
+  sbd::r2::HudMountCache fmFrame_;
   juce::Rectangle<float> area_;
   sbd::r2::net::Scene scene_;
   float zoom_ = 1.0f;

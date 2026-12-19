@@ -318,9 +318,10 @@ assert hashlib.sha256(lab_txt.encode('utf-8')).hexdigest() == '1c91f94571028a6b5
 # U1 : les variantes sont ajoutées après la vérification intégrale du catalogue A1.
 with (ROOT / 'docs/REFONTE-UI/U1-LABEL-ADDITIONS.csv').open(encoding='utf-8', newline='') as stream:
     u1 = list(csv.reader(stream, delimiter=';'))[1:]
-assert len(u1) == 100
-assert hashlib.sha256(b''.join((s + '\0').encode() for row in u1 for s in row)).hexdigest() == \
+assert len(u1) == 100 + 156
+assert hashlib.sha256(b''.join((s + '\0').encode() for row in u1[:100] for s in row)).hexdigest() == \
        'e908b21f85913a0f5e18a4522a7112c1feb9b15c06290bca2390bd5e4e8596f3'
+assert hashlib.sha256(b''.join((s + '\0').encode() for row in u1[100:] for s in row)).hexdigest() == '64a46c123abc48ad9bd73a1aa876e1df15fe2d6a8dade692a630a8961292c5f8'
 u1_keys = set()
 for ref, rank, opt, loc, label, full, priority, valid, family, current in u1:
     key = ref, family, int(opt), current
@@ -334,7 +335,7 @@ for ref, rank, opt, loc, label, full, priority, valid, family, current in u1:
     lab_txt += 'SBD_UI_LABEL({}, {}, {}, {}, {}, {}, {}, {}, {}, {})\n'.format(
         c_str(ref), int(rank), int(opt), c_str(loc), c_str(label), c_str(full),
         c_str(priority), int(valid), c_str(family), c_str(current))
-assert len(ids) == 151 and sum(int(row[2]) >= 0 for row in u1) == 63
+assert len(ids) == 151 and sum(int(row[2]) >= 0 for row in u1) == 63 + 106
 if CHECK:
     ok = True
     for p, txt in [(IDS, ids_txt), (LAB, lab_txt)]:

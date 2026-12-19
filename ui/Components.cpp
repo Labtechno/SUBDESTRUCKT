@@ -474,6 +474,14 @@ bool ContinuousControl::userSetRouteEnabled(bool enabled) {
 
 juce::Rectangle<int> ContinuousControl::dialContentBounds() const {
   auto b = rotaryContentBounds();
+  // FM Micro : DAY retire 3 px de chaque côté. Fixer la largeur utile
+  // sans déplacer la verticale du centre, la valeur ou le cadre.
+  if (bool(getProperties()["u1FmMicro"])) return b.withSizeKeepingCentre(32 + 6, b.getHeight());
+  if (bool(getProperties()["u1Moog"]) &&
+      (id_ == ParamId::Op1Ratio || id_ == ParamId::Op2Ratio || id_ == ParamId::Op3Ratio || id_ == ParamId::Op4Ratio)) {
+    // DAY reserves 56 px vertically for the title, value and margins.
+    return b.withSizeKeepingCentre(b.getWidth(), 103 + 56);
+  }
   if ((id_ == ParamId::WtX || id_ == ParamId::WtY) && bool(getProperties()["u1Moog"])) {
     // Réserver 100 px au cadran entre le nom et la valeur, indépendamment des anneaux.
     const auto areas = day::workflowNexusAreas(b, nexusSize(density_));
@@ -604,7 +612,7 @@ void ContinuousControl::layoutNexus() {
     return;
   }
   const auto size = nexusSize(density_);
-  const float family = day::workflow(*this) ? (getHeight() >= 120 ? 16.f : 12.5f) : critical_ ? std::max(sbd::r2::nexusFamilyLabelPx(size), sbd::r2::tok2::fontCritical) : sbd::r2::nexusFamilyLabelPx(size);
+  const float family = bool(getProperties()["u1FmMicro"]) ? 9.6f : day::workflow(*this) ? (getHeight() >= 120 ? 16.f : 12.5f) : critical_ ? std::max(sbd::r2::nexusFamilyLabelPx(size), sbd::r2::tok2::fontCritical) : sbd::r2::nexusFamilyLabelPx(size);
   const auto content = rotaryContentBounds();
   const float w = routeLever_ && day::workflow(*this) ? static_cast<float>(getWidth()) - 6.f :
       day::workflow(*this) ? day::workflowNexusAreas(content, nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).label.getWidth() : static_cast<float>(content.getWidth()) - 4.0f;
@@ -721,7 +729,7 @@ juce::Rectangle<float> ContinuousControl::labelArea() const {
   if (form_ == Form::Rotary && day::workflow(*this)) {
     const auto size = nexusSize(density_);
     auto label = day::workflowNexusAreas(rotaryContentBounds(), size, ctx_.modRings ? int(routeRaw_.size()) : 0).label;
-    if (getProperties().contains("u1Moog") && ctx_.modRings && !routeRaw_.empty() && isEnabled()) {
+    if (bool(getProperties()["u1FmMicro"]) || (getProperties().contains("u1Moog") && ctx_.modRings && !routeRaw_.empty() && isEnabled())) {
       // WAVETABLE : réserver dès le premier anneau le dégagement du troisième,
       // y compris pendant la prise. La géométrie des cadrans reste indépendante.
       const auto outer = sbd::r2::nexusRingGeo(knobArea(), size, sbd::r2::kNexusRingsShown - 1);
@@ -904,7 +912,8 @@ void ContinuousControl::paint(juce::Graphics& g) {
       // Il dessine seul le nom des quatre macros.
       if (id_ >= ParamId::Macro1 && id_ <= ParamId::Macro4) v.label.clear();
       const bool moog = bool(getProperties()["u1Moog"]);
-      if (moog || (routeLever_ && day::workflow(*this))) v.label.clear();
+      const bool fmMicro = bool(getProperties()["u1FmMicro"]);
+      if (moog || fmMicro || (routeLever_ && day::workflow(*this))) v.label.clear();
       const auto accent = day::componentAccent(*this, v.domain);
       const auto dial = dialContentBounds();
       decltype(v.rings) waveRings;
@@ -996,7 +1005,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
           }
         }
       }
-      if (moog || !waveRings.empty())
+      if (moog || fmMicro || !waveRings.empty())
         day::painter().text(g, labelArea(), caption_, nexusLabelPx(), day::graphite, moog ? day::Face::bold : day::Face::label);
       if (routeLever_ && day::workflow(*this))
         day::painter().text(g, labelArea(), caption_, nexusLabelPx(), day::graphite.withMultipliedAlpha(isEnabled() ? 1.f : .48f));
@@ -1890,7 +1899,7 @@ void SynapticTrack::wavetableStyle(const juce::String& name, bool list) {
   detent_ = !list;
   caption_ = name;
   // KEEP F0 et GAIN CMP ont deux positions sans liste dans le registre.
-  if (detent_ && (id_ == ParamId::WtZFund || id_ == ParamId::WtZGain)) {
+  if (detent_ && (id_ == ParamId::WtZFund || id_ == ParamId::WtZGain || (bool(getProperties()["u1Fm"]) && paramSpec(id_).type == ParamType::Bool))) {
     labels_ = juce::StringArray{"OFF", "ON"};
     count_ = labels_.size();
     return;
@@ -2002,14 +2011,19 @@ void SynapticTrack::mouseExit(const juce::MouseEvent&) {
   }
 }
 
+// La colonne MOD est fixée à 108 px utiles sur les quatre cartes FM.
+static float optionFontSize(const SynapticTrack& track) {
+  return bool(track.getProperties()["u1Fm"]) && track.labelShown()=="MOD" ? 10.f : 11.5f;
+}
+
 bool SynapticTrack::textFits() const {
   if (detent_ || wtList_) {
     const auto& paint = day::painter();
     if (detent_ && (getHeight() < 22 + 15 * count_ ||
         juce::GlyphArrangement::getStringWidth(paint.font(12.f, day::Face::bold), caption_) > getWidth())) return false;
     for (const auto& option : labels_)
-      if (juce::GlyphArrangement::getStringWidth(paint.font(wtList_ ? 14.f : 11.5f, day::Face::bold), option)
-          > getWidth() - (wtList_ ? 146 : 52)) return false;
+      if (juce::GlyphArrangement::getStringWidth(paint.font(wtList_ ? 14.f : optionFontSize(*this), day::Face::bold), option)
+          > getWidth() - (wtList_ ? (bool(getProperties()["u1Fm"]) ? 36 : 146) : 52)) return false;
     return true;
   }
   if (r1()) return true;  // vérifié au choix du rendu (aucune troncature dans le gabarit R1)
@@ -2028,9 +2042,14 @@ void SynapticTrack::paint(juce::Graphics& g) {
     const auto& paint = day::painter();
     const auto r = getLocalBounds().toFloat();
     const bool dotted = bool(getProperties()["u1Dotted"]);
+    const bool fm = bool(getProperties()["u1Fm"]);
     if (wtList_) {
       const auto domain = index_ == 0 ? "" : index_ == 1 ? "SHAPE" : index_ < 4 ? "PHASE" : "SPECTRAL";
-      paint.field(g, r.reduced(1), caption_ + "   " + shownLabel(), domain, day::cyan,
+      if (fm) {
+        paint.field(g, r.withHeight(32).reduced(1), shownLabel(), {}, day::orange,
+                    day::state(false, false, isMouseOver(), focusShown(*this, false)));
+        paint.text(g, r.withTrimmedTop(33), caption_, 11.f, day::graphite, day::Face::bold);
+      } else paint.field(g, r.reduced(1), caption_ + "   " + shownLabel(), domain, day::cyan,
                   day::state(false, false, isMouseOver(), focusShown(*this, false)));
     } else {
       auto body = r.withTrimmedTop(19);
@@ -2053,9 +2072,9 @@ void SynapticTrack::paint(juce::Graphics& g) {
           g.setColour(ink);
           g.drawLine({c + u * 4.f, c + u * 15.f}, 2.5f);
         }
-        g.setColour(selected && !dotted ? day::cyan : day::titanium);
+        g.setColour(selected && !dotted ? (fm ? day::orange : day::cyan) : day::titanium);
         g.drawLine({c + u * 19.f, c + u * 25.f}, selected ? 2.f : 1.f);
-        paint.text(g, {50.f,y-7.5f,r.getWidth()-51.f,15.f}, labels_[i],11.5f,selected ? ink : day::smoke,
+        paint.text(g, {50.f,y-7.5f,r.getWidth()-51.f,15.f}, labels_[i],optionFontSize(*this),selected ? ink : day::smoke,
                    selected ? day::Face::bold : day::Face::label,juce::Justification::centredLeft,0.f);
       }
     }

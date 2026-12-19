@@ -258,7 +258,7 @@ void testTooltips() {
       if (d.getNumLines() > a.getNumLines()) ++oldCut;  // une ligne de plus que la hauteur calculée : dernière ligne coupée
     }
   }
-  const bool ok1 = contexts == 6 * 42 && tensorContexts == 6 * 4 && legacyTexts.size() > 20 && tensorTexts.size() > 20 &&
+  const bool ok1 = contexts == 6 * 44 && tensorContexts == 6 * 4 && legacyTexts.size() > 20 && tensorTexts.size() > 20 &&
                    cut == 0 && boundsBad == 0 && wide == 0;
   TK_CHECK(ok1);
   tk::result("RI-TIP-01", ok1, "%d bulles distinctes relevees dans %d contextes (3 tailles x Inspector ferme et ouvert, dont %d contextes TENSOR) : texte rendu hors de la bulle %d, bornes differentes de la mise en page %d, TENSOR au-dela de 360 px %d%s",

@@ -300,8 +300,10 @@ struct PCtx {
 std::vector<PCtx> scopeContexts(MainEditor& m) {
   std::vector<PCtx> v{{0, 0, "PERFORMANCE"}};
   for (int t = 0; t < m.numTabs(1); ++t)
-    for (int k = 0; k < (t == 0 ? 3 : 1); ++k)
-      v.push_back({1, t, ("SOUND DESIGN / " + m.contextName(1, t, k)).toStdString(), k});
+    for (int k = 0; k < (t <= 1 ? 3 : 1); ++k) {
+      const int ctx = t == 1 && k ? 15 + k : k;
+      v.push_back({1, t, ("SOUND DESIGN / " + m.contextName(1, t, ctx)).toStdString(), ctx});
+    }
   v.push_back({2, 4, ("ENGINEERING / " + m.contextName(2, 4, 0)).toStdString()});
   for (int sub = 0; sub < 4; ++sub)
     v.push_back({3, 0, std::string("TENSOR / DRIFT ") + "ABCD"[sub], sub});
@@ -677,7 +679,7 @@ void testR2PText() {
     for (int k = 5; k <= 8; ++k)
       if (holdsInternalId(r[static_cast<size_t>(k)], w)) ++internal, bad.push_back("identifiant " + w + " dans " + r[0].toStdString());
   }
-  const bool tableOk = rows > 800 && valid == 1109 && valid == static_cast<int>(help::texts().size()) && mismatch == 0 && internal == 0;
+  const bool tableOk = rows > 800 && valid == 1109 + 136 && valid == static_cast<int>(help::texts().size()) && mismatch == 0 && internal == 0;
   // (b) les réglages du registre ont tous un texte
   int noText = 0;
   for (int i = 0; i < kNumParams; ++i)
@@ -687,7 +689,8 @@ void testR2PText() {
   PRig rig;
   int probed = 0, covered = 0, uncovered = 0, notTranslated = 0, idInBubble = 0;
   int enabledProbes = 0, enabledCovered = 0;
-  std::array<int,3> wtTitles{};
+  std::array<int,3> wtTitles{}, fmTitles{};
+  int previews = 0;
   int tensorProbes = 0, tensorCovered = 0, commonProbes = 0, commonCovered = 0;
   std::set<std::string> excluded, holes;
   if (rig.ok()) {
@@ -725,10 +728,15 @@ void testR2PText() {
         enabledCovered += enabled;
         tensorCovered += tensor;
         commonCovered += common;
+        if (auto* panel = dynamic_cast<FmInteractionPanel*>(pr.c->getParentComponent());
+            panel && pr.c == &panel->previewComponent() && help::tagged(*pr.c)) ++previews;
         const auto lf = help::lines(fr), le = help::lines(en);
-        if (strip && strip->getComponentID() == "u1.wt.tabs") {
+        const bool fmTabs = strip && strip->getComponentID() == "u1.fm.tabs";
+        if (fmTabs || (strip && strip->getComponentID() == "u1.wt.tabs")) {
           // A2 : titres inchangés dans les deux langues, seule ligne traduite = geste.
-          const char* titles[] = {"TABLE & POSITION", "TRANSFORM", "TUNE & LEVEL"};
+          const char* wt[] = {"TABLE & POSITION", "TRANSFORM", "TUNE & LEVEL"};
+          const char* fm[] = {"NETWORK", "TUNING & SOURCE", "PLAY & MIX"};
+          const auto* titles = fmTabs ? fm : wt;
           int index = -1;
           for (int k = 0; k < strip->count(); ++k)
             if (strip->tabBox(k).contains(pr.at.toFloat())) index = k;
@@ -736,8 +744,8 @@ void testR2PText() {
               lf.phrase.isEmpty() && le.phrase.isEmpty() &&
               lf.gestures == juce::String::fromUTF8("Clic : ouvrir · Flèches gauche / droite : onglet voisin") &&
               le.gestures == juce::String::fromUTF8("Click: open · Left / Right arrows: next tab"))
-            ++wtTitles[static_cast<size_t>(index)];
-          else ++notTranslated, holes.insert(name + " : sous-onglet WAVETABLE " + lf.name.toStdString());
+            ++(fmTabs ? fmTitles : wtTitles)[static_cast<size_t>(index)];
+          else ++notTranslated, holes.insert(name + " : sous-onglet local " + lf.name.toStdString());
         } else if (lf.phrase == le.phrase || lf.name.isEmpty() || le.name.isEmpty()) ++notTranslated, holes.insert(name + " : non traduit " + lf.name.toStdString());
         std::string w;
         if (holdsInternalId(help::plainText(fr), w) || holdsInternalId(help::plainText(en), w)) ++idInBubble, holes.insert(name + " : identifiant " + w);
@@ -745,7 +753,7 @@ void testR2PText() {
     };
     for (const auto& cx : scopeContexts(*rig.m)) {
       rig.go(cx.space, cx.tab);
-      if (cx.space==1 && cx.tab==0) { rig.m->showSubContext(1,0,cx.sub); rig.m->refreshLayout(); rig.m->refreshNow(); }
+      if (cx.space==1 && cx.tab<=1) { rig.m->showSubContext(1,cx.tab,cx.sub); rig.m->refreshLayout(); rig.m->refreshNow(); }
       if (cx.space == 3) {
         auto* v = firstShowingP<TensorView>(*rig.m);
         if (!v) { ++uncovered; holes.insert("TENSOR absent"); continue; }
@@ -772,11 +780,11 @@ void testR2PText() {
   tk::info("RP-TXT-01 : TENSOR On/Off %d/%d bulles FR et EN", enabledCovered, enabledProbes);
   const bool enabledOk = enabledProbes == 8 && enabledCovered == 8;
   TK_CHECK(enabledOk);
-  const bool tabsOk = wtTitles == std::array<int, 3>{3, 3, 3};
+  const bool tabsOk = fmTitles == std::array<int,3>{3,3,3} && wtTitles == std::array<int, 3>{3, 3, 3};
   tk::info("RP-TXT-01 : titres et gestes WAVETABLE FR et EN %d/%d/%d", wtTitles[0], wtTitles[1], wtTitles[2]);
   TK_CHECK(tabsOk);
   const bool ok = tabsOk && tensorHelpText() && rig.ok() && tableOk && kNumParams == 782 && noText == 0 && enabledOk &&
-                  probed - enabledProbes == 2167 + 2 * (20 + 6) + 3 * 6 && uncovered == 0 && notTranslated == 0 && idInBubble == 0;
+                  previews == 1 && probed - enabledProbes == 2167 + 4 * (20 + 6) + 6 * 6 + 1 && uncovered == 0 && notTranslated == 0 && idInBubble == 0;
   TK_CHECK(ok);
   tk::result("RP-TXT-01", ok,
              "table : %d lignes du CSV, %d validees = %d textes compiles, ecarts %d, identifiants internes %d ; registre sans texte %d / %d ; interface : %d "
@@ -802,7 +810,7 @@ static bool checkBubbleFit(bool sourceOnly) {
       }
     return -1;
   };
-  int sourceBubbles = 0, tensorBubbles = 0, enabledBubbles = 0, wtBubbles = 0;
+  int sourceBubbles = 0, tensorBubbles = 0, enabledBubbles = 0, wtBubbles = 0, fmBubbles = 0;
   for (const auto& t : help::texts()) {
     const bool source = juce::String(t.ref) == "ui.mx.source";
     const bool t5 = juce::String(t.ref).startsWith("ui.t5.") || juce::String(t.ref) == "ui.bar.tab.tensor";
@@ -836,6 +844,7 @@ static bool checkBubbleFit(bool sourceOnly) {
           ++boundsBad;
         if (source) ++sourceBubbles;
         if (juce::String(t.ref).startsWith("ui.u1.wt.")) ++wtBubbles;
+        if (juce::String(t.ref).startsWith("ui.u1.fm.")) ++fmBubbles;
         if (t5) ++tensorBubbles;
         if (enabled) ++enabledBubbles;
         if (tl.getWidth() > (source || t5 || enabled ? 360.0f : SymbioticLook::kTooltipTextMaxW + 0.5f)) ++wide;
@@ -854,8 +863,8 @@ static bool checkBubbleFit(bool sourceOnly) {
   }
   const bool ok = sourceBubbles == 4 && SymbioticLook::kTooltipTextMaxW == 360.0f &&
                   boundsBad == 0 && cut == 0 && wide == 0 &&
-                  (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles == 3916 && tensorBubbles == 95 * 4 &&
-                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && bubbles == 4300 + 34 * 4));
+                  (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles == 3916 && tensorBubbles == 95 * 4 &&
+                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 136 * 4 && bubbles == 4300 + 34 * 4 + 136 * 4));
   if (sourceOnly) return ok;
   TK_CHECK(ok);
   tk::result("RP-FIT-01", ok,
@@ -1283,7 +1292,7 @@ void testR2PGestures() {
     g.ok("liste des banques", false, "introuvable");
   }
   rig.go(1, soundTabNamed(*rig.m, "FM"));
-  if (auto* tp = dynamic_cast<juce::ComboBox*>(taggedAs(*rig.m, "ui.sd.fm.structure_preview"))) {
+  if (auto* tp = dynamic_cast<juce::ComboBox*>(taggedAs(*rig.m, "ui.u1.fm.preview"))) {
     menuWasOpen();
     rig.click(*tp, tp->getLocalBounds().getCentre().toFloat());
     g.ok("aperçu des structures FM", menuWasOpen() || tp->isPopupActive(), "Clic : liste d'aperçus");
@@ -1588,7 +1597,7 @@ void testR2POff() {
   help::TooltipWindow::setForegroundCheck([] { return true; });
   for (const auto& cx : scopeContexts(*rig.m)) {
     rig.go(cx.space, cx.tab);
-    if (cx.space==1 && cx.tab==0) { rig.m->showSubContext(1,0,cx.sub); rig.m->refreshLayout(); rig.m->refreshNow(); }
+    if (cx.space==1 && cx.tab<=1) { rig.m->showSubContext(1,cx.tab,cx.sub); rig.m->refreshLayout(); rig.m->refreshNow(); }
     if (cx.space == 3 && tw) {
       rig.m->showSubContext(3, 0, cx.sub);
       auto* view = firstShowingP<TensorView>(*rig.m);

@@ -83,8 +83,8 @@ static int testCrossLevers(const char* directory) {
   refresh(); TK_CHECK(m->getWidth()==1440&&m->getHeight()==900&&m->zoomPercent()==100);
   const auto initial=p.snapshotState();
   int choices=0;
-  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab==0?3:1);++sub) {
-    m->showSubContext(1,tab,sub); refresh();
+  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab<=1?3:1);++sub) {
+    m->showSubContext(1,tab,tab==1 && sub?15+sub:sub); refresh();
     bool contained=true;
     walk([&](juce::Component& c) {
       if(!c.isShowing()||!m->currentView()->isParentOf(&c)) return;
@@ -95,7 +95,9 @@ static int testCrossLevers(const char* directory) {
       }
       if(auto* q=dynamic_cast<SynapticTrack*>(&c)) {
         ++choices; TK_CHECK(!paramModulatable(q->boundId()));
-        if (q->boundId()==ParamId::WtZFund || q->boundId()==ParamId::WtZGain) {
+        const bool fmSwitch = tab==1 && sub==2 && paramSpec(q->boundId()).type==ParamType::Bool;
+        if (fmSwitch) TK_CHECK(q->isDetent() && choiceCount(q->boundId())==0);
+        if (fmSwitch || q->boundId()==ParamId::WtZFund || q->boundId()==ParamId::WtZGain) {
           const juce::StringArray expected{"OFF","ON"};
           TK_CHECK(q->optionsShown()==expected);
         } else TK_CHECK(q->optionsShown().size()==choiceCount(q->boundId()));
@@ -133,7 +135,7 @@ static int testCrossLevers(const char* directory) {
 
   // The FM menus choose connection candidates / a structure preview. They do
   // not change the sound until the existing Connect/Apply action is used.
-  m->showSubTab(1,1);refresh();
+  m->showSubContext(1,1,0);refresh();
   FmInteractionPanel* fm=nullptr;
   walk([&](juce::Component& q){if(auto* n=dynamic_cast<FmInteractionPanel*>(&q);n&&n->isShowing())fm=n;});
   TK_CHECK(fm!=nullptr);
@@ -224,7 +226,7 @@ static int testCrossLevers(const char* directory) {
   m->setSize(1920,1200); host.setSize(1920,1200); m->showSubTab(1,2); refresh();
   save(*m,"1920x1200-cross-levers");
   const auto small=p.snapshotState();
-  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab==0?3:1);++sub) {m->showSubContext(1,tab,sub);refresh();}
+  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab<=1?3:1);++sub) {m->showSubContext(1,tab,tab==1 && sub?15+sub:sub);refresh();}
   TK_CHECK(p.snapshotState()==small);
   m->setSize(1440,900); host.setSize(1440,900); m->showSubTab(1,0); refresh();
   p.editorBeingDeleted(editor.get()); editor.reset(); host.removeFromDesktop();

@@ -769,3 +769,118 @@ Recalage de 19 h 12 sur les légendes de comparaison du graphe WAVE. Sur la capt
 Déclaration avant nouvelle mesure, règle du propriétaire du 18 décembre à 18 h 48 (« Oui, sans s'arrêter (Recommandé) »). Dans tests/t5/Editor.cpp, corpus() s’est arrêté ligne 606 sur le total de 1 075 fiches. Le tableau ajoute exactement 34 aides WAVETABLE validées après tensor.enabled. W019 remplace un texte en place, sans changer l’effectif.
 
 Conserver les 95 références T5, le sous-total historique 979 + 95 + 1 et la position exacte de tensor.enabled. Exiger séparément les 34 références supplémentaires dans l’ordre prévu, leur résolution et leurs noms et phrases en français et anglais. Total strict de 1 109 fiches. Les empreintes et la restitution à l’octet près de T5B-HELP-01 restent en vigueur. Aucune autre comparaison ne change. Refaire t5_ui puis le passage Mac complet. Conserver le premier refus.
+
+### U1 A3 · Contrôle préalable de la scène FM (PLAY & MIX)
+
+Avant mesure, selon le § 9 de COMPOSANTS, les critères U1-GEO-01, U1-HIT-01 et U1-LIS-01, les décisions Q5, Q5b et la consigne A3 du 18 décembre. Première vérification ciblée sur la projection de ui/u1/Fm.inc, avec un témoin indépendant hors dépôt. Aucun remplacement du banc historique ni du passage Mac.
+
+- Reprendre la géométrie de u1_fm3.py, à 1 440 × 900 et 100 %, scène (46, 210, 466, 284). Vérifier PAN de −1 à +1 et LVL de 0 à 1, coulisses à zéro et aller-retour sur la scène pour un opérateur isolé, erreur maximale 0,00001 hors des coulisses.
+- Comparer les groupes de deux, trois et quatre opérateurs superposés à la position commune. Exiger l’ordre des numéros, un intervalle libre de 4 px, un centre de groupe inchangé, la prise séparée de chaque boule, l’absence de déplacement des valeurs et le retour des autres aux positions d’origine pendant le glissement.
+- Vérifier les extrêmes, le centre et les positions intermédiaires. Aucun recouvrement involontaire des disques entre eux, du bord ou du repère de l’auditeur. Distinguer les disques des halos. Ne déplacer ni la projection, ni les prises, ni le dessin de référence hors des règles validées. La vérification des gestes hôte et de MUTE et ENABLE dans l’éditeur reste distincte.
+
+### U1 A3 · Reprise du 18 décembre à 23 h 35
+
+Accord du propriétaire « Oui, descendre YOU (Recommandé) » et « Oui, sans s'arrêter (Recommandé) ». Sur la scène FM de ui/u1/Fm.inc, descendre le casque et le texte YOU de 18 px. Contrôler leur ancrage à y = 462 et 488 au lieu de 444 et 470. Le témoin temporaire garde les mêmes 3 444 configurations et exigences. Calculer à la fois l’écart au disque de référence et au disque déplacé pour les mêmes centres, avec contrôle des coordonnées réellement exposées par la scène. Zéro contact exigé, aucune modification de LVL, PAN, des boules ou des prises.
+
+### U1 A3 · Contrôles de la page FM
+
+Déclaration avant mesure. A3 ajoute 2 contextes FM aux 16 sélections du réseau. Les 3 vues et les 16 liaisons doivent rester accessibles. Les 100 unités de l’inventaire, les 90 paramètres sans doublon et les 109 lignes du document de bulles sont la référence. Règle de 23 h 35 pour les icônes et étiquettes, mesure avant et après. Les aides et les lectures restent locales à FM. Le verrou, les critères historiques, les seuils et known_failures ne changent pas.
+
+- tests/wrapper/FmInteractionTests.h, testFmInteractions. Accord de 23 h 48 et correspondance F025–F026. Exiger le texte anglais entier « Linked · zero intensity » à la place du fragment « nulle ». Conserver présence et bouton actif, tous les autres contrôles et les trois largeurs isolées.
+- tests/wrapper/U1Tests.h. Énumérer séparément les 18 contextes FM, 44 au total contre 42 en A2, maintenir les témoins d’A2. Vérifier 16 choix dont la diagonale sans écriture, rôles et légendes, clavier, retours de MATRIX, relevés FM frais et arrêt de la captation masquée. Pour la scène, vérifier le glissement couplé PAN/LVL et une seule annulation, aucune modification MUTE ou ENABLE, 3 444 configurations de géométrie. Vérifier la lisibilité et les prises aux quatre zooms avec et sans Inspector, sans barre au format de référence. Au repos, zéro invalidation inutile. Trois chauffes et 30 dessins par série ×1 et ×2, 1 et 64 liaisons, au repos puis en mouvement, p95 strictement sous 33,33 ms pour la nouvelle animation et limites historiques maintenues.
+- tests/wrapper/R2MTests.cpp. Étendre RM-LAY-01, RM-LAY-02, RM-TAB-01 et RM-COST-01 à FM en conservant WAVETABLE et les parcours historiques des pages restantes. Les 56 mesures A1/A2 ne doivent pas empirer.
+- tests/wrapper/R2OTests.cpp et ModRingDayTests.h. En FM, relever le vrai nom au-dessus du cadran pour (c) et (d) en conservant le relevé historique. Zéro contact, point masqué à midi ou troncature sur les commandes migrées. Même geste et mêmes seuils sur le ratio dans TUNING & SOURCE.
+
+### U1 A3 · 18 décembre 23 h 59 · petits cadrans des opérateurs FM
+
+Avant mesure. Décision « 32 px, le minimum utile (Recommandé) ». Vérifier sur le Mac les neuf petits cadrans des quatre opérateurs, dans des cellules DAY de 64 × 74. Fixer le diamètre à 32 px avec le même centre (32, 35,5), aucun changement de cadre ou de valeur. Corps 9,6 de la maquette car le corps 12,5 exige entre 9,094 et 9,357 px contre 8 disponibles. Domaine de repli autorisé de 31 à 27 px par ordre décroissant, sur échec mesuré seulement. Banc local puis tests/wrapper/R2OTests.cpp. Vérifier 0 à 3 anneaux, coordonnées, extrêmes, dégagement du nom, points à midi, prises, conservation de la base et annulation de chaque prise, sans changement de geste ou de seuil.
+
+### U1 A3 · Contrôle de la demande F8 et largeur des choix MOD
+
+Banc temporaire de diagnostic. Parcours ajusté aux 44 contextes dans tests/wrapper/U1Tests.h, assertions de captation de visibility et Audio::play conservées intactes. Relever séparément, sans autre demande, les deux compteurs pour un bloc de 1 600 échantillons, cadence interne de 48 000 Hz. Attendre 1 600 écritures par anneau pour chaque vue FM visible et réactive conformément à F8, zéro sur sortie ou masquage. Contrôler aussi le partage avec PERFORMANCE. Aucun changement de seuil. Relever la largeur de chacun des choix MOD en gras et la place disponible avant tout recalage du texte.
+
+### U1 A3 · Repères des cartes et écran vide
+
+Relevé de montage à 1 440 × 900. Le calcul de marge du panneau de gauche place la scène 16 px trop à gauche, x = 30 au lieu de 46, soit un centre d’écoute x = 263 au lieu de 279. Rétablir l’origine de la maquette et du témoin validé (46, 210), scène 466 × 284, sans aucune modification de sa géométrie interne ou du calcul des prises. Le tiret du signal absent doit être lu en UTF-8 comme celui de la grille.
+
+### U1 A3 · 19 décembre 2026 à 0 h 26 · F8 et quatre libellés MOD
+
+Avant toute mesure de reprise. Décision « Oui, appliquer ma décision (Recommandé) ». Dans tests/wrapper/U1Tests.h, fonction visibility de U1-VIE-01, le témoin de demande réseau devient la demande externe OU la présence de la vue FM affichée en mode réactif. Vérifier aussi la disparition et le retour de la demande en masquant et en réaffichant l’éditeur au sein des trois onglets. La demande propre de PERFORMANCE reste indépendante. Audio::play et Window::read inchangés. Conserver 1 600 écritures par anneau en demande, zéro autrement, 800 en sortie, la fraîcheur sur 512, les profils d’observation et toutes les autres attentes et limites.
+
+Recalage règle 2 dans ui/Components.cpp pour les seuls choix MOD des quatre opérateurs. Mesurer THROUGH-ZERO FM en gras avant et après contre les mêmes 108 px, avec la police réellement peinte. Vérifier aussi les trois autres choix, les cadres et les prises inchangés. Refaire les trois captures pour la position de STAGE et le tiret.
+
+Diagnostic du premier échec après adaptation. Sans PERFORMANCE, NETWORK visible donne 1 sur les trois premiers blocs. Après m.setVisible(false), la demande reste à 1 jusqu’au rafraîchissement suivant. Le changement de visibilité de l’ancêtre n’appelle pas visibilityChanged sur chaque descendant. Appliquer la décision F8 dès le masquage via ComponentMovementWatcher dans ui/u1/Fm.inc, sans attendre de rafraîchissement ni retarder la lecture du contrôle. Reprendre exactement les mêmes vérifications, notamment le premier bloc après masquage.
+
+### U1 A3 · Dénominateurs et ajouts FM avant contrôle
+
+- T5-HELP-01 et T5B-HELP-01. Les bornes de fin A2 (1 109 fiches) excluent les 136 références approuvées de FM. Règle 1. Conserver intégralement le contrôle des préfixes A2, vérifier en plus les 136 fiches bilingues et les empreintes des fichiers complets.
+- TEL-INV. Fm.inc ajoute quatre couples fichier/champ (fmScope, wtScope, engineRate et noteHz). Attendre 97 lectures dans 16 fichiers et 56 champs, avec empreinte sur les 93 lectures précédentes. Aucun accès de production supplémentaire.
+- UI04 et COV-R1. Comptage indépendant par composant, famille, vue et zone. Deux contextes de plus par configuration. Retirer les quinze répétitions des mêmes cartes de quatre opérateurs et du grain commun, conserver les seize liaisons et LOOP. Inclure les sélecteurs, la barre, les rangées locales et l’Inspector. Comparer les relevés aux contributions attendues avant de lancer les contrôles.
+
+### U1 A3 · Détail des parcours avant exécution
+
+UI04-COV attend 40 contextes hors TENSOR et 712 états (1 790 − 15 × 4 × 18 choix alternatifs + 2 racines), 44 et 1 012 avec TENSOR. UI04-CLIP attend 20 500 − 15 × 73 × 12 + 16 = 7 376 commandes hors TENSOR. UI04-NAV passe à 24 × 44. COV-R1 vérifie 480 visites hors TENSOR avec les décomptes par famille du CSV. Le relevé indépendant retrouve ces contributions. RM-LAY-01 et 02 passent à 18 cas chacun, FM ajoute deux vues à chaque taille. RM-TAB-01 exige deux paires locales et une rangée générale. RM-COST-01 conserve les six séries et ajoute les deux autres vues FM. DAY_MOD_RINGS suit RATIO dans le contexte 16. Aucun seuil modifié.
+
+### U1 A3 · MO-RING-GAP-01, préparation et contrôles FM
+
+Conserver la population de 206 boutons du parcours historique en visitant les trois vues FM (un INTENSITY, 28 cadrans et 13 cadrans). À part, activer successivement chacune des seize liaisons pour rendre INTENSITY utilisable. Étendre le relevé des noms en haut aux 57 identifiants continus FM, soit 171 prises et annulations supplémentaires en plus des 36 de WAVETABLE. Conserver les anciens rectangles à part, les valeurs, le test DEC, les 1,5 px, les seuils de couleur et les limites de chaque commande.
+
+### U1 A3 · 19 décembre, 0 h 42 · correspondances FM et règle 6
+
+Avant mesure. Accord « Oui, adapter (Recommandé) » et règle 6 « Oui, sans s'arrêter (Recommandé) ». Dans testB204Application, isoler uniquement les huit identifiants ENABLE et MUTE des opérateurs 1 à 4 sur la page FM. Exiger une occurrence de chacun au montage initial de PLAY & MIX, le nom exact, le type Bool, zéro entrée de liste dans le registre et deux positions OFF puis ON dans cet ordre. Conserver la comparaison générique pour les autres réglages, dont les vraies listes FM. Exiger dans U1Tests.h toutes les positions, le clavier et l’annulation de chaque commande à crans ou liste de FM. Vérifier également SOURCE et TRANSFORMS, sélections sans écriture.
+
+Catalogue, LBL-TABLE et B204. Conserver les empreintes antérieures, ajouter et vérifier les 50 nouvelles occurrences de commande (33 sélecteurs, 16 intensités, GLOBAL GRAIN) et leurs 106 options (2 + 4 × 26). Les 40 autres commandes conservent leurs noms et leur famille. Contrôler séparément les noms montés et les alias de l’ancien composant. Attendre 3 444 occurrences en tout, dont les 424 de P1, 184 appliquées et 240 retraits, zéro absence P1. Ne retirer aucun échec historique. Comparer les trois compteurs B204-APPLY à 3, 17 et 44. Refaire également Z-NAMES et le contrôle de microcopie.
+
+### U1 A3 · Diagnostic des anneaux après le premier parcours monté
+
+Le premier parcours signale RATIO hors cadre et totalise 18 points masqués et 16 prises manquantes sur l’ensemble des commandes migrées. Le texte de synthèse regroupe les points des deux pages. Relever séparément, depuis une copie temporaire de R2OTests.cpp, identifiant, diamètre, centre, rayon du point extérieur, état, pixel, prise et annulation. Aucun changement de condition ou de valeur pour ce diagnostic.
+
+### U1 A3 · RATIO à 103 px, points à midi et prises
+
+Avant reprise. Accord « Oui, 103 px fixes (Recommandé) ». Dans Components.cpp, limiter le cadran utile de chacun des quatre RATIO de FM à 103 px en conservant le centre (63, 82,5), la cellule 126 × 169 et la valeur. Contrôler le troisième point et les prises de zéro à trois anneaux. Marge latérale attendue 63 − 51,5 − 10 − 1,25 = 0,25 px.
+
+Règle 4 pour le banc MO-RING-GAP-01. Dans le parcours FM ajouté, une base normalisée de 0,25 et une profondeur de 0,25 ne placent pas forcément le point à midi. Les paramètres de fréquence emploient des échelles différentes. Préparer la profondeur par recherche de la valeur normalisée 0,5 via modReach et la conversion hôte, comme dans DAY_MOD_RINGS. Garder la base, toutes les comparaisons de pixel et de geste, le nombre de prises, les annulations et les seuils. Distinguer les compteurs des deux pages dans le journal.
+
+### U1 A3 · Parcours des aides, commandes et sélecteurs de FM
+
+Règles 1, 4, 5 et 6 avant mesure. R2PTests.cpp, inclure les 136 fiches FM en plus des 1 109, 544 compositions en plus des 4 436. Sonder les trois vues dans RP-TXT et RP-OFF. Deux visites communes supplémentaires de 26 cibles et 3 × 6 choix locaux, mêmes 75 paramètres sur les trois vues. Valider chaque titre FM et ses deux consignes de clavier comme en A2. Pour RP-GEST, retrouver l’aperçu modifié F001/F002 à sa référence validée. DaWorkflowTests.h, choisir TUNING & SOURCE pour OP1 RATIO. CrossLeverTests.h, visiter les trois vues FM et distinguer les huit Bool montés à deux crans sans option moteur. Garder les anciennes comparaisons ailleurs. U1Tests.h, vérification systématique des deux rangées et des 106 positions avec Undo/Redo, et du déplacement PAN/LVL pour chaque état MUTE/ENABLE. Aucun changement de geste, seuil ou registre.
+
+### U1 A3 · Aperçu de structure F002 dans RP-TXT-01
+
+Le composant d’aperçu est à présent lui-même porteur d’une aide en plus de la liste de structure. Il ajoute une cible sur NETWORK, en plus de 2 × 26 commandes communes et 3 × 6 choix locaux. Exiger explicitement la présence de cette cible étiquetée et la référence bilingue validée. Total théorique 2 221 + 52 + 18 + 1 = 2 292 sondes. Le premier relevé confirme les 2 292 sondes avec 44 manques historiques, comme en A2.
+
+### U1 A3 · Parcours complets à 44 contextes et rendu historique
+
+Le premier wrapper de préparation a signalé les anciens dénominateurs. Avant reprise, appliquer les parcours du plan. testUiCoherence (WrapperTests.cpp) attend désormais les 18 contextes FM et parcourt les deux vues ajoutées. TRK-G et TRK-MAP (GestureTests.cpp), NC-G (NeuralCellTests.cpp) exigent 12 × 40 visites non TENSOR au lieu de 12 × 38, TENSOR reste à 48. RI-TIP-01 (R2ITests.cpp) passe de 6 × 42 à 6 × 44 dont 24 TENSOR. AX-01 (B205Tests.cpp) reprend exactement les 1 012 états de UI04-COV, dont les 300 états TENSOR. Les 782 vérifications restent obligatoires.
+
+Règle 4 pour UI04-RT et UI04-DSP. Le parcours de 44 vues interrompt la septième visite de TENSOR. Reconstituer pour ce rendu seulement les 42 contextes A2 en retirant de la séquence les deux nouvelles vues FM, couvertes dans les parcours à 44 vues. Maintenir les 16 liaisons et les 7 × 4 visites, 300 blocs, 153 600 valeurs, seuils et comparaisons inchangés. Aucun point d’entrée local de test dans WrapperTests.cpp.
+
+### U1 A3 · Navigation de FM et coût du réseau
+
+Avant reprise, règle 4. Quand les panneaux s’empilent, amener la rangée dans la zone visible du viewport avant le contrôle du composant touché. Premier relevé de diagnostic à 1 440 × 900, 15 centres hors fenêtre et 6 sous l’inspecteur. Aucun changement de cible ni de comparaison. Pour les listes de CROSS_LEVER ouvrir NETWORK explicitement après PLAY & MIX.
+
+U1-COUT-01 conserve les huit séries du réseau FM seul et les 24 séries de la page, mêmes cadences et mêmes plafonds. Premier essai du réseau au-dessus de 2 ms dans les huit séries. Profil du cadre fixe ×1 et ×2 de 3,040 et 11,431 ms. Utiliser uniquement pour la monture fixe de FM le HudMountCache existant de paintHudMount. Contrôler les pixels avant et après à deux valeurs, le réseau et les données de FM restent redessinés en direct.
+
+### U1 A3 · Recalage de la légende de sortie NETWORK
+
+Règle 2. À 1 440 × 900 le bas du bandeau TO THE MIX est à 848 pour une limite de peinture à 837. L’étiquette du niveau 0.50 se termine à 805 et celle de la boucle OP1 commence à 799. Ancrer le bandeau dans la zone effectivement peinte du réseau et réserver 2 px de marge. Contrôler à nouveau les deux légendes, sans changer les réglages, les nœuds, les liaisons ni les prises.
+
+### U1 A3 · Témoins FM de U1-DOT-01 et U1-HELP-01
+
+Ajouter sur OP1 et OP2 les deux sens de TUNING, le timbre global, le panoramique, les liaisons entrantes et sortantes. Vérifier la profondeur de départ nulle, la même modulée, la liaison coupée et le retour, puis la réouverture et la conservation du morceau. Inclure les deux langues et les seize cellules déjà visées dans les contrôles du réseau.
+
+### U1 A3 · Préparation des deux témoins de MOD
+
+Règle 4. Le témoin à profondeur OP2 → OP1 nulle gardait une seconde entrée active, WT → OP1 à 0,50 dans defaultState(). Le premier essai contradictoire sur op1.mode est donc expliqué. Mettre la seule profondeur DepthWtOp1 à zéro dans les deux témoins pour isoler OP2 → OP1. Attentes et vérifications inchangées.
+
+### U1 A3 · 19 décembre, 1 h 09 · Déclenchement du dessin de FM WAVE
+
+Décision « Garder le test, corriger l'écran (Recommandé) ». Règle 3, rétablir le repos de l’écran dans ui/u1/Fm.inc, sans exception dans RM-COST-01. Conserver tests/wrapper/R2MTests.cpp à l’objet Git 84fd56e4e91ba85a9ccce7fb8a4e9fac252ce49a de la préparation précédente. Comparer les ordonnées projetées des deux courbes et les hauteurs des barres au dernier tracé retenu, seuil d’un pixel écran. Garder les transitions d’état, les changements de vue et de hauteur, les 512 échantillons et les 100 ms. Contre-épreuves hors dépôt sur le Mac, parcours complet du wrapper, puis passage officiel si conforme.
+
+### U1 A3 · 19 décembre, 1 h 18 · FM WAVE figé sans note
+
+Décision « Figé + « jouez une note » (Recommandé) ». Dans ui/u1/Fm.inc, conserver la dernière projection pendant le repos et afficher la consigne anglaise validée. À la première ouverture sans note, garder une zone vide avec la consigne. Lire la première fenêtre complète dès disponibilité, puis espacer les captures de 100 ms. Aucune modification du moteur, de la demande de captation ni de RM-COST-01. Vérifier hors dépôt les images et les demandes de dessin avant la note, pendant, après relâchement, à la reprise, au changement de vue et à la perte de données. Refaire le wrapper intégral et le passage officiel.
+
+### U1 A3 · Bande du message au relâchement
+
+Règle 2. Le premier cadre du message (y local 28 à 45 exclu) recouvrait de 7 px la zone possible des barres de HARMONICS (départ à 38). Deux comparaisons du bandeau entier différaient de l’ouverture, même si les lettres n’étaient pas sur la barre du premier rang. Limiter le bandeau à [27, 37[, une marge de 1 px, sans déplacer ni changer un point du tracé. Vérifier de nouveau les pixels du bandeau en entier et du graphe au relâchement dans les trois modes.

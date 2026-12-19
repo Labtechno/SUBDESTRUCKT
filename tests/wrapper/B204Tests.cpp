@@ -171,6 +171,17 @@ void testB204Application() {
   std::set<int> soundIds, tensorIds, aliases;
   std::set<std::string> tensorLabels, tensorOptions, mounted;
   int t5Bad = 0, t5States = 0, t5Contexts = 0;
+  // A3. Each operator has two Bool parameters, independent of all list parameters.
+  std::map<std::string,std::string> switches;
+  for (int op = 1; op <= 4; ++op) {
+    const auto prefix = "op" + std::to_string(op);
+    switches[prefix + ".enable"] = "ENABLE";
+    switches[prefix + ".mute"] = "MUTE";
+  }
+  std::map<std::string,int> mountedSwitches;
+  std::map<std::string, std::set<std::string>> fmShown, fmOptions;
+  std::set<std::string> fmLists;
+  int fmBad = 0;
   auto record = [&](BoundControl* b) {
     ++controls;
     const std::string ref = paramSpec(b->boundId()).stableId;
@@ -225,6 +236,22 @@ void testB204Application() {
         wtOptions[key].insert(opts[i].toStdString());
       }
       if (count > 0) wtLists.insert(ref);
+      return;
+    }
+    if (parent && (parent->getComponentID() == "u1.fm" || parent->getComponentID() == "fm.interactions")) {
+      const auto id = b->boundId();
+      const auto label = b->labelShown().toStdString();
+      fmShown[k2(ref,b->labelFamily())].insert(label);
+      if (switches.count(ref)) {
+        const auto* track = dynamic_cast<SynapticTrack*>(&b->asComponent());
+        if (!track || !track->isDetent() || switches.at(ref) != label || paramSpec(id).type != ParamType::Bool ||
+            choiceCount(id) != 0 || opts.size() != 2 || opts[0] != "OFF" || opts[1] != "ON") ++optionCountBad;
+      } else {
+        if (opts.size() != choiceCount(id)) ++optionCountBad;
+        if (choiceCount(id)) fmLists.insert(ref);
+      }
+      for (int i = 0; i < opts.size(); ++i)
+        fmOptions[k2(ref,std::to_string(i))].insert(opts[i].toStdString());
       return;
     }
     if (!opts.isEmpty()) {
@@ -296,6 +323,13 @@ void testB204Application() {
             ++contexts;
             const int start = states;
             if (s == 3) m->selectParam(ParamId::WtX);
+            if (s == 1 && t == 1 && k == 17) {
+              for (auto* b : m->visibleControls()) {
+                auto* parent = b->asComponent().getParentComponent();
+                const std::string ref(paramSpec(b->boundId()).stableId);
+                if (parent && parent->getComponentID() == "u1.fm" && switches.count(ref)) ++mountedSwitches[ref];
+              }
+            }
             explore({}, 0, {});
             if (s == 3) {
               ++t5Contexts;
@@ -352,7 +386,7 @@ void testB204Application() {
     for (int i = 0; i < kNumSoundParams; ++i) {
       const auto id = static_cast<ParamId>(i);
       const std::string ref(paramSpec(id).stableId);
-      if (!wtLists.count(ref)) continue;
+      if (!wtLists.count(ref) && !fmLists.count(ref)) continue;
       MicroChoice legacy(m->context(), id, "TYPE", juce::Colours::white);
       const auto options = legacy.optionsShown();
       if (options.size() != choiceCount(id)) ++optionCountBad;
@@ -459,6 +493,23 @@ void testB204Application() {
     } else {  // arrêt ciblé : le libellé de production reste celui de la table (libellé actuel)
       validatedOfRef[e.option >= 0 ? k2(e.ref, std::to_string(e.option)) : k2(e.ref, e.family)].insert(e.current);
     }
+  std::map<std::string, std::string> fmCaptions;
+  int fmApplied = 0;
+  for (const auto& pair : switches)
+    if (mountedSwitches[pair.first] != 1) ++fmBad;
+  for (const auto& e : labels::table()) {
+    if (std::string(e.location).find("(U1 A3)") == std::string::npos) continue;
+    const auto key = k2(e.ref, e.option < 0 ? std::string(e.family) : std::to_string(e.option));
+    const auto& actual = e.option < 0 ? fmShown : fmOptions;
+    if (actual.count(key) && actual.at(key) == std::set<std::string>{e.shortLabel}) {
+      ++fmApplied;
+      if (e.option < 0) fmCaptions.emplace(e.ref,e.shortLabel);
+    } else ++fmBad;
+  }
+  const bool fmExact = fmApplied == 156 && fmCaptions.size() == 50 && fmOptions.size() == 106 &&
+                       fmLists.size() == 25 && mountedSwitches.size() == 8 && fmBad == 0;
+  tk::info("FM : %d / 156, %d variantes, %d options, %d listes, %d Bool, %d ecarts",
+           fmApplied,int(fmCaptions.size()),int(fmOptions.size()),int(fmLists.size()),int(mountedSwitches.size()),fmBad);
   std::map<std::string, std::string> wtCaptions;
   int wtApplied = 0;
   for (const auto& e : labels::table()) {
@@ -541,7 +592,8 @@ void testB204Application() {
         continue;
       }
       if (e.option >= 0) {
-        const auto& pool = fam == "SYNAPTIC TRACK (U1)" ? wtOptions : optShown;
+        const auto& pool = fam != "SYNAPTIC TRACK (U1)" ? optShown :
+                           std::string(e.location).find("(U1 A3)") != std::string::npos ? fmOptions : wtOptions;
         auto it = pool.find(k2(ref, std::to_string(e.option)));
         if (it != pool.end() && it->second.count(lab) > 0) {
           ++ev.appliedOpt;
@@ -552,6 +604,13 @@ void testB204Application() {
         if (first.empty()) first = ref + "#" + std::to_string(e.option) + " (" + lab + ")";
         report(it == pool.end() ? "absente" : "non appliquee", ref + "#" + std::to_string(e.option) + " (" + lab + ")");
         continue;
+      }
+      if (std::string(e.location) == "SOUND DESIGN / ENGINES (R2-M)" && fmCaptions.count(ref)) {
+        const bool same = fam == "MICRO CHOICE" && lab == fmCaptions.at(ref);
+        const bool grain = ref == "fm.char_master" && lab == "CHAR M" && fmCaptions.at(ref) == "GLOBAL GRAIN";
+        const bool depth = ref.size() == 16 && ref.substr(0,5) == "fm.op" &&
+                           lab == ref.substr(5,1) + "→" + ref.substr(9,1) && fmCaptions.at(ref) == "INTENSITY";
+        if (same || grain || depth) { ++ev.appliedVariant; continue; }
       }
       // R2-M vers WAVETABLE. Toutes les correspondances restent nominatives.
       if (fam == "MICRO CHOICE" && std::string(e.location) == "SOUND DESIGN / ENGINES (R2-M)" && wtCaptions.count(ref)) {
@@ -600,7 +659,7 @@ void testB204Application() {
   int outsideTable = 0;
   std::string firstOutside;
   const auto macroNames = p.macroNames();
-  for (const auto* pool : {&shown, &optShown, &wtOptions})
+  for (const auto* pool : {&shown, &optShown, &wtOptions, &fmOptions})
     for (const auto& [key, labs] : *pool)
       for (const auto& l : labs) {
         auto v = validatedOfRef.find(key);
@@ -649,7 +708,7 @@ void testB204Application() {
   tk::info("P1-APPLY / B204-APPLY : son %d, T5 %d commandes, %d alias, %d legendes, %d options, %d hors registre montes, %d contextes, %d etats, %d ecarts",
            int(soundIds.size()), int(tensorIds.size()), int(aliases.size()), int(tensorLabels.size()),
            int(tensorOptions.size()), int(mounted.size()), t5Contexts, t5States, t5Bad);
-  const bool invariants = wtExact && t5Exact && soundIds.size() == 735 && m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
+  const bool invariants = fmExact && wtExact && t5Exact && soundIds.size() == 735 && m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
   {
     const int applied = p1.appliedCtl + p1.appliedVariant + p1.appliedOpt + p1.appliedOut;
     const bool closed = p1.deferredSeen == deferredP1();
@@ -669,7 +728,7 @@ void testB204Application() {
     const bool closed = all.deferredSeen == deferredAll();
     const bool retiredClosed = all.retiredSeen == retiredR2J() && all.retiredStill == 0;  // liste R2-J fermée : chaque ligne retrouvée, absente
     const bool ok = invariants && all.total == 2214 + 2 + 66 /* R2-K : K-LABEL-ADDITIONS.csv */ + 630 /* R2-M : M-LABEL-ADDITIONS.csv */ +
-                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ + 1 /* T5b */ + 100 /* U1 A2 */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ + 1 /* T5b */ + 100 /* U1 A2 */ + 156 /* U1 A3 */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
                     held == 0 && retiredClosed;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,

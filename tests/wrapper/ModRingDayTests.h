@@ -137,7 +137,8 @@ static int testDayModRings(const char* directory) {
     if (fm) inspect(*fm, "performance-fm-index-noon", 3, true, depth);
   }
   for (int tab : {0, 1}) {
-    m->showSubTab(1, tab); refresh();
+    if (tab == 1) m->showSubContext(1, 1, 16); else m->showSubTab(1, tab);
+    refresh();
     const auto id = tab == 0 ? ParamId::WtX : ParamId::Op1Ratio;
     add(id, 3); auto* k = find(id); TK_CHECK(k != nullptr);
     if (k) inspect(*k, tab == 0 ? "sound-wavetable-x" : "sound-fm-ratio", 3, true);

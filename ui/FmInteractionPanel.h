@@ -16,7 +16,9 @@ class FmInteractionPanel final : public juce::Component, public NeuralHost {
   void selectSlot(int);
   int selectedSlot() const { return slot_; }
   bool isPresent(int) const;
+  std::array<bool, kMaxRoutes> noEffect{};
   NeuralView& neural() { return neural_; }
+  const NeuralView& neural() const { return neural_; }
   ContinuousControl* depthControl() const;
   void previewStructure(int);
   bool applyStructure(int);
@@ -30,6 +32,7 @@ class FmInteractionPanel final : public juce::Component, public NeuralHost {
   ActionCell& connectionButton() { return connect_; }
   juce::String statusText() const { return status_.getText(); }
   juce::Component& previewComponent();
+  void arrange(juce::Rectangle<int> left, juce::Rectangle<int> editor);
   void resized() override;
 
   UiContext& context() override { return ctx_; }
@@ -56,10 +59,21 @@ class FmInteractionPanel final : public juce::Component, public NeuralHost {
   void updateSelection();
   void makeDepth(int);
   void syncOutput();
+  juce::Rectangle<int> panel_, card_;
   UiContext& ctx_;
   NeuralView neural_;
   Plate editPlate_{"CONNEXION", tok::fm}, structurePlate_{"STRUCTURE DE DÉPART", tok::fm};
-  juce::ComboBox source_, destination_, structures_;
+  struct OpSelector final : juce::ComboBox {
+    int start=-1;
+    void paint(juce::Graphics&) override;
+    void mouseDown(const juce::MouseEvent&) override;
+    void mouseDrag(const juce::MouseEvent&) override;
+    void mouseUp(const juce::MouseEvent&) override { start=-1; }
+    bool keyPressed(const juce::KeyPress&) override;
+    void resized() override;
+  };
+  OpSelector source_,destination_;
+  juce::ComboBox structures_;
   ActionCell connect_{"RELIER", tok::fm}, apply_{"APPLIQUER", tok::fm};
   juce::Label sourceLabel_, destinationLabel_, status_, hint_, selection_, structureHint_, output_;
   std::unique_ptr<StructurePreview> preview_;

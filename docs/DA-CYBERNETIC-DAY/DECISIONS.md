@@ -2304,6 +2304,13 @@ Décisions : casque et YOU descendus de 18 px, boules, prises, LVL et PAN inchan
 ### 18 décembre 2026, 23 h 45 · A2 publié par le propriétaire
 Après connexion de l'outil GitHub par Chrome (gh auth login), le propriétaire a publié lui-même : 5ea2873e..027a95eb sur feature/arch-g4-full-development (commits 64663599, 51ff502e mesuré, 027a95eb). Vérification de Claude : arbres produit et tests de 51ff502e identiques à 59f7a9c7 (passage 59f7a9c7-1 conforme) ; source/ et plugin/ identiques à 1676f801.
 
+### 18 décembre 2026, vers 23 h 48 · A3, états visibles de NETWORK et contrôle de la liaison à zéro
+
+Question de Codex : « Pour les textes visibles dans NETWORK, le § 6 du plan demande une confirmation distincte des bulles. Puis-je reprendre « Not linked · intensity stored », « Linked · zero intensity » et le suffixe « feedback » pour une boucle, et juxtaposer les deux rôles certains d’un opérateur, par exemple « heard in the mix · transforms OP2 » ? « Zero intensity » désigne le réglage de départ, car une modulation peut encore agir. »
+Réponse du propriétaire : « Oui, utiliser ces textes (Recommandé) ».
+Question de Codex : « FM-INTERACTIONS exige encore le mot français « nulle » pour une liaison présente à zéro. Cette correspondance manque dans l’inventaire exigé par la règle 5. Autorisez-vous à l’y inscrire et à vérifier le texte entier « Linked · zero intensity » dans ce seul contrôle, en gardant la présence de la liaison et le bouton actif obligatoires ? »
+Réponse du propriétaire : « Oui, adapter ce contrôle (Recommandé) ».
+
 ### 18 décembre 2026, 23 h 59 · A3 FM, petits cadrans à 32 px fixes
 Rapport de Codex (23 h 58) : publication A2 vérifiée sur GitHub ; scène PASS (casque et YOU descendus de 18 px, 3 444 configurations, 126 collisions → 0, dégagement minimal 3,493 px, boules, prises, LVL et PAN inchangés). Arrêt : les noms des neuf petits cadrans d'opérateur dépassent la bande disponible avec trois anneaux (6,70 px disponibles, 7,11 px nécessaires au corps minimal) ; proposition de Codex : diamètre utile de 35 à 27 px, centre remonté de 1 px.
 Avis de Claude : calcul refait (hauteur libre = 35,5 − (d/2 + 10) − 1,30, bande arrondie à l'entier inférieur) ; 32 px donne 8,2 px libres et une bande de 8 px, suffisante ; changement minimal conseillé.
@@ -2325,12 +2332,21 @@ Question 2 : « Règle pour la suite : quand un réglage change de forme selon v
 Réponse du propriétaire : « Oui, sans s'arrêter (Recommandé) ».
 Décisions : dans testB204Application, les huit ENABLE et MUTE sont vérifiés à part (une fois chacun, nom exact, paramètre Bool, zéro option de liste dans le registre, exactement deux crans OFF puis ON), comparaison générique conservée ailleurs, 424 occurrences, 240 retraits, zéro absence. Règle permanente pour U1 (règle 6) : un réglage dont la forme change selon une maquette validée voit son ancien contrôle adapté sans arrêt, toutes positions, clavier et annulation vérifiés, aucun critère abaissé, déclaré avant mesure et signalé. Exigence de Claude : B204-APPLY ne doit pas être livré plus dégradé qu'en A2 (absences, non appliquées, textes hors table au plus au niveau d'A2, sauf écart expliqué et accepté).
 
+### 19 décembre 2026 · U1 A3, quatre cadrans RATIO
+
+Le troisième anneau dépasse de 4,25 px sur les quatre cadres de 126 × 169. Réponse du propriétaire à la proposition de Codex « Oui, 103 px fixes (Recommandé) ». Diamètre utile fixe de 103 px au lieu de 112 pour les quatre RATIO uniquement, de zéro à trois anneaux. Centre, cadre, valeurs, gestes, espacement des anneaux et petits cadrans de 32 px inchangés.
+
 ### 19 décembre 2026, 1 h 09 · A3 FM, écran FM WAVE sans repeint invisible
 Rapport de Codex (1 h 07) : P1-APPLY PASS (424 occurrences) ; B204-APPLY 3 absences, 0 non appliquée, 26 textes hors table (limites respectées) ; U1 20/20 ; historique 319/340, nouvel échec RM-COST-01 (un repeint de FM WAVE au repos sur TUNING & SOURCE : sans note, le réseau FM avant AMP varie de l'ordre de 3·10⁻⁸ et l'écran se redessine) ; CROSS_LEVER : premier échec conservé, puis quatre passages à 480/480. Codex proposait de compter à part ces repeints dans RM-COST-01.
 Avis de Claude : garder le contrôle intact ; l'écran ne doit se redessiner que si le changement est visible (règle 3, comportement validé « zéro repeint au repos »).
 Question : « L'écran FM WAVE se redessine au repos pour des variations invisibles. Que fait-on ? »
 Réponse du propriétaire : « Garder le test, corriger l'écran (Recommandé) ».
 Décision : RM-COST-01 inchangé ; dans ui/, l'écran FM WAVE ne demande un repeint que si le tracé change d'au moins un pixel à l'écran (ou si la hauteur de référence, la vue ou l'état changent) ; son, captation et cadence de capture inchangés.
+
+### 19 décembre 2026, vers 1 h 15 · A3 FM, relecture après le contrôle d’un pixel
+
+Question de Codex : « RM-COST-01 échoue encore dans le parcours complet, avec un repeint sur TUNING & SOURCE. Le seuil d’un pixel passe dans les trois modes. J’ai reproduit un passage de « signal indisponible » à « signal disponible » vers 100 ms. Même sans note, les points peuvent ensuite se déplacer de 106 px. Pour respecter votre consigne sur la cadence, je demande votre décision avant de toucher au démarrage. Quelle suite souhaitez-vous ? »
+Réponse du propriétaire : « Attendre la relecture de Claude avant le passage officiel ».
 
 ### 19 décembre 2026, 1 h 18 · A3 FM, écran FM WAVE figé sans note
 Rapport de Codex (1 h 16) : seuil d'un pixel PASS dans les trois modes ; animation, changement de vue et signal indisponible PASS ; U1 20/20 ; historique 319/340 ; RM-COST-01 toujours FAIL (un repeint sur TUNING & SOURCE). Diagnostic : sans note, le réseau FM avant AMP tourne en silence et son onde se déplace réellement à l'écran (jusqu'à 105,91 px) ; l'arrivée de la première fenêtre de signal vers 100 ms peut aussi déclencher un repeint pendant le comptage du repos.

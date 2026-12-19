@@ -263,6 +263,11 @@ static bool telemetryInventory(bool publish) {
       prefix += line + '\n';
     }
     const bool a1 = sha256Hex(prefix.data(), prefix.size()) == "01845dc9f9420ac5baddf94738c7ce4cc841645ddbb39b9e1d6d1f6b3ca02638";
+    for (int i = 0; i < 2 && std::getline(input, line); ++i) {
+      if (!line.empty() && line.back() == '\r') line.pop_back();
+      prefix += line + '\n';
+    }
+    const bool a2 = sha256Hex(prefix.data(), prefix.size()) == "9795f3354ca0baa9a475632d53bb02e3f223afb108a40e1738cebe0d6aa51114";
     const auto csv = readSemi(kInv);
     std::set<std::pair<std::string, std::string>> inv;
     int badClass = 0, cdRows = 0, emptySrc = 0, measNoTap = 0;
@@ -311,9 +316,11 @@ static bool telemetryInventory(bool publish) {
         if (firstOrphan.empty()) firstOrphan = "inventaire sans lecture " + x.first + ":" + x.second;
       }
     const bool tensor = maskRows == 1 && scanned.count({"MainEditor.cpp", "tensorBipolarMask"}) == 1;
-    const bool ok = legacy && a1 && tensor && tensorFrame && inspectorPlay && fields.size() == 56 && scanned.size() == 93 && filesWithReads == 15 &&
+    const bool ok = legacy && a1 && a2 && tensor && tensorFrame && inspectorPlay && fields.size() == 56 && scanned.size() == 97 && filesWithReads == 16 &&
                     scanned.count({"Wavetable.inc", "observation"}) && scanned.count({"Displays.inc", "observation"}) &&
-                    csv.size() == 94 && inv.size() == 93 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
+                    scanned.count({"Fm.inc", "fmScope"}) && scanned.count({"Fm.inc", "wtScope"}) &&
+                    scanned.count({"Fm.inc", "engineRate"}) && scanned.count({"Fm.inc", "noteHz"}) &&
+                    csv.size() == 98 && inv.size() == 97 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
                     emptySrc == 0 && measNoTap == 0 && forbidden == 0;
     if (!publish) return ok;
     TK_CHECK(ok);

@@ -85,7 +85,7 @@ static int testFmInteractions(const char* directory) {
   p.undo(); panel->refresh(); check(p.snapshotState() == beforeDepth, "intensity gesture is exactly one undoable edit");
   p.redo(); panel->refresh(); check(p.snapshotState() == afterDepth, "intensity edit can be redone");
   { ParamLink value(p, id, nullptr); value.complete(0); }
-  panel->refresh(); check(panel->isPresent(slot) && !panel->depthControl()->inactive() && panel->statusText().contains("nulle"), "connected route at zero intensity is distinguished from an absent route");
+  panel->refresh(); check(panel->isPresent(slot) && !panel->depthControl()->inactive() && panel->statusText() == juce::String::fromUTF8("Linked · zero intensity"), "connected route at zero intensity is distinguished from an absent route");
   const auto beforeRemove = p.snapshotState(); panel->removeSelected();
   check(!panel->isPresent(slot), "Remove deletes the selected connection");
   p.undo(); panel->refresh(); check(p.snapshotState() == beforeRemove, "Remove is one undoable transaction");

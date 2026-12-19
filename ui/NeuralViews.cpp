@@ -72,12 +72,20 @@ void NeuralView::setScene(net::Scene s) {
   repaint();
 }
 
+int NeuralView::nodeAt(juce::Point<float> p) const {
+  if (!fmLayer) return net::hitNode(scene_, p);
+  for (size_t i = 0; i < scene_.nodes.size(); ++i)
+    if (scene_.nodes[i].box.contains(p)) return int(i);
+  return -1;
+}
+
 void NeuralView::paint(juce::Graphics& g) {
   const auto t0 = juce::Time::getHighResolutionTicks();
   auto m = mount_;
   m.day = day::active(*this);
   if (m.day) m.flat = false;
-  sbd::r2::paintHudMount(g, getLocalBounds(), m);
+  // Only the fixed FM frame is reusable. Draw live links, nodes and overlays below.
+  sbd::r2::paintHudMount(g, getLocalBounds(), m, fmLayer ? &fmFrame_ : nullptr);
   scene_.hotValue = -1;
   if (hotSlot_ >= 0)
     for (size_t k = 0; k < scene_.links.size(); ++k)
@@ -85,7 +93,9 @@ void NeuralView::paint(juce::Graphics& g) {
   g.saveState();
   g.reduceClipRegion(area_.getSmallestIntegerContainer());
   g.addTransform(juce::AffineTransform::scale(zoom_, zoom_, area_.getX(), area_.getY()));
+  if (fmLayer) fmLayer(g, false);
   net::paintScene(g, scene_);
+  if (fmLayer) fmLayer(g, true);
   if (dragging_ && dragFromNode_ >= 0 && dragFromNode_ < static_cast<int>(scene_.nodes.size())) {
     // O-3 : liaison en cours de tirage (pointillé), cible permise allumée
     const auto accent = scene_.network == net::Network::Cross ? tok::cross : tok::fm;
@@ -130,13 +140,13 @@ void NeuralView::mouseMove(const juce::MouseEvent& e) {
       repaint();
     }
     setMouseCursor(chip >= 0 ? juce::MouseCursor::UpDownResizeCursor
-                             : (net::hitNode(scene_, viewToScene(e.position)) >= 0 ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor));
+                             : (nodeAt(viewToScene(e.position)) >= 0 ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor));
     if (chip >= 0) {
       tool_.hostSetHover(-1);
       return;
     }
   }
-  tool_.hostSetHover(net::hitNode(scene_, viewToScene(e.position)) >= 0 ? -1 : net::hitLink(scene_, viewToScene(e.position), 6.0f / zoom_));
+  tool_.hostSetHover(nodeAt(viewToScene(e.position)) >= 0 ? -1 : net::hitLink(scene_, viewToScene(e.position), 6.0f / zoom_));
 }
 
 void NeuralView::mouseExit(const juce::MouseEvent&) {
@@ -155,7 +165,7 @@ void NeuralView::mouseDown(const juce::MouseEvent& e) {
     // O-3 : clic droit sur une liaison présente (ou sa pastille) : menu (saisir la profondeur, retirer)
     if (e.mods.isPopupMenu()) {
       int l = net::hitValueChip(scene_, viewToScene(e.position));
-      if (l < 0 && net::hitNode(scene_, viewToScene(e.position)) < 0) l = net::hitLink(scene_, viewToScene(e.position), 6.0f / zoom_);
+      if (l < 0 && nodeAt(viewToScene(e.position)) < 0) l = net::hitLink(scene_, viewToScene(e.position), 6.0f / zoom_);
       if (l >= 0 && scene_.links[static_cast<size_t>(l)].bundle == 1 && tool_.hostLinkPresent(l)) {
         tool_.hostSelectLink(l, true);
         tool_.hostLinkMenu(net::selectedLink(scene_));
@@ -180,7 +190,7 @@ void NeuralView::mouseDown(const juce::MouseEvent& e) {
       return;
     }
   }
-  const int n = net::hitNode(scene_, viewToScene(e.position));
+  const int n = nodeAt(viewToScene(e.position));
   if (n >= 0) {
     if (tool_.hostEditable()) {  // O-3 : départ possible d'un tirage (au-delà de 4 px)
       dragFromNode_ = n;
@@ -214,7 +224,7 @@ void NeuralView::mouseDrag(const juce::MouseEvent& e) {
   if (!dragging_ && viewToScene(e.position).getDistanceFrom(downPos_) < 4.0f) return;
   dragging_ = true;
   dragPos_ = viewToScene(e.position);
-  const int over = net::hitNode(scene_, viewToScene(e.position));
+  const int over = nodeAt(viewToScene(e.position));
   const int slot = over >= 0 ? tool_.hostConnectSlot(dragFromKey_, scene_.nodes[static_cast<size_t>(over)].key) : -1;
   dragOverNode_ = over;
   dragSlot_ = slot;
@@ -254,7 +264,7 @@ void NeuralView::mouseDoubleClick(const juce::MouseEvent& e) {
       return;
     }
   }
-  if (net::hitNode(scene_, viewToScene(e.position)) >= 0) return;
+  if (nodeAt(viewToScene(e.position)) >= 0) return;
   const int l = net::hitLink(scene_, viewToScene(e.position), 6.0f / zoom_);
   if (l < 0 || scene_.links[static_cast<size_t>(l)].bundle > 1) return;
   tool_.hostSelectLink(l, true);

@@ -4751,9 +4751,9 @@ void testRingGap() {
   std::set<const juce::Component*> seen;
   for (int sp = 0; sp < 3; ++sp)
     for (int st = 0; st < 6; ++st)
-      for (int page = 0; page < (sp == 1 && st == 0 ? 3 : 1); ++page) {
+      for (int page = 0; page < (sp == 1 && st <= 1 ? 3 : 1); ++page) {
       o.m->showSpace(sp);
-      if (sp == 1 && st == 0) o.m->showSubContext(sp, st, page);
+      if (sp == 1 && st <= 1) o.m->showSubContext(sp, st, st == 1 && page ? 15 + page : page);
       else o.m->showSubTab(sp, st);
       o.m->refreshLayout();
       for (int i = 0; i < 2; ++i) o.m->refreshNow();
@@ -4787,6 +4787,7 @@ void testRingGap() {
             tail > static_cast<float>(k->getHeight()) + 0.01f)
           ++outBad, fail(nm + " : anneaux hors de la commande");
         const bool wave = sp == 1 && st == 0 && k->getParentComponent()->getComponentID() == "u1.wavetable";
+        const bool fm = sp == 1 && st == 1 && k->getProperties().contains("u1Moog");
         if (wave) waveIds.insert(k->boundId());
         // (c) nom sous le disque, au-dessus de la valeur, texte entier
         const float px = k->labelPxUsed();
@@ -4796,7 +4797,7 @@ void testRingGap() {
         const bool fits = sbd::r2::draw::fitsText(sbd::r2::labelFont(px, false), k->labelShown(), la.getWidth() - 4.0f, lines == 2);
         if (la.getY() < c.y + kg.faceR - 0.01f || la.getBottom() > k->valueBox().getY() + 0.01f || !fits) {
           ++legacyLabel;
-          if (!wave) ++labelBad, fail(nm + " : nom sur le disque, sur la valeur ou coupe");
+          if (!wave && !fm) ++labelBad, fail(nm + " : nom sur le disque, sur la valeur ou coupe");
         }
         // (d) bouts des anneaux (course la plus grande) sur le texte du nom (largeur réelle, centrée) : relevé, rapporté
         const float tw = std::min(la.getWidth(), juce::GlyphArrangement::getStringWidth(sbd::r2::labelFont(px, false), k->labelShown()) + 2.0f);
@@ -4808,7 +4809,7 @@ void testRingGap() {
           const juce::Rectangle<float> left(c.x - dy - d, c.y + dy - d, 2.0f * d, 2.0f * d), right(c.x + dy - d, c.y + dy - d, 2.0f * d, 2.0f * d);
           if (textBox.expanded(1.0f).intersects(left) || textBox.expanded(1.0f).intersects(right)) {
             ++legacyCrossed;
-            if (!wave) ++crossed;
+            if (!wave && !fm) ++crossed;
             break;
           }
         }
@@ -4859,16 +4860,33 @@ void testRingGap() {
   int points = 0, hidden = 0, clips = 0, contacts = 0, moved = 0, grips = 0;
   const std::set<ParamId> expected{ParamId::WtX, ParamId::WtY, ParamId::WtZ, ParamId::WtZADepth, ParamId::WtZAShape,
       ParamId::WtZBDepth, ParamId::WtZBShape, ParamId::WtCoarse, ParamId::WtFine, ParamId::WtPhase, ParamId::WtChar, ParamId::WtLevel};
+  std::set<ParamId> fmExpected{ParamId::FmCharMaster}, fmTested;
+  for (auto id : {ParamId::Op1Ratio,ParamId::Op2Ratio,ParamId::Op3Ratio,ParamId::Op4Ratio,
+                  ParamId::Op1Level,ParamId::Op2Level,ParamId::Op3Level,ParamId::Op4Level}) fmExpected.insert(id);
+  for (auto start : {ParamId::Op1Tune,ParamId::Op2Tune,ParamId::Op3Tune,ParamId::Op4Tune})
+    for (auto id : {ParamId::Op1Fixed,ParamId::Op1Coarse,ParamId::Op1Fine,ParamId::Op1Offset,ParamId::Op1WtX,
+                    ParamId::Op1WtY,ParamId::Op1Pan,ParamId::Op1Char})
+      fmExpected.insert(ParamId(idx(start)+idx(id)-idx(ParamId::Op1Tune)));
+  for (int i=0;i<16;++i) fmExpected.insert(routeSlotInfo(routeSlot(i/4+1,i%4+1)).depthParam);
+  int fmPoints=0, fmGrips=0, fmHidden=0;
   RigO w;
   if (w.open()) {
     w.param(ParamId::WtZAType)->setValue(.5f);
     w.param(ParamId::WtZADepth)->setValue(1.f);
-    for (int page = 0; page < 3; ++page) {
-      w.m->showSubContext(1, 0, page);
+    for (int page = -3; page < 18; ++page) {
+      const bool fm=page>=0;
+      if (fm && page<16) {
+        const int from=page/4+1, to=page%4+1;
+        const auto routes=w.p->currentRoutes();
+        if (std::none_of(routes.begin(), routes.end(), [&](const auto& r){return r.src==from && r.dst==to;}))
+          w.p->applyTopology({RouteTable::Op::add(from,to)});
+      }
+      w.m->showSubContext(1, fm?1:0, fm?page:page+3);
       w.m->refreshLayout();
-      for (const auto id : expected) {
+      for (const auto id : (fm?fmExpected:expected)) {
         auto* k = w.product(id);
-        if (!k || k->getParentComponent()->getComponentID() != "u1.wavetable") continue;
+        if (!k || (fm ? !k->getProperties().contains("u1Moog") : k->getParentComponent()->getComponentID() != "u1.wavetable")) continue;
+        if (fm) fmTested.insert(id);
         const auto previous = w.p->currentMod().routes;
         for (const auto& route : previous) w.p->modRemove(route.id);
         w.param(id)->setValue(.25f);
@@ -4876,18 +4894,30 @@ void testRingGap() {
         update();
         const auto box = k->getBounds();
         const auto knob = k->knobBox(), value = k->valueBox();
+        float noonDepth = .25f;
+        if (fm) {
+          float lo = -1.f, hi = 1.f;
+          for (int step=0; step<30; ++step) {
+            const float mid = (lo+hi)*.5f;
+            if (w.param(id)->convertTo0to1(modReach(id,k->shownBase(),mid)) < .5f) lo=mid;
+            else hi=mid;
+          }
+          noonDepth = (lo+hi)*.5f;
+          if ((id==ParamId::Op1Ratio || id==ParamId::Op2Ratio || id==ParamId::Op3Ratio || id==ParamId::Op4Ratio) &&
+              (knob.getWidth()!=103 || knob.getHeight()!=103 || knob.getCentre()!=juce::Point<float>(63,82.5f))) ++moved;
+        }
         if ((id == ParamId::WtX || id == ParamId::WtY) && (knob.getWidth()!=100 || knob.getHeight()!=100)) ++moved;
         for (int j=0; j<3; ++j) {
           ModRoute route;
           route.source = static_cast<ModSource>(int(ModSource::Macro1)+j);
           route.dest = id;
-          route.depth = .25f;
+          route.depth = noonDepth;
           TK_CHECK(w.p->modAdd(route).ok);
           update();
           if (box != k->getBounds() || knob != k->knobBox() || value != k->valueBox()) ++moved;
         }
         const auto label = k->labelBox();
-        const bool bold = id==ParamId::WtX || id==ParamId::WtY || id==ParamId::WtZ || id==ParamId::WtCoarse ||
+        const bool bold = fm ? bool(k->getProperties()["u1Moog"]) : id==ParamId::WtX || id==ParamId::WtY || id==ParamId::WtZ || id==ParamId::WtCoarse ||
                           id==ParamId::WtFine || id==ParamId::WtLevel;
         const auto font = day::painter().font(k->labelPxUsed(), bold ? day::Face::bold : day::Face::label);
         juce::GlyphArrangement glyphs;
@@ -4907,9 +4937,10 @@ void testRingGap() {
           const auto noon = ring.centre.translated(0,-ring.radius);
           if (label.getBottom() > noon.y-std::max(ring.dot,(ring.thickness+1.f)*.5f) ||
               label.intersects(value) || label.intersects(knob)) ++contacts;
-          ++points;
+          ++(fm ? fmPoints : points);
           if (!nearCol(img.getPixelAt(int(noon.x*4),int(noon.y*4)),day::modulation,19)) {
             ++hidden;
+            if (fm) ++fmHidden;
             fail(name+" : point masque a midi");
           }
           const auto prior = w.p->currentMod();
@@ -4921,7 +4952,7 @@ void testRingGap() {
           k->mouseUp(mouseMods(*k,to,noon,true,0));
           const auto after = w.p->currentMod();
           const bool restored = !(after==prior) && w.p->undo() && w.p->currentMod()==prior;
-          if (held && k->heldRing()==-1 && k->shownBase()==base && restored) ++grips;
+          if (held && k->heldRing()==-1 && k->shownBase()==base && restored) ++(fm ? fmGrips : grips);
           else fail(name+" : prise ou annulation");
           update();
         }
@@ -4930,13 +4961,15 @@ void testRingGap() {
   }
   tk::info("MO-RING-GAP-01 historique : %d boutons, noms %d, traversees %d. WAVETABLE : %d boutons, %d points, %d masques, "
            "%d contacts, %d noms tronques, %d deplacements, %d prises et annulations",
-           knobs, legacyLabel, legacyCrossed, int(waveIds.size()), points, hidden, contacts, clips, moved, grips);
+           knobs, legacyLabel, legacyCrossed, int(waveIds.size()), points, hidden-fmHidden, contacts, clips, moved, grips);
   labelBad += clips + contacts;
   crossed += contacts;
+  tk::info("MO-RING-GAP-01 FM : %d cadrans, %d points, %d masques et %d prises annulees",int(fmTested.size()),fmPoints,fmHidden,fmGrips);
+  const bool fmOk = fmExpected.size()==57 && fmTested==fmExpected && fmPoints==171 && fmGrips==171;
   const bool waveOk = knobs==206 && waveIds==expected && points==36 && !hidden && !contacts && !clips && !moved && grips==36;
   const bool tensorOk = noTensorRings(*o.m);
   TK_CHECK(tensorOk);
-  const bool ok = waveOk && tensorOk && knobs >= 100 && gapBad == 0 && outBad == 0 && labelBad == 0 && textPx > 20 && haloBad == 0;
+  const bool ok = fmOk && waveOk && tensorOk && knobs >= 100 && gapBad == 0 && outBad == 0 && labelBad == 0 && textPx > 20 && haloBad == 0;
   TK_CHECK(ok);
   tk::result("MO-RING-GAP-01", ok,
              "%d boutons du produit (toutes les pages, 1440 x 900, trois liaisons) : (a) espace < 1,5 px %d (plus petit %.2f px) ; (b) anneaux hors de la commande %d ; "

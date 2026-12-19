@@ -207,7 +207,7 @@ static int testDayWorkflow(const char* directory) {
   check(p.setBank("factory:basic"), "workflow WT knob uses a bank whose X axis is available");
   for (const auto& target : {std::pair<int, ParamId>{0, ParamId::WtX}, {1, ParamId::Op1Ratio}}) {
     if (!target.first) m->showSubContext(1,0,0);
-    else m->showSubTab(1, target.first);
+    else m->showSubContext(1, target.first, 16);
     m->refreshLayout();
     ContinuousControl* knob = nullptr;
     visit([&](juce::Component& c) {

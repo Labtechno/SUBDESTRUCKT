@@ -92,3 +92,7 @@ TensorView.cpp;tensor;T5-LIVE-01;A;TENSOR › PATTERN, TRANSPORT, SEQUENCER et C
 MainEditor.cpp;tensor;T5-INS-01;A;Inspector › Pattern, mémoire effective;TensorBridge::renderBatch (last block, direct) via TensorPublication, valid, authorized, generation et Sequencer::playPattern;mesure;NOW reprend PLAY du tick de TensorView ou, si l’espace est masqué, la même publication sans les points. Indisponible si absente, suspendue, mémoire invalide ou révision périmée. BASE reste la demande.
 Displays.inc;observation;W6/Z3;A;WAVETABLE › TABLE & POSITION et TRANSFORM;ObservationChannel (last block), profils 6 et 7;mesure;Vérifier profil, commande et génération avant lecture. Aucune mesure pour les illustrations Z5 et T2.
 Wavetable.inc;observation;W6/Z3;A;WAVETABLE › accès du seul écran visible;ObservationChannel, choix du profil 6, 7 ou arrêt;état;Un seul consommateur. Pas de commande CAPTURE.
+Fm.inc;fmScope;F8;A;FM › vue active;network output FM (last block);mesure;Fenêtre fraîche de 512 échantillons, captation partagée avec PERFORMANCE.
+Fm.inc;wtScope;F8;A;FM › contrôle de fraîcheur;network output WT (last block);mesure;Vérifier la progression simultanée des deux compteurs.
+Fm.inc;engineRate;F8;A;FM › fenêtre;engineRate (last block);mesure;Invalider au changement de fréquence.
+Fm.inc;noteHz;F8;A;FM › fréquence et signal;noteHz (last block);mesure;Exiger une lecture fraîche.
