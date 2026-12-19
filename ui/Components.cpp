@@ -2088,6 +2088,7 @@ void SynapticTrack::mouseExit(const juce::MouseEvent&) {
 
 // La colonne MOD est fixée à 108 px utiles sur les quatre cartes FM.
 static float optionFontSize(const SynapticTrack& track) {
+  if(bool(track.getProperties()["u1Process"])) return 10.f;
   return bool(track.getProperties()["u1Fm"]) && track.labelShown()=="MOD" ? 10.f : 11.5f;
 }
 
@@ -2099,6 +2100,10 @@ bool SynapticTrack::textFits() const {
     for (const auto& option : labels_)
       if (juce::GlyphArrangement::getStringWidth(paint.font(wtList_ ? 14.f : optionFontSize(*this), day::Face::bold), option)
           > getWidth() - (wtList_ ? ((bool(getProperties()["u1Fm"]) || bool(getProperties()["u1Process"])) ? 36 : 146) : 52)) return false;
+    if(wtList_ && bool(getProperties()["u1Process"])) {
+      for(const auto& option:labels_)
+        if(juce::GlyphArrangement::getStringWidth(paint.font(11.f,day::Face::label),option)>getWidth()-59)return false;
+    }
     return true;
   }
   if (r1()) return true;  // vérifié au choix du rendu (aucune troncature dans le gabarit R1)
@@ -2122,7 +2127,11 @@ void SynapticTrack::paint(juce::Graphics& g) {
     const auto colour=process?juce::Colour(juce::uint32(int(getProperties()["processInk"]))):day::cyan;
     if (wtList_) {
       if(process) {
-        paint.field(g,r.reduced(1),shownLabel(),{},colour,day::state(false,false,isMouseOver(),focusShown(*this,false)));
+        paint.text(g,r.withHeight(14).withTrimmedLeft(3),caption_,8.f,day::smoke,day::Face::bold,juce::Justification::centredLeft);
+        const bool type=caption_=="TYPE";
+        const auto counter=type && !index_ ? juce::String() :
+          juce::String(index_+(type?0:1))+" / "+juce::String(count_-(type?1:0));
+        paint.field(g,r.withTrimmedTop(14).reduced(1),shownLabel(),counter,colour,day::state(false,false,isMouseOver(),focusShown(*this,false)));
         return;
       }
       const auto domain = index_ == 0 ? "" : index_ == 1 ? "SHAPE" : index_ < 4 ? "PHASE" : "SPECTRAL";

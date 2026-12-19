@@ -693,10 +693,10 @@ void testFiltersK() {
     const int n = choiceCount(f[k].type);
     const auto shown = sel->optionsShown();
     count += shown.size() == n ? 1 : 0;
-    // P001–P003. Same indices, full names on PERFORMANCE and the five codes on PROCESS.
+    // V5. Same indices, historical PERFORMANCE names and exact PROCESS menu entries.
     const juce::StringArray full{"OFF","F1 MULTI","F2 COMB","F3 DRIVE","F4 MODAL"};
-    const juce::StringArray codes{"OFF","F1","F2","F3","F4"};
-    if (shown == full && sd[k] == codes && n == codes.size()) ++same;
+    const juce::StringArray process{"OFF","Multimode","Comb","Nonlinear","Modal"};
+    if (shown == full && sd[k] == process && n == process.size()) ++same;
     else note("noms differents de SOUND DESIGN : " + sid + " (" + shown.joinIntoString("|").toStdString() + " / " + sd[k].joinIntoString("|").toStdString() + ")");
     if (sel->textFits()) ++fits;
     else note("nom coupe : " + sid);
@@ -718,7 +718,7 @@ void testFiltersK() {
   const bool ok = found == 3 && count == 3 && same == 3 && fits == 3 && drives == 3 && cases > 0 && rule == 0;
   TK_CHECK(ok);
   tk::result("RK-FLT-01", ok,
-             "selecteurs flt.wt.type, flt.fm.type, flt.gl.type : presents %d / 3 ; meme nombre d'options que le registre %d / 3 ; memes noms qu'en SOUND DESIGN %d / 3 ; sans nom coupe "
+             "selecteurs flt.wt.type, flt.fm.type, flt.gl.type : presents %d / 3 ; meme nombre d'options que le registre %d / 3 ; noms exacts PERFORMANCE et PROCESS %d / 3 ; sans nom coupe "
              "%d / 3 ; chaque option regle le parametre %d / 3 ; CUTOFF et RES : %d cas (type x reglage), ecarts a la regle de SOUND DESIGN %d%s%s",
              found, count, same, fits, drives, cases, rule, first.empty() ? "" : " ; premier : ", first.c_str());
 }

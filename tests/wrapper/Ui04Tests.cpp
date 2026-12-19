@@ -275,6 +275,7 @@ void testUi04Coverage(const std::string& mapPath) {
   std::map<int, Recipe> found;
   std::map<int, int> seenCount;
   int states = 0, inactChecks = 0, inactViol = 0;
+  int processVisits = 0;
   int soundContexts = 0, soundStates = 0, tensorContexts = 0, tensorStates = 0, tensorChecks = 0;
   bool tensorInventory = m.numTabs(3) == 1 && m.numSubContexts(3, 0) == 4;
   std::string inactFirst;
@@ -347,6 +348,11 @@ void testUi04Coverage(const std::string& mapPath) {
     show(m, c);
     const auto start = states;
     explore(c, {}, 0, {});
+    if (c.s == 1 && c.t == 3) {
+      // TYPE V5. All settings of each active module are available at once.
+      const int expected = c.sub == 9 ? 1 : 1 + 20 + 32 + 2 * 16 + (c.sub >= 6);
+      if (states - start == expected) ++processVisits;
+    }
     if (c.s == 3) {
       ++tensorContexts;
       tensorInventory &= states - start == 75;
@@ -364,8 +370,8 @@ void testUi04Coverage(const std::string& mapPath) {
   }
   const bool exactUi = missing.empty() && found.size() == kNumParams && tensorInventory;
   const int host = tensor_host_access::verify(p);
-  const bool cov = exactUi && soundContexts == 99 && soundStates == 850 - 254 + 571 - 146 + 135 + 1 && tensorContexts == 4 && tensorStates == 300 &&
-                   ctxs.size() == 103 && states == 1457 && host == 47;
+  const bool cov = exactUi && processVisits == 10 && soundContexts == 99 && soundStates == 850 - 254 + 769 - 146 + 135 + 1 && tensorContexts == 4 && tensorStates == 300 &&
+                   ctxs.size() == 103 && states == 1655 && host == 47;
   tk::info("UI04-COV : son %d contextes / %d etats, TENSOR %d contextes / %d etats, inventaire 29 commandes par piste %d",
            soundContexts, soundStates, tensorContexts, tensorStates, tensorInventory);
   TK_CHECK(cov);

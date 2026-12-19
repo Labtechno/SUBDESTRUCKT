@@ -135,7 +135,13 @@ fl::Scene workflowScene(juce::Rectangle<float> area, const fl::Data& d, fl::Mode
         if(k) next(r(x+(k-1)*175,y,150,82),b);
         box(b,"",colours[slot],3*ch+slot,st.off);
         text(r(x+k*175+3,y+8,144,24),labels[slot],13,true);
-        text(r(x+k*175+3,y+33,144,31),st.type,12,true);
+        S name=st.type;
+        const auto type=slot?ParamId::DstWt1Type:ParamId::FltWtType;
+        for(int n=1;n<choiceCount(type);++n) {
+          const S label(choiceLabel(type,n));
+          if(label.startsWith(st.type+" "))name=label.fromFirstOccurrenceOf(" ",false,false);
+        }
+        text(r(x+k*175+3,y+33,144,31),name,12,true);
         if(live && !st.off && st.eff) {
           fl::Item bar;bar.kind=fl::Item::Kind::Bar;bar.layer=fl::Layer::Activity;
           bar.box=b.reduced(8,0).withY(b.getBottom()-11).withHeight(4);bar.colour=colours[slot];

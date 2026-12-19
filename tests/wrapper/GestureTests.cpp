@@ -1035,15 +1035,15 @@ void runSoundResizeV2(Rig& r, const char* id) {
     r.m->refreshLayout();
     for (int i = 0; i < 4; ++i) r.m->refreshNow();
     ContinuousControl* knob=nullptr;
-    juce::Component* views=nullptr;
+    juce::Component* position=nullptr;
     std::vector<juce::Component*> all;
     collect(*r.m->currentView(),all);
     for(auto* c:all) if(c->isShowing()){
-      if(c->getComponentID()=="u1.process.views")views=c;
+      if(c->getComponentID()=="flt.wt.pos")position=c;
       if(auto* cc=dynamic_cast<ContinuousControl*>(c);cc && cc->boundId()==ParamId::FltWtCutoff)knob=cc;
     }
-    if(!knob || !views || views->getParentComponent()!=knob->getParentComponent())return false;
-    const auto columns=[&]{return views->getX()>knob->getRight() && views->getY()<knob->getY();};
+    if(!knob || !position || position->getParentComponent()!=knob->getParentComponent())return false;
+    const auto columns=[&]{return position->getX()>knob->getRight() && position->getBounds().getVerticalRange().contains(knob->getBounds().getCentreY());};
     const bool sideBySide=columns();
     juce::Component::SafePointer<ContinuousControl> original(knob);
     auto* parent = knob->getParentComponent();
@@ -1057,7 +1057,7 @@ void runSoundResizeV2(Rig& r, const char* id) {
     r.host->setSize(isolated ? 1000 : 1440, isolated ? 700 : 900);
     r.m->setSize(r.host->getWidth(), r.host->getHeight());
     r.m->refreshLayout();
-    const bool stackedNow = original && views->getY()>original->getBottom();
+    const bool stackedNow = original && position->getY()>original->getBottom();
     r.at(peerPos, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier));
     const auto same = [&] { return original && original->getParentComponent() == parent && original->isShowing(); };
     const bool atMinimum = same() && columns();

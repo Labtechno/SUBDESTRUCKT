@@ -1024,7 +1024,7 @@ void testR2MLayout() {
         if (strip->getComponentID() == "u1.wt.tabs" && strip->count() == 3) ++pages;
         if (strip->getComponentID() == "u1.wt.views" && strip->count() == 3) ++views;
         if (strip->getComponentID()=="u1.process.tabs" && strip->count()==4) ++processPages;
-        if (strip->getComponentID()=="u1.process.views" && strip->count()==3) ++processViews;
+        if (strip->getComponentID()=="u1.process.views") ++processViews;
         if (strip->getComponentID()=="u1.cross.tabs" && strip->count()==3) ++crossPages;
         if (strip->getComponentID()=="u1.cross.views" && strip->count()==3) ++crossViews;
         if (strip->getComponentID() == "u1.fm.tabs" && strip->count() == 3) ++fmPages;
@@ -1042,9 +1042,9 @@ void testR2MLayout() {
   // R2-O (O-2, déclaré) : page MATRIX en service (décision du propriétaire du 2026-12-04, 15 h 57) : cinq pages
   // Decision du 2026-12-07 (onglets WAVETABLE et FM separes) : six pages
   const bool ok3 = r.m->numTabs(1) == 6 && modTab==4 && subTabs == 6 && r.m->numSubContexts(1,5)==2 && r.m->numSubContexts(1,4)==15 && r.m->numSubContexts(1,3)==10 && r.m->numSubContexts(1,2)==37 && fmTab == 1 && r.m->numSubContexts(1, fmTab) == 18 && r.m->numSubContexts(1, 0) == 3 &&
-                   strips == 11 && modPages==1 && modViews==1 && processPages==1 && processViews==1 && crossPages==1 && crossViews==1 && fmPages == 1 && fmViews == 1 && general == 1 && pages == 1 && views == 1 && ok1;
+                   strips == 10 && modPages==1 && modViews==1 && processPages==1 && processViews==0 && crossPages==1 && crossViews==1 && fmPages == 1 && fmViews == 1 && general == 1 && pages == 1 && views == 1 && ok1;
   TK_CHECK(ok3);
-  tk::result("RM-TAB-01", ok3, "pages %d (6 attendues : WAVETABLE et FM separes, MATRIX en service), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 generale et 10 locales attendues) ; pages tenues sans defilement : %s",
+  tk::result("RM-TAB-01", ok3, "pages %d (6 attendues : WAVETABLE et FM separes, MATRIX en service), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 generale et 9 locales attendues) ; pages tenues sans defilement : %s",
              r.m->numTabs(1), subTabs, strips, ok1 ? "oui (RM-LAY-01)" : "NON");
 }
 

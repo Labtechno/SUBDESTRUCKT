@@ -59,8 +59,8 @@ struct LocalTabs final : TabStrip {
       if (getComponentID()=="u1.fm.views") s.ref=i?"ui.u1.fm.harmonics":"ui.u1.fm.wave";
       if (getComponentID()=="u1.mod.tabs") s.ref=i==0?"ui.u1.mod.env.tiles":i==1?"ui.u1.mod.lfo.tiles":"ui.u1.mod.random.tiles";
       if (getComponentID().startsWith("u1.process.")) {
-        static constexpr const char* keys[]={"wt","fm","global","full","wave","harmonics","layers"};
-        s.ref="ui.u1.process."+S(keys[i+(modes_?4:0)]);
+        static constexpr const char* keys[]={"wt","fm","global","full"};
+        s.ref="ui.u1.process."+S(keys[i]);
       }
       if (!modes_) s.caption=name(i);
       s.gest=modes_?help::Gest::WaveView:help::Gest::Tabs;

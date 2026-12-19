@@ -1473,6 +1473,23 @@ void helpTest() {
   // avant tous les contrôles historiques, y compris tensor.enabled à sa position.
   auto matrixCsv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
   auto matrixTable = readBytes(repo / "ui/r2/HelpTexts.inc");
+  // C2: rebuild the C1 files before checking every historical prefix.
+  frozen(matrixCsv,1298,"ee3c69b5aab408f522b3a6c776e4712dad7577ee6953cdb03c67220de1f7729f");
+  REQUIRE(prefix(matrixCsv,1298)==matrixCsv);
+  matrixCsv.replace(prefix(matrixCsv,1262).size(),312,R"v5(ui.u1.process.module;SOUND DESIGN / PROCESS;PROCESS;Module;ÉCRAN;Module;Les réglages du type choisi sont ici. Cliquez sur le module pour voir ses réglages communs à droite. Sur OFF, le son le traverse et la courbe disparaît.;Module;Settings for the chosen type are here. Click the module for its shared settings on the right. When off, sound passes through and the curve disappears.;U1 A5, relu par Claude le 19 décembre 2026)v5" "\n");
+  matrixCsv.replace(prefix(matrixCsv,1266).size(),237,R"v5(ui.u1.process.global;SOUND DESIGN / PROCESS;PROCESS;Global chain;ONGLET;Chaîne globale;Cette chaîne reçoit la sortie de CROSS AUDIO. La sortie et les actions sont en bas à droite.;Global chain;This chain receives the CROSS AUDIO output. Output and actions are at the bottom right.;U1 A5, relu par Claude le 19 décembre 2026)v5" "\n");
+  matrixCsv.insert(prefix(matrixCsv,1272).size(),R"v5(ui.u1.process.layers;SOUND DESIGN / PROCESS;PROCESS;3D view;ÉCRAN;Vue 3D;L’entrée est au fond. Suivez les ondes vers vous dans l’ordre des modules actifs.;3D view;The input is at the back. Follow the waves towards you in the order of the active modules.;U1 A5, relu par Claude le 19 décembre 2026)v5" "\n");
+  matrixCsv.insert(prefix(matrixCsv,1272).size(),R"v5(ui.u1.process.harmonics;SOUND DESIGN / PROCESS;PROCESS;Harmonics;ONGLET;Harmoniques;Les barres grises montrent les harmoniques de l’entrée. Chaque ligne de couleur montre le résultat après un module.;Harmonics;Grey bars show the input harmonics. Each coloured line shows the result after one module.;U1 A5, relu par Claude le 19 décembre 2026)v5" "\n");
+  matrixCsv.insert(prefix(matrixCsv,1270).size(),R"v5(ui.u1.process.more;SOUND DESIGN / PROCESS;PROCESS;More settings;ÉCRAN;Autres réglages;Retrouvez ici les autres réglages du type choisi. Ils agissent sur le même module.;More settings;The remaining settings for the selected type are here. They affect the same module.;U1 A5, relu par Claude le 19 décembre 2026)v5" "\n");
+  matrixCsv.insert(prefix(matrixCsv,1270).size(),R"v5(ui.u1.process.selected;SOUND DESIGN / PROCESS;PROCESS;Selected module;ÉCRAN;Module choisi;Cliquez sur le fond d’un module à gauche pour retrouver ici ses réglages communs.;Selected module;Click the background of a module on the left to see its shared settings here.;U1 A5, relu par Claude le 19 décembre 2026)v5" "\n");
+  frozen(matrixTable,1299,"b876d2f3e03e343f5198d0b9e0cb3dece72b902c3d600d8e87cba3b3b231ff9a");
+  REQUIRE(prefix(matrixTable,1299)==matrixTable);
+  matrixTable.replace(prefix(matrixTable,1263).size(),280,R"v5(SBD_HELP_TEXT("ui.u1.process.module", "\303\211CRAN", "Module", "Les r\303\251glages du type choisi sont ici. Cliquez sur le module pour voir ses r\303\251glages communs \303\240 droite. Sur OFF, le son le traverse et la courbe dispara\303\256t.", "Module", "Settings for the chosen type are here. Click the module for its shared settings on the right. When off, sound passes through and the curve disappears."))v5" "\n");
+  matrixTable.replace(prefix(matrixTable,1267).size(),199,R"v5(SBD_HELP_TEXT("ui.u1.process.global", "ONGLET", "Cha\303\256ne globale", "Cette cha\303\256ne re\303\247oit la sortie de CROSS AUDIO. La sortie et les actions sont en bas \303\240 droite.", "Global chain", "This chain receives the CROSS AUDIO output. Output and actions are at the bottom right."))v5" "\n");
+  matrixTable.insert(prefix(matrixTable,1273).size(),R"v5(SBD_HELP_TEXT("ui.u1.process.layers", "\303\211CRAN", "Vue 3D", "L\342\200\231entr\303\251e est au fond. Suivez les ondes vers vous dans l\342\200\231ordre des modules actifs.", "3D view", "The input is at the back. Follow the waves towards you in the order of the active modules."))v5" "\n");
+  matrixTable.insert(prefix(matrixTable,1273).size(),R"v5(SBD_HELP_TEXT("ui.u1.process.harmonics", "ONGLET", "Harmoniques", "Les barres grises montrent les harmoniques de l\342\200\231entr\303\251e. Chaque ligne de couleur montre le r\303\251sultat apr\303\250s un module.", "Harmonics", "Grey bars show the input harmonics. Each coloured line shows the result after one module."))v5" "\n");
+  matrixTable.insert(prefix(matrixTable,1271).size(),R"v5(SBD_HELP_TEXT("ui.u1.process.more", "\303\211CRAN", "Autres r\303\251glages", "Retrouvez ici les autres r\303\251glages du type choisi. Ils agissent sur le m\303\252me module.", "More settings", "The remaining settings for the selected type are here. They affect the same module."))v5" "\n");
+  matrixTable.insert(prefix(matrixTable,1271).size(),R"v5(SBD_HELP_TEXT("ui.u1.process.selected", "\303\211CRAN", "Module choisi", "Cliquez sur le fond d\342\200\231un module \303\240 gauche pour retrouver ici ses r\303\251glages communs.", "Selected module", "Click the background of a module on the left to see its shared settings here."))v5" "\n");
   // C1 : seul le feuillet 3D de FM a été retiré.
   frozen(matrixCsv,1302,"b75d0b2b0262d65dc2cabdae216d71de45cec9695fa9591faf68d27dd652bcae");
   matrixCsv.insert(prefix(matrixCsv,1167).size(), R"help(ui.u1.fm.prism;SOUND DESIGN / FM;FM;3D view;ÉCRAN;Vue 3D;Retrouvez l’onde FM et le sinus de référence en profondeur.;3D view;See the FM wave and the reference sine wave in depth.;validé par le propriétaire le 2026-12-18 à 23 h 29 (U1 A3 FM))help" "\n");
@@ -1509,8 +1526,14 @@ void helpTest() {
   Str key;
   for (int i=0;i<14;++i) {
     REQUIRE(std::getline(a5,key) && key.rfind("ui.u1.process.",0)==0);
-    const auto* t=help::find(juce::String(key.substr(0,key.find(';'))));
-    REQUIRE(t && *t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
+    const auto ref=key.substr(0,key.find(';'));
+    const auto* t=help::find(juce::String(ref));
+    if(ref=="ui.u1.process.selected" || ref=="ui.u1.process.more" ||
+       ref=="ui.u1.process.harmonics" || ref=="ui.u1.process.layers") {
+      REQUIRE(!t);
+    } else {
+      REQUIRE(t && *t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
+    }
   }
   REQUIRE(!std::getline(a5,key));
   // Restore exactly the nine bilingual ARM edits before comparing A4.

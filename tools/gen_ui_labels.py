@@ -323,7 +323,7 @@ assert hashlib.sha256(b''.join((s + '\0').encode() for row in u1[:100] for s in 
        'e908b21f85913a0f5e18a4522a7112c1feb9b15c06290bca2390bd5e4e8596f3'
 assert hashlib.sha256(b''.join((s + '\0').encode() for row in u1[100:256] for s in row)).hexdigest() == '64a46c123abc48ad9bd73a1aa876e1df15fe2d6a8dade692a630a8961292c5f8'
 assert hashlib.sha256(b''.join((s + '\0').encode() for row in u1[256:310] for s in row)).hexdigest() == 'b010b916093acaaa55f54185f2369b9fc56c806083b710d9e3bec8a3d3c3372b'
-assert hashlib.sha256(b''.join((s + '\0').encode() for row in u1[310:712] for s in row)).hexdigest() == '9ab734028f47d4a0bf9ecb62070e136b5d2f1e9a4287382af7b682b7df382a67'
+assert hashlib.sha256(b''.join((s + '\0').encode() for row in u1[310:712] for s in row)).hexdigest() == '9345edfee6b28b56cab2cfb241cec46d61268ff1b6f40be345369fa9c1ffe0ee'
 assert hashlib.sha256(b''.join((s + '\0').encode() for row in u1[712:] for s in row)).hexdigest() == '089ed39b5abb472400d1cb16497ffe8b7d1697dd44d734c57db6671e878d169c'
 u1_keys = set()
 for ref, rank, opt, loc, label, full, priority, valid, family, current in u1:

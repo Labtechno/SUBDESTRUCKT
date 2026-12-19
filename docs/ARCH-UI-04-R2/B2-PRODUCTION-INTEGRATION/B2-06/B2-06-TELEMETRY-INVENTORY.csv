@@ -102,7 +102,6 @@ Displays.inc;wtScope;X2;A;CROSS › DEMO;copie privée, Engine::process, network
 Cross.inc;observation;X4;A;CROSS › AUDIO;profil 4 avant GLOBAL, hauteur de la note courante (last block);mesure;Deux canaux, entrées alignées et sortie datée. Arrêt à la sortie.
 Cross.inc;noteHz;X4;A;CROSS › AUDIO;profil 4 avant GLOBAL, hauteur de la note courante (last block);mesure;Deux canaux, entrées alignées et sortie datée. Arrêt à la sortie.
 Process.inc;observation;P3;A;PROCESS › WT FM GLOBAL;ObservationChannel (last block), profils 1 à 3, entrée et sortie de chaque étage de la chaîne choisie;mesure;Une fenêtre commune alignée sur les retards cumulés. Arrêt à la sortie.
-Process.inc;noteHz;P3;A;PROCESS › HARMONICS;hauteur de la note courante (last block);mesure;Fréquences des harmoniques pour les quatre étapes de la chaîne.
 Modulation.inc;observation;L4/R2/R4/R6;A;MODULATION › LFO et RANDOM & FOLLOWERS;ObservationChannel (last block), profils 8 à 12 ou 14;mesure;Sélection exclusive et fenêtre horodatée de quatre secondes.
 Modulation.inc;sources;T-09;A;MODULATION › Vignettes;Valeurs des sources (last block);mesure;Historique court des six vignettes du hasard et des suiveurs.
 Displays.inc;effective;M4;A;MATRIX › DEMO;effective (last block);état;Note témoin privée avec et sans la liaison, par bloc modulé.

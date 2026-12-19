@@ -81,7 +81,7 @@ void testR2B2Foundation() {
     // propriétaire le 2026-12-05 (T-PERFORMANCE-3/T-LABEL-ADDITIONS.csv : réglages du type choisi, FLT MIX, MOD TYPE, OP1 à
     // OP4 WAVE, CHAR MODE, FM VOLUME)
     constexpr int kAddsT = 25;
-    std::string prefix, previous, suffix, wavetable, fm, cross, process, modulation;
+    std::string prefix, previous, suffix, wavetable, fm, cross, process, processA5, modulation;
     int modControls=0,modOptions=0;
     int processControls=0,processOptions=0;
     int crossControls=0,crossOptions=0;
@@ -134,6 +134,21 @@ void testR2B2Foundation() {
           } else if (isProcess) {
             if (std::string(e.location)!="SOUND DESIGN / PROCESS (U1 A5)") ++invalid;
             ++(e.option >= 0 ? processOptions : processControls);
+            auto original=fields;
+            const juce::String key5(e.ref);
+            const bool type=key5.endsWith(".type"), model=key5.endsWith(".modal");
+            const bool fb=key5.endsWith(".d2.fb_mode");
+            const bool filter=key5.startsWith("flt.");
+            if(e.option<0) {
+              if((filter && type) || model || fb)original[8]="WAVETABLE DETENT";
+              if(model)original[4]=original[9]="MODAL";
+            } else if(type || model || fb) {
+              const juce::String full(e.fullName);
+              const auto name=type ? (filter ? full.upToFirstOccurrenceOf(" ",false,false).toUpperCase() : full)
+                                   : full.toUpperCase();
+              original[4]=original[9]=name.toStdString();
+            }
+            for(const auto& part:original)processA5.append(part).push_back(0);
           } else if (isCross) {
             if (std::string(e.location).find("(U1 A4)") == std::string::npos) ++invalid;
             ++(e.option >= 0 ? crossOptions : crossControls);
@@ -196,7 +211,8 @@ void testR2B2Foundation() {
                     validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 + 402 + 198 && held == 0 && heldOther == 0 && empty == 0 &&
                     emptyUnits == 3 && paramRefs > 0 && beforeOptions == 537 && options == 641 + 63 + 106 + 14 + 296 + 159 &&
                     modControls==39 && modOptions==159 && sha256Hex(modulation.data(),modulation.size())=="089ed39b5abb472400d1cb16497ffe8b7d1697dd44d734c57db6671e878d169c" &&
-                    processControls==106 && processOptions==296 && sha256Hex(process.data(),process.size())=="9ab734028f47d4a0bf9ecb62070e136b5d2f1e9a4287382af7b682b7df382a67" &&
+                    processControls==106 && processOptions==296 && sha256Hex(process.data(),process.size())=="9345edfee6b28b56cab2cfb241cec46d61268ff1b6f40be345369fa9c1ffe0ee" &&
+                    sha256Hex(processA5.data(),processA5.size())=="9ab734028f47d4a0bf9ecb62070e136b5d2f1e9a4287382af7b682b7df382a67" &&
                     crossControls==40 && crossOptions==14 && sha256Hex(cross.data(),cross.size())=="b010b916093acaaa55f54185f2369b9fc56c806083b710d9e3bec8a3d3c3372b" &&
                     fmOptions == 106 && fmControls == 50 && sha256Hex(fm.data(), fm.size()) == "64a46c123abc48ad9bd73a1aa876e1df15fe2d6a8dade692a630a8961292c5f8" &&
                     wtOptions == 63 && wtControls == 29 && wtTitles == 8 &&

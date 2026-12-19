@@ -21,6 +21,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <algorithm>
+#include "core/WtAssets.h"
 #include <cctype>
 #include <cmath>
 #include <functional>
@@ -561,7 +562,26 @@ void testB204Application() {
     else processChoices.emplace(key,e.shortLabel);
     ++processApplied;
   }
-  const bool processExact=processApplied==402 && processLabels.size()==106 && processChoices.size()==296 &&
+  // Check each approved V5 replacement in its original family and on the
+  // actual PROCESS control. A label painted on another page cannot satisfy it.
+  std::set<std::string> v5Aliases;
+  const auto v5=juce::File::getCurrentWorkingDirectory().getChildFile("docs/REFONTE-UI/U1-C2-INVENTAIRE.csv")
+                   .loadFileAsString().toStdString();
+  const bool pinned=sha256Hex(v5.data(),v5.size())=="c01ec8f4ea4dbeab54c7cc74dd42a2858a0668f97d2bca3594e567b3d8d56bb9";
+  auto rows=juce::StringArray::fromLines(juce::String::fromUTF8(v5.c_str()));
+  for(int n=1;n<rows.size();++n) {
+    auto fields=juce::StringArray::fromTokens(rows[n],";","");
+    if(fields.size()!=5)continue;
+    const auto old=k2(fields[0].toStdString(),fields[1].toStdString());
+    const auto current=k2(fields[0].toStdString(),fields[3].toStdString());
+    auto found=processShown.find(current);
+    if(!validatedOfRef[old].count(fields[2].toStdString()) || found==processShown.end() ||
+       found->second!=std::set<std::string>{fields[4].toStdString()}) continue;
+    v5Aliases.insert(k2(old,fields[2].toStdString()));
+    validatedOfRef[current].insert(fields[4].toStdString());
+  }
+  tk::info("PROCESS V5 : %d/27 correspondances, inventaire exact %d",int(v5Aliases.size()),int(pinned));
+  const bool processExact=pinned && v5Aliases.size()==27 && processApplied==402 && processLabels.size()==106 && processChoices.size()==296 &&
       processShown.size()==425 && processOptions.size()==296 && processBool.size()==31;
   tk::info("PROCESS : %d/402 applications, %d commandes, %d options, %d Bool",processApplied,int(processShown.size()),int(processOptions.size()),int(processBool.size()));
   int crossApplied=0;
@@ -694,6 +714,10 @@ void testB204Application() {
       }
       const bool oldProcess=location.rfind("SOUND DESIGN / TRAITEMENTS",0)==0 ||
                             location=="SOUND DESIGN / PROCESS (R2-M)";
+      if(oldProcess && e.option<0 && v5Aliases.count(k2(k2(ref,fam),lab))) {
+        ++ev.appliedVariant;
+        continue;
+      }
       if(oldProcess && e.option<0 && (fam=="NEURAL" || fam=="SYNAPTIC" || fam=="MICRO CHOICE") &&
          processLabels.count(ref) && processLabels.at(ref)==lab) {
         ++ev.appliedVariant;

@@ -868,7 +868,7 @@ static bool checkBubbleFit(bool sourceOnly) {
   const bool ok = sourceBubbles == 4 && SymbioticLook::kTooltipTextMaxW == 360.0f &&
                   boundsBad == 0 && cut == 0 && wide == 0 &&
                   (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles - crossBubbles - processBubbles - modBubbles - mxBubbles == 3916 && tensorBubbles == 95 * 4 &&
-                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 135 * 4 && crossBubbles == 17 * 4 && processBubbles == 14 * 4 && modBubbles == 12 * 4 && mxBubbles == 14 * 4 && bubbles == 4300 + 14 * 4 + 12 * 4 + 34 * 4 + 135 * 4 + 17 * 4 + 14 * 4));
+                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 135 * 4 && crossBubbles == 17 * 4 && processBubbles == 10 * 4 && modBubbles == 12 * 4 && mxBubbles == 14 * 4 && bubbles == 4300 + 14 * 4 + 12 * 4 + 34 * 4 + 135 * 4 + 17 * 4 + 10 * 4));
   if (sourceOnly) return ok;
   TK_CHECK(ok);
   tk::result("RP-FIT-01", ok,

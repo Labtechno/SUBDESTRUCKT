@@ -309,12 +309,12 @@ cross.audio.mode;6;3;SOUND DESIGN / CROSS / AUDIO (U1 A4);AM;AM;P2;1;SYNAPTIC TR
 cross.audio.am_dir;6;-1;SOUND DESIGN / CROSS / AUDIO (U1 A4);AM DIR;Cross AM Direction;P2;1;WAVETABLE DETENT;AM DIR
 cross.audio.am_dir;6;0;SOUND DESIGN / CROSS / AUDIO (U1 A4);WT > FM;WT>FM;P2;1;SYNAPTIC TRACK (U1);WT > FM
 cross.audio.am_dir;6;1;SOUND DESIGN / CROSS / AUDIO (U1 A4);FM > WT;FM>WT;P2;1;SYNAPTIC TRACK (U1);FM > WT
-flt.wt.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;FLT WT Type;P2;1;WAVETABLE DETENT;TYPE
+flt.wt.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;FLT WT Type;P2;1;WAVETABLE LIST;TYPE
 flt.wt.type;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
-flt.wt.type;6;1;SOUND DESIGN / PROCESS (U1 A5);F1;F1 Multimode;P2;1;SYNAPTIC TRACK (U1);F1
-flt.wt.type;6;2;SOUND DESIGN / PROCESS (U1 A5);F2;F2 Comb;P2;1;SYNAPTIC TRACK (U1);F2
-flt.wt.type;6;3;SOUND DESIGN / PROCESS (U1 A5);F3;F3 Nonlinear;P2;1;SYNAPTIC TRACK (U1);F3
-flt.wt.type;6;4;SOUND DESIGN / PROCESS (U1 A5);F4;F4 Modal;P2;1;SYNAPTIC TRACK (U1);F4
+flt.wt.type;6;1;SOUND DESIGN / PROCESS (U1 A5);Multimode;F1 Multimode;P2;1;SYNAPTIC TRACK (U1);Multimode
+flt.wt.type;6;2;SOUND DESIGN / PROCESS (U1 A5);Comb;F2 Comb;P2;1;SYNAPTIC TRACK (U1);Comb
+flt.wt.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Nonlinear;F3 Nonlinear;P2;1;SYNAPTIC TRACK (U1);Nonlinear
+flt.wt.type;6;4;SOUND DESIGN / PROCESS (U1 A5);Modal;F4 Modal;P2;1;SYNAPTIC TRACK (U1);Modal
 flt.wt.pos;6;-1;SOUND DESIGN / PROCESS (U1 A5);POS;FLT WT Position;P2;1;WAVETABLE DETENT;POS
 flt.wt.pos;6;0;SOUND DESIGN / PROCESS (U1 A5);PRE;Pre;P2;1;SYNAPTIC TRACK (U1);PRE
 flt.wt.pos;6;1;SOUND DESIGN / PROCESS (U1 A5);POST;Post;P2;1;SYNAPTIC TRACK (U1);POST
@@ -333,11 +333,11 @@ flt.wt.f3_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);MODE;FLT WT F3 Mode;P2;1;WAVE
 flt.wt.f3_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);LP;LP;P2;1;SYNAPTIC TRACK (U1);LP
 flt.wt.f3_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);BP;BP;P2;1;SYNAPTIC TRACK (U1);BP
 flt.wt.f3_mode;6;2;SOUND DESIGN / PROCESS (U1 A5);HP;HP;P2;1;SYNAPTIC TRACK (U1);HP
-flt.wt.modal;6;-1;SOUND DESIGN / PROCESS (U1 A5);MODAL;FLT WT Modal Model;P2;1;WAVETABLE DETENT;MODAL
-flt.wt.modal;6;0;SOUND DESIGN / PROCESS (U1 A5);HARMONIC;Harmonic;P2;1;SYNAPTIC TRACK (U1);HARMONIC
-flt.wt.modal;6;1;SOUND DESIGN / PROCESS (U1 A5);METAL;Metal;P2;1;SYNAPTIC TRACK (U1);METAL
-flt.wt.modal;6;2;SOUND DESIGN / PROCESS (U1 A5);MEMBRANE;Membrane;P2;1;SYNAPTIC TRACK (U1);MEMBRANE
-flt.wt.modal;6;3;SOUND DESIGN / PROCESS (U1 A5);INHARMONIC;Inharmonic;P2;1;SYNAPTIC TRACK (U1);INHARMONIC
+flt.wt.modal;6;-1;SOUND DESIGN / PROCESS (U1 A5);MODEL;FLT WT Modal Model;P2;1;WAVETABLE LIST;MODEL
+flt.wt.modal;6;0;SOUND DESIGN / PROCESS (U1 A5);Harmonic;Harmonic;P2;1;SYNAPTIC TRACK (U1);Harmonic
+flt.wt.modal;6;1;SOUND DESIGN / PROCESS (U1 A5);Metal;Metal;P2;1;SYNAPTIC TRACK (U1);Metal
+flt.wt.modal;6;2;SOUND DESIGN / PROCESS (U1 A5);Membrane;Membrane;P2;1;SYNAPTIC TRACK (U1);Membrane
+flt.wt.modal;6;3;SOUND DESIGN / PROCESS (U1 A5);Inharmonic;Inharmonic;P2;1;SYNAPTIC TRACK (U1);Inharmonic
 flt.wt.freeze;6;-1;SOUND DESIGN / PROCESS (U1 A5);FREEZE;FLT WT Modal Freeze;P2;1;WAVETABLE DETENT;FREEZE
 flt.wt.freeze;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 flt.wt.freeze;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
@@ -348,12 +348,12 @@ flt.wt.exc;6;2;SOUND DESIGN / PROCESS (U1 A5);MANUAL;Manual;P2;1;SYNAPTIC TRACK 
 flt.wt.arm;6;-1;SOUND DESIGN / PROCESS (U1 A5);ARM;FLT WT Autonomous Armed;P2;1;WAVETABLE DETENT;ARM
 flt.wt.arm;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 flt.wt.arm;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
-flt.fm.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;FLT FM Type;P2;1;WAVETABLE DETENT;TYPE
+flt.fm.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;FLT FM Type;P2;1;WAVETABLE LIST;TYPE
 flt.fm.type;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
-flt.fm.type;6;1;SOUND DESIGN / PROCESS (U1 A5);F1;F1 Multimode;P2;1;SYNAPTIC TRACK (U1);F1
-flt.fm.type;6;2;SOUND DESIGN / PROCESS (U1 A5);F2;F2 Comb;P2;1;SYNAPTIC TRACK (U1);F2
-flt.fm.type;6;3;SOUND DESIGN / PROCESS (U1 A5);F3;F3 Nonlinear;P2;1;SYNAPTIC TRACK (U1);F3
-flt.fm.type;6;4;SOUND DESIGN / PROCESS (U1 A5);F4;F4 Modal;P2;1;SYNAPTIC TRACK (U1);F4
+flt.fm.type;6;1;SOUND DESIGN / PROCESS (U1 A5);Multimode;F1 Multimode;P2;1;SYNAPTIC TRACK (U1);Multimode
+flt.fm.type;6;2;SOUND DESIGN / PROCESS (U1 A5);Comb;F2 Comb;P2;1;SYNAPTIC TRACK (U1);Comb
+flt.fm.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Nonlinear;F3 Nonlinear;P2;1;SYNAPTIC TRACK (U1);Nonlinear
+flt.fm.type;6;4;SOUND DESIGN / PROCESS (U1 A5);Modal;F4 Modal;P2;1;SYNAPTIC TRACK (U1);Modal
 flt.fm.pos;6;-1;SOUND DESIGN / PROCESS (U1 A5);POS;FLT FM Position;P2;1;WAVETABLE DETENT;POS
 flt.fm.pos;6;0;SOUND DESIGN / PROCESS (U1 A5);PRE;Pre;P2;1;SYNAPTIC TRACK (U1);PRE
 flt.fm.pos;6;1;SOUND DESIGN / PROCESS (U1 A5);POST;Post;P2;1;SYNAPTIC TRACK (U1);POST
@@ -372,11 +372,11 @@ flt.fm.f3_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);MODE;FLT FM F3 Mode;P2;1;WAVE
 flt.fm.f3_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);LP;LP;P2;1;SYNAPTIC TRACK (U1);LP
 flt.fm.f3_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);BP;BP;P2;1;SYNAPTIC TRACK (U1);BP
 flt.fm.f3_mode;6;2;SOUND DESIGN / PROCESS (U1 A5);HP;HP;P2;1;SYNAPTIC TRACK (U1);HP
-flt.fm.modal;6;-1;SOUND DESIGN / PROCESS (U1 A5);MODAL;FLT FM Modal Model;P2;1;WAVETABLE DETENT;MODAL
-flt.fm.modal;6;0;SOUND DESIGN / PROCESS (U1 A5);HARMONIC;Harmonic;P2;1;SYNAPTIC TRACK (U1);HARMONIC
-flt.fm.modal;6;1;SOUND DESIGN / PROCESS (U1 A5);METAL;Metal;P2;1;SYNAPTIC TRACK (U1);METAL
-flt.fm.modal;6;2;SOUND DESIGN / PROCESS (U1 A5);MEMBRANE;Membrane;P2;1;SYNAPTIC TRACK (U1);MEMBRANE
-flt.fm.modal;6;3;SOUND DESIGN / PROCESS (U1 A5);INHARMONIC;Inharmonic;P2;1;SYNAPTIC TRACK (U1);INHARMONIC
+flt.fm.modal;6;-1;SOUND DESIGN / PROCESS (U1 A5);MODEL;FLT FM Modal Model;P2;1;WAVETABLE LIST;MODEL
+flt.fm.modal;6;0;SOUND DESIGN / PROCESS (U1 A5);Harmonic;Harmonic;P2;1;SYNAPTIC TRACK (U1);Harmonic
+flt.fm.modal;6;1;SOUND DESIGN / PROCESS (U1 A5);Metal;Metal;P2;1;SYNAPTIC TRACK (U1);Metal
+flt.fm.modal;6;2;SOUND DESIGN / PROCESS (U1 A5);Membrane;Membrane;P2;1;SYNAPTIC TRACK (U1);Membrane
+flt.fm.modal;6;3;SOUND DESIGN / PROCESS (U1 A5);Inharmonic;Inharmonic;P2;1;SYNAPTIC TRACK (U1);Inharmonic
 flt.fm.freeze;6;-1;SOUND DESIGN / PROCESS (U1 A5);FREEZE;FLT FM Modal Freeze;P2;1;WAVETABLE DETENT;FREEZE
 flt.fm.freeze;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 flt.fm.freeze;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
@@ -387,12 +387,12 @@ flt.fm.exc;6;2;SOUND DESIGN / PROCESS (U1 A5);MANUAL;Manual;P2;1;SYNAPTIC TRACK 
 flt.fm.arm;6;-1;SOUND DESIGN / PROCESS (U1 A5);ARM;FLT FM Autonomous Armed;P2;1;WAVETABLE DETENT;ARM
 flt.fm.arm;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 flt.fm.arm;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
-flt.gl.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;FLT GLOBAL Type;P2;1;WAVETABLE DETENT;TYPE
+flt.gl.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;FLT GLOBAL Type;P2;1;WAVETABLE LIST;TYPE
 flt.gl.type;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
-flt.gl.type;6;1;SOUND DESIGN / PROCESS (U1 A5);F1;F1 Multimode;P2;1;SYNAPTIC TRACK (U1);F1
-flt.gl.type;6;2;SOUND DESIGN / PROCESS (U1 A5);F2;F2 Comb;P2;1;SYNAPTIC TRACK (U1);F2
-flt.gl.type;6;3;SOUND DESIGN / PROCESS (U1 A5);F3;F3 Nonlinear;P2;1;SYNAPTIC TRACK (U1);F3
-flt.gl.type;6;4;SOUND DESIGN / PROCESS (U1 A5);F4;F4 Modal;P2;1;SYNAPTIC TRACK (U1);F4
+flt.gl.type;6;1;SOUND DESIGN / PROCESS (U1 A5);Multimode;F1 Multimode;P2;1;SYNAPTIC TRACK (U1);Multimode
+flt.gl.type;6;2;SOUND DESIGN / PROCESS (U1 A5);Comb;F2 Comb;P2;1;SYNAPTIC TRACK (U1);Comb
+flt.gl.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Nonlinear;F3 Nonlinear;P2;1;SYNAPTIC TRACK (U1);Nonlinear
+flt.gl.type;6;4;SOUND DESIGN / PROCESS (U1 A5);Modal;F4 Modal;P2;1;SYNAPTIC TRACK (U1);Modal
 flt.gl.pos;6;-1;SOUND DESIGN / PROCESS (U1 A5);POS;FLT GLOBAL Position;P2;1;WAVETABLE DETENT;POS
 flt.gl.pos;6;0;SOUND DESIGN / PROCESS (U1 A5);PRE;Pre;P2;1;SYNAPTIC TRACK (U1);PRE
 flt.gl.pos;6;1;SOUND DESIGN / PROCESS (U1 A5);POST;Post;P2;1;SYNAPTIC TRACK (U1);POST
@@ -411,11 +411,11 @@ flt.gl.f3_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);MODE;FLT GLOBAL F3 Mode;P2;1;
 flt.gl.f3_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);LP;LP;P2;1;SYNAPTIC TRACK (U1);LP
 flt.gl.f3_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);BP;BP;P2;1;SYNAPTIC TRACK (U1);BP
 flt.gl.f3_mode;6;2;SOUND DESIGN / PROCESS (U1 A5);HP;HP;P2;1;SYNAPTIC TRACK (U1);HP
-flt.gl.modal;6;-1;SOUND DESIGN / PROCESS (U1 A5);MODAL;FLT GLOBAL Modal Model;P2;1;WAVETABLE DETENT;MODAL
-flt.gl.modal;6;0;SOUND DESIGN / PROCESS (U1 A5);HARMONIC;Harmonic;P2;1;SYNAPTIC TRACK (U1);HARMONIC
-flt.gl.modal;6;1;SOUND DESIGN / PROCESS (U1 A5);METAL;Metal;P2;1;SYNAPTIC TRACK (U1);METAL
-flt.gl.modal;6;2;SOUND DESIGN / PROCESS (U1 A5);MEMBRANE;Membrane;P2;1;SYNAPTIC TRACK (U1);MEMBRANE
-flt.gl.modal;6;3;SOUND DESIGN / PROCESS (U1 A5);INHARMONIC;Inharmonic;P2;1;SYNAPTIC TRACK (U1);INHARMONIC
+flt.gl.modal;6;-1;SOUND DESIGN / PROCESS (U1 A5);MODEL;FLT GLOBAL Modal Model;P2;1;WAVETABLE LIST;MODEL
+flt.gl.modal;6;0;SOUND DESIGN / PROCESS (U1 A5);Harmonic;Harmonic;P2;1;SYNAPTIC TRACK (U1);Harmonic
+flt.gl.modal;6;1;SOUND DESIGN / PROCESS (U1 A5);Metal;Metal;P2;1;SYNAPTIC TRACK (U1);Metal
+flt.gl.modal;6;2;SOUND DESIGN / PROCESS (U1 A5);Membrane;Membrane;P2;1;SYNAPTIC TRACK (U1);Membrane
+flt.gl.modal;6;3;SOUND DESIGN / PROCESS (U1 A5);Inharmonic;Inharmonic;P2;1;SYNAPTIC TRACK (U1);Inharmonic
 flt.gl.freeze;6;-1;SOUND DESIGN / PROCESS (U1 A5);FREEZE;FLT GLOBAL Modal Freeze;P2;1;WAVETABLE DETENT;FREEZE
 flt.gl.freeze;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 flt.gl.freeze;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
@@ -427,15 +427,15 @@ flt.gl.arm;6;-1;SOUND DESIGN / PROCESS (U1 A5);ARM;FLT GLOBAL Autonomous Armed;P
 flt.gl.arm;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 flt.gl.arm;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
 dst.wt1.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;DST WT1 Type;P2;1;WAVETABLE LIST;TYPE
-dst.wt1.type;6;0;SOUND DESIGN / PROCESS (U1 A5);Off;Off;P2;1;SYNAPTIC TRACK (U1);Off
-dst.wt1.type;6;1;SOUND DESIGN / PROCESS (U1 A5);N1 Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);N1 Asymmetric Wavefolder
-dst.wt1.type;6;2;SOUND DESIGN / PROCESS (U1 A5);D1 Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);D1 Variable Rate Crusher
-dst.wt1.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Y1 Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Y1 Transient Destroyer
-dst.wt1.type;6;4;SOUND DESIGN / PROCESS (U1 A5);S1 Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);S1 Ring/Frequency Shifter
-dst.wt1.type;6;5;SOUND DESIGN / PROCESS (U1 A5);N2 Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);N2 Feedback Waveshaper
-dst.wt1.type;6;6;SOUND DESIGN / PROCESS (U1 A5);D2 Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);D2 Glitch Buffer
-dst.wt1.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Y2 Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Y2 Envelope Shaper
-dst.wt1.type;6;8;SOUND DESIGN / PROCESS (U1 A5);S2 Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);S2 Spectral Freeze
+dst.wt1.type;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
+dst.wt1.type;6;1;SOUND DESIGN / PROCESS (U1 A5);Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);Asymmetric Wavefolder
+dst.wt1.type;6;2;SOUND DESIGN / PROCESS (U1 A5);Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);Variable Rate Crusher
+dst.wt1.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Transient Destroyer
+dst.wt1.type;6;4;SOUND DESIGN / PROCESS (U1 A5);Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);Ring/Frequency Shifter
+dst.wt1.type;6;5;SOUND DESIGN / PROCESS (U1 A5);Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);Feedback Waveshaper
+dst.wt1.type;6;6;SOUND DESIGN / PROCESS (U1 A5);Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);Glitch Buffer
+dst.wt1.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Envelope Shaper
+dst.wt1.type;6;8;SOUND DESIGN / PROCESS (U1 A5);Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);Spectral Freeze
 dst.wt1.arm;6;-1;SOUND DESIGN / PROCESS (U1 A5);ARM;DST WT1 Autonomous Armed;P2;1;WAVETABLE DETENT;ARM
 dst.wt1.arm;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.wt1.arm;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
@@ -471,15 +471,15 @@ dst.wt1.s2.freeze;6;-1;SOUND DESIGN / PROCESS (U1 A5);FREEZE;DST WT1 S2 Freeze;P
 dst.wt1.s2.freeze;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.wt1.s2.freeze;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
 dst.wt2.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;DST WT2 Type;P2;1;WAVETABLE LIST;TYPE
-dst.wt2.type;6;0;SOUND DESIGN / PROCESS (U1 A5);Off;Off;P2;1;SYNAPTIC TRACK (U1);Off
-dst.wt2.type;6;1;SOUND DESIGN / PROCESS (U1 A5);N1 Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);N1 Asymmetric Wavefolder
-dst.wt2.type;6;2;SOUND DESIGN / PROCESS (U1 A5);D1 Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);D1 Variable Rate Crusher
-dst.wt2.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Y1 Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Y1 Transient Destroyer
-dst.wt2.type;6;4;SOUND DESIGN / PROCESS (U1 A5);S1 Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);S1 Ring/Frequency Shifter
-dst.wt2.type;6;5;SOUND DESIGN / PROCESS (U1 A5);N2 Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);N2 Feedback Waveshaper
-dst.wt2.type;6;6;SOUND DESIGN / PROCESS (U1 A5);D2 Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);D2 Glitch Buffer
-dst.wt2.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Y2 Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Y2 Envelope Shaper
-dst.wt2.type;6;8;SOUND DESIGN / PROCESS (U1 A5);S2 Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);S2 Spectral Freeze
+dst.wt2.type;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
+dst.wt2.type;6;1;SOUND DESIGN / PROCESS (U1 A5);Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);Asymmetric Wavefolder
+dst.wt2.type;6;2;SOUND DESIGN / PROCESS (U1 A5);Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);Variable Rate Crusher
+dst.wt2.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Transient Destroyer
+dst.wt2.type;6;4;SOUND DESIGN / PROCESS (U1 A5);Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);Ring/Frequency Shifter
+dst.wt2.type;6;5;SOUND DESIGN / PROCESS (U1 A5);Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);Feedback Waveshaper
+dst.wt2.type;6;6;SOUND DESIGN / PROCESS (U1 A5);Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);Glitch Buffer
+dst.wt2.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Envelope Shaper
+dst.wt2.type;6;8;SOUND DESIGN / PROCESS (U1 A5);Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);Spectral Freeze
 dst.wt2.arm;6;-1;SOUND DESIGN / PROCESS (U1 A5);ARM;DST WT2 Autonomous Armed;P2;1;WAVETABLE DETENT;ARM
 dst.wt2.arm;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.wt2.arm;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
@@ -515,15 +515,15 @@ dst.wt2.s2.freeze;6;-1;SOUND DESIGN / PROCESS (U1 A5);FREEZE;DST WT2 S2 Freeze;P
 dst.wt2.s2.freeze;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.wt2.s2.freeze;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
 dst.fm1.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;DST FM1 Type;P2;1;WAVETABLE LIST;TYPE
-dst.fm1.type;6;0;SOUND DESIGN / PROCESS (U1 A5);Off;Off;P2;1;SYNAPTIC TRACK (U1);Off
-dst.fm1.type;6;1;SOUND DESIGN / PROCESS (U1 A5);N1 Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);N1 Asymmetric Wavefolder
-dst.fm1.type;6;2;SOUND DESIGN / PROCESS (U1 A5);D1 Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);D1 Variable Rate Crusher
-dst.fm1.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Y1 Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Y1 Transient Destroyer
-dst.fm1.type;6;4;SOUND DESIGN / PROCESS (U1 A5);S1 Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);S1 Ring/Frequency Shifter
-dst.fm1.type;6;5;SOUND DESIGN / PROCESS (U1 A5);N2 Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);N2 Feedback Waveshaper
-dst.fm1.type;6;6;SOUND DESIGN / PROCESS (U1 A5);D2 Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);D2 Glitch Buffer
-dst.fm1.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Y2 Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Y2 Envelope Shaper
-dst.fm1.type;6;8;SOUND DESIGN / PROCESS (U1 A5);S2 Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);S2 Spectral Freeze
+dst.fm1.type;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
+dst.fm1.type;6;1;SOUND DESIGN / PROCESS (U1 A5);Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);Asymmetric Wavefolder
+dst.fm1.type;6;2;SOUND DESIGN / PROCESS (U1 A5);Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);Variable Rate Crusher
+dst.fm1.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Transient Destroyer
+dst.fm1.type;6;4;SOUND DESIGN / PROCESS (U1 A5);Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);Ring/Frequency Shifter
+dst.fm1.type;6;5;SOUND DESIGN / PROCESS (U1 A5);Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);Feedback Waveshaper
+dst.fm1.type;6;6;SOUND DESIGN / PROCESS (U1 A5);Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);Glitch Buffer
+dst.fm1.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Envelope Shaper
+dst.fm1.type;6;8;SOUND DESIGN / PROCESS (U1 A5);Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);Spectral Freeze
 dst.fm1.arm;6;-1;SOUND DESIGN / PROCESS (U1 A5);ARM;DST FM1 Autonomous Armed;P2;1;WAVETABLE DETENT;ARM
 dst.fm1.arm;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.fm1.arm;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
@@ -559,15 +559,15 @@ dst.fm1.s2.freeze;6;-1;SOUND DESIGN / PROCESS (U1 A5);FREEZE;DST FM1 S2 Freeze;P
 dst.fm1.s2.freeze;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.fm1.s2.freeze;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
 dst.fm2.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;DST FM2 Type;P2;1;WAVETABLE LIST;TYPE
-dst.fm2.type;6;0;SOUND DESIGN / PROCESS (U1 A5);Off;Off;P2;1;SYNAPTIC TRACK (U1);Off
-dst.fm2.type;6;1;SOUND DESIGN / PROCESS (U1 A5);N1 Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);N1 Asymmetric Wavefolder
-dst.fm2.type;6;2;SOUND DESIGN / PROCESS (U1 A5);D1 Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);D1 Variable Rate Crusher
-dst.fm2.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Y1 Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Y1 Transient Destroyer
-dst.fm2.type;6;4;SOUND DESIGN / PROCESS (U1 A5);S1 Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);S1 Ring/Frequency Shifter
-dst.fm2.type;6;5;SOUND DESIGN / PROCESS (U1 A5);N2 Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);N2 Feedback Waveshaper
-dst.fm2.type;6;6;SOUND DESIGN / PROCESS (U1 A5);D2 Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);D2 Glitch Buffer
-dst.fm2.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Y2 Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Y2 Envelope Shaper
-dst.fm2.type;6;8;SOUND DESIGN / PROCESS (U1 A5);S2 Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);S2 Spectral Freeze
+dst.fm2.type;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
+dst.fm2.type;6;1;SOUND DESIGN / PROCESS (U1 A5);Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);Asymmetric Wavefolder
+dst.fm2.type;6;2;SOUND DESIGN / PROCESS (U1 A5);Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);Variable Rate Crusher
+dst.fm2.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Transient Destroyer
+dst.fm2.type;6;4;SOUND DESIGN / PROCESS (U1 A5);Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);Ring/Frequency Shifter
+dst.fm2.type;6;5;SOUND DESIGN / PROCESS (U1 A5);Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);Feedback Waveshaper
+dst.fm2.type;6;6;SOUND DESIGN / PROCESS (U1 A5);Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);Glitch Buffer
+dst.fm2.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Envelope Shaper
+dst.fm2.type;6;8;SOUND DESIGN / PROCESS (U1 A5);Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);Spectral Freeze
 dst.fm2.arm;6;-1;SOUND DESIGN / PROCESS (U1 A5);ARM;DST FM2 Autonomous Armed;P2;1;WAVETABLE DETENT;ARM
 dst.fm2.arm;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.fm2.arm;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
@@ -603,15 +603,15 @@ dst.fm2.s2.freeze;6;-1;SOUND DESIGN / PROCESS (U1 A5);FREEZE;DST FM2 S2 Freeze;P
 dst.fm2.s2.freeze;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.fm2.s2.freeze;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
 dst.gl1.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;DST GL1 Type;P2;1;WAVETABLE LIST;TYPE
-dst.gl1.type;6;0;SOUND DESIGN / PROCESS (U1 A5);Off;Off;P2;1;SYNAPTIC TRACK (U1);Off
-dst.gl1.type;6;1;SOUND DESIGN / PROCESS (U1 A5);N1 Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);N1 Asymmetric Wavefolder
-dst.gl1.type;6;2;SOUND DESIGN / PROCESS (U1 A5);D1 Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);D1 Variable Rate Crusher
-dst.gl1.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Y1 Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Y1 Transient Destroyer
-dst.gl1.type;6;4;SOUND DESIGN / PROCESS (U1 A5);S1 Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);S1 Ring/Frequency Shifter
-dst.gl1.type;6;5;SOUND DESIGN / PROCESS (U1 A5);N2 Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);N2 Feedback Waveshaper
-dst.gl1.type;6;6;SOUND DESIGN / PROCESS (U1 A5);D2 Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);D2 Glitch Buffer
-dst.gl1.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Y2 Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Y2 Envelope Shaper
-dst.gl1.type;6;8;SOUND DESIGN / PROCESS (U1 A5);S2 Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);S2 Spectral Freeze
+dst.gl1.type;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
+dst.gl1.type;6;1;SOUND DESIGN / PROCESS (U1 A5);Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);Asymmetric Wavefolder
+dst.gl1.type;6;2;SOUND DESIGN / PROCESS (U1 A5);Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);Variable Rate Crusher
+dst.gl1.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Transient Destroyer
+dst.gl1.type;6;4;SOUND DESIGN / PROCESS (U1 A5);Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);Ring/Frequency Shifter
+dst.gl1.type;6;5;SOUND DESIGN / PROCESS (U1 A5);Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);Feedback Waveshaper
+dst.gl1.type;6;6;SOUND DESIGN / PROCESS (U1 A5);Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);Glitch Buffer
+dst.gl1.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Envelope Shaper
+dst.gl1.type;6;8;SOUND DESIGN / PROCESS (U1 A5);Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);Spectral Freeze
 dst.gl1.arm;6;-1;SOUND DESIGN / PROCESS (U1 A5);ARM;DST GL1 Autonomous Armed;P2;1;WAVETABLE DETENT;ARM
 dst.gl1.arm;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.gl1.arm;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
@@ -647,15 +647,15 @@ dst.gl1.s2.freeze;6;-1;SOUND DESIGN / PROCESS (U1 A5);FREEZE;DST GL1 S2 Freeze;P
 dst.gl1.s2.freeze;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.gl1.s2.freeze;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
 dst.gl2.type;6;-1;SOUND DESIGN / PROCESS (U1 A5);TYPE;DST GL2 Type;P2;1;WAVETABLE LIST;TYPE
-dst.gl2.type;6;0;SOUND DESIGN / PROCESS (U1 A5);Off;Off;P2;1;SYNAPTIC TRACK (U1);Off
-dst.gl2.type;6;1;SOUND DESIGN / PROCESS (U1 A5);N1 Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);N1 Asymmetric Wavefolder
-dst.gl2.type;6;2;SOUND DESIGN / PROCESS (U1 A5);D1 Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);D1 Variable Rate Crusher
-dst.gl2.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Y1 Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Y1 Transient Destroyer
-dst.gl2.type;6;4;SOUND DESIGN / PROCESS (U1 A5);S1 Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);S1 Ring/Frequency Shifter
-dst.gl2.type;6;5;SOUND DESIGN / PROCESS (U1 A5);N2 Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);N2 Feedback Waveshaper
-dst.gl2.type;6;6;SOUND DESIGN / PROCESS (U1 A5);D2 Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);D2 Glitch Buffer
-dst.gl2.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Y2 Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Y2 Envelope Shaper
-dst.gl2.type;6;8;SOUND DESIGN / PROCESS (U1 A5);S2 Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);S2 Spectral Freeze
+dst.gl2.type;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
+dst.gl2.type;6;1;SOUND DESIGN / PROCESS (U1 A5);Asymmetric Wavefolder;N1 Asymmetric Wavefolder;P2;1;SYNAPTIC TRACK (U1);Asymmetric Wavefolder
+dst.gl2.type;6;2;SOUND DESIGN / PROCESS (U1 A5);Variable Rate Crusher;D1 Variable Rate Crusher;P2;1;SYNAPTIC TRACK (U1);Variable Rate Crusher
+dst.gl2.type;6;3;SOUND DESIGN / PROCESS (U1 A5);Transient Destroyer;Y1 Transient Destroyer;P2;1;SYNAPTIC TRACK (U1);Transient Destroyer
+dst.gl2.type;6;4;SOUND DESIGN / PROCESS (U1 A5);Ring/Frequency Shifter;S1 Ring/Frequency Shifter;P2;1;SYNAPTIC TRACK (U1);Ring/Frequency Shifter
+dst.gl2.type;6;5;SOUND DESIGN / PROCESS (U1 A5);Feedback Waveshaper;N2 Feedback Waveshaper;P2;1;SYNAPTIC TRACK (U1);Feedback Waveshaper
+dst.gl2.type;6;6;SOUND DESIGN / PROCESS (U1 A5);Glitch Buffer;D2 Glitch Buffer;P2;1;SYNAPTIC TRACK (U1);Glitch Buffer
+dst.gl2.type;6;7;SOUND DESIGN / PROCESS (U1 A5);Envelope Shaper;Y2 Envelope Shaper;P2;1;SYNAPTIC TRACK (U1);Envelope Shaper
+dst.gl2.type;6;8;SOUND DESIGN / PROCESS (U1 A5);Spectral Freeze;S2 Spectral Freeze;P2;1;SYNAPTIC TRACK (U1);Spectral Freeze
 dst.gl2.arm;6;-1;SOUND DESIGN / PROCESS (U1 A5);ARM;DST GL2 Autonomous Armed;P2;1;WAVETABLE DETENT;ARM
 dst.gl2.arm;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 dst.gl2.arm;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
@@ -693,24 +693,24 @@ dst.gl2.s2.freeze;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (
 out.limiter;6;-1;SOUND DESIGN / PROCESS (U1 A5);LIMITER;Musical Limiter;P2;1;WAVETABLE DETENT;LIMITER
 out.limiter;6;0;SOUND DESIGN / PROCESS (U1 A5);OFF;Off;P2;1;SYNAPTIC TRACK (U1);OFF
 out.limiter;6;1;SOUND DESIGN / PROCESS (U1 A5);ON;On;P2;1;SYNAPTIC TRACK (U1);ON
-dst.wt1.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST WT1 D2 Feedback Mode;P2;1;WAVETABLE DETENT;FB MODE
-dst.wt1.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);LEGACY;Legacy;P2;1;SYNAPTIC TRACK (U1);LEGACY
-dst.wt1.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);REGENERATIVE;Regenerative;P2;1;SYNAPTIC TRACK (U1);REGENERATIVE
-dst.wt2.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST WT2 D2 Feedback Mode;P2;1;WAVETABLE DETENT;FB MODE
-dst.wt2.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);LEGACY;Legacy;P2;1;SYNAPTIC TRACK (U1);LEGACY
-dst.wt2.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);REGENERATIVE;Regenerative;P2;1;SYNAPTIC TRACK (U1);REGENERATIVE
-dst.fm1.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST FM1 D2 Feedback Mode;P2;1;WAVETABLE DETENT;FB MODE
-dst.fm1.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);LEGACY;Legacy;P2;1;SYNAPTIC TRACK (U1);LEGACY
-dst.fm1.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);REGENERATIVE;Regenerative;P2;1;SYNAPTIC TRACK (U1);REGENERATIVE
-dst.fm2.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST FM2 D2 Feedback Mode;P2;1;WAVETABLE DETENT;FB MODE
-dst.fm2.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);LEGACY;Legacy;P2;1;SYNAPTIC TRACK (U1);LEGACY
-dst.fm2.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);REGENERATIVE;Regenerative;P2;1;SYNAPTIC TRACK (U1);REGENERATIVE
-dst.gl1.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST GL1 D2 Feedback Mode;P2;1;WAVETABLE DETENT;FB MODE
-dst.gl1.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);LEGACY;Legacy;P2;1;SYNAPTIC TRACK (U1);LEGACY
-dst.gl1.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);REGENERATIVE;Regenerative;P2;1;SYNAPTIC TRACK (U1);REGENERATIVE
-dst.gl2.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST GL2 D2 Feedback Mode;P2;1;WAVETABLE DETENT;FB MODE
-dst.gl2.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);LEGACY;Legacy;P2;1;SYNAPTIC TRACK (U1);LEGACY
-dst.gl2.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);REGENERATIVE;Regenerative;P2;1;SYNAPTIC TRACK (U1);REGENERATIVE
+dst.wt1.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST WT1 D2 Feedback Mode;P2;1;WAVETABLE LIST;FB MODE
+dst.wt1.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);Legacy;Legacy;P2;1;SYNAPTIC TRACK (U1);Legacy
+dst.wt1.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);Regenerative;Regenerative;P2;1;SYNAPTIC TRACK (U1);Regenerative
+dst.wt2.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST WT2 D2 Feedback Mode;P2;1;WAVETABLE LIST;FB MODE
+dst.wt2.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);Legacy;Legacy;P2;1;SYNAPTIC TRACK (U1);Legacy
+dst.wt2.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);Regenerative;Regenerative;P2;1;SYNAPTIC TRACK (U1);Regenerative
+dst.fm1.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST FM1 D2 Feedback Mode;P2;1;WAVETABLE LIST;FB MODE
+dst.fm1.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);Legacy;Legacy;P2;1;SYNAPTIC TRACK (U1);Legacy
+dst.fm1.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);Regenerative;Regenerative;P2;1;SYNAPTIC TRACK (U1);Regenerative
+dst.fm2.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST FM2 D2 Feedback Mode;P2;1;WAVETABLE LIST;FB MODE
+dst.fm2.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);Legacy;Legacy;P2;1;SYNAPTIC TRACK (U1);Legacy
+dst.fm2.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);Regenerative;Regenerative;P2;1;SYNAPTIC TRACK (U1);Regenerative
+dst.gl1.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST GL1 D2 Feedback Mode;P2;1;WAVETABLE LIST;FB MODE
+dst.gl1.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);Legacy;Legacy;P2;1;SYNAPTIC TRACK (U1);Legacy
+dst.gl1.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);Regenerative;Regenerative;P2;1;SYNAPTIC TRACK (U1);Regenerative
+dst.gl2.d2.fb_mode;6;-1;SOUND DESIGN / PROCESS (U1 A5);FB MODE;DST GL2 D2 Feedback Mode;P2;1;WAVETABLE LIST;FB MODE
+dst.gl2.d2.fb_mode;6;0;SOUND DESIGN / PROCESS (U1 A5);Legacy;Legacy;P2;1;SYNAPTIC TRACK (U1);Legacy
+dst.gl2.d2.fb_mode;6;1;SOUND DESIGN / PROCESS (U1 A5);Regenerative;Regenerative;P2;1;SYNAPTIC TRACK (U1);Regenerative
 amp.curve;7;-1;SOUND DESIGN / MODULATION (U1 A6);CURVE;Amp Curve;P2;1;WAVETABLE DETENT;CURVE
 amp.curve;7;0;SOUND DESIGN / MODULATION (U1 A6);LINEAR;Linear;P2;1;SYNAPTIC TRACK (U1);LINEAR
 amp.curve;7;1;SOUND DESIGN / MODULATION (U1 A6);EXPONENTIAL;Exponential;P2;1;SYNAPTIC TRACK (U1);EXPONENTIAL

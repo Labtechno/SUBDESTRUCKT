@@ -2184,7 +2184,7 @@ inline void processReadings() {
     };
     auto read=[&] {
       capture.next=0;
-      return capture.update(q,frame.layout,true,375,256,1,0);
+      return capture.update(q,frame.layout,true,256,1);
     };
     fill(512,0);
     U1_REQUIRE(!read() && !capture.available);
@@ -2222,8 +2222,8 @@ inline void processNavigation() {
   U1_REQUIRE(area);
   auto* tabs=dynamic_cast<ui::TabStrip*>(area->findChildWithID("u1.process.tabs"));
   auto* views=dynamic_cast<ui::TabStrip*>(area->findChildWithID("u1.process.views"));
-  U1_REQUIRE(tabs && views && tabs->count()==4 && views->count()==3);
-  const char* keys[]={"wt","fm","global","full","wave","harmonics","layers"};
+  U1_REQUIRE(tabs && !views && tabs->count()==4);
+  const char* keys[]={"wt","fm","global","full"};
   auto click=[&](ui::TabStrip& bar,int i) {
     auto r=bar.tabBox(i);
     const auto pt=r.getCentre();
@@ -2235,7 +2235,7 @@ inline void processNavigation() {
     U1_REQUIRE(bar.current()==i);
     for(auto lang:{ui::help::Lang::En,ui::help::Lang::Fr}){
       ui::help::Spot spot;
-      U1_REQUIRE(bar.helpAt(pt.roundToInt(),lang,spot) && spot.ref=="ui.u1.process."+juce::String(keys[i+(&bar==views?4:0)]));
+      U1_REQUIRE(bar.helpAt(pt.roundToInt(),lang,spot) && spot.ref=="ui.u1.process."+juce::String(keys[i]));
       U1_REQUIRE(ui::help::compose(spot,lang).isNotEmpty());
     }
     U1_REQUIRE(bar.keyPressed(juce::KeyPress(juce::KeyPress::rightKey)) && bar.current()==(i+1)%bar.count());
@@ -2246,20 +2246,18 @@ inline void processNavigation() {
     m.setInspectorOpen(inspector);m.setZoomPercent(zoom);m.refreshLayout();
     for(int chain=0;chain<3;++chain) {
       click(*tabs,chain);
-      for(int i=0;i<3;++i)click(*views,i);
       click(*tabs,3);
-      U1_REQUIRE(!views->isShowing());
       juce::Button* open=nullptr;
       for(auto* c:area->getChildren()) if(c->isShowing())
         if(auto* b=dynamic_cast<juce::Button*>(c->findChildWithID("u1.process.open."+juce::String(chain))))open=b;
       U1_REQUIRE(open && open->isShowing() && open->onClick);
       U1_REQUIRE(area->getComponentAt(area->getLocalPoint(open,open->getLocalBounds().getCentre()))==open);
       open->onClick();m.refreshNow();
-      U1_REQUIRE(tabs->current()==chain && views->isShowing() && views->current()==2);
+      U1_REQUIRE(tabs->current()==chain && !area->findChildWithID("u1.process.views"));
       history.check();
     }
   }
-  tk::info("PROCESS 8 configurations, 120 clics et 240 fleches, 24 retours FULL CHAIN sans ecriture");
+  tk::info("PROCESS 8 configurations, 48 clics et 96 fleches, 24 retours FULL CHAIN sans ecriture");
 }
 
 inline void processControls() {
@@ -2280,7 +2278,7 @@ inline void processControls() {
     for(bool inspector:{false,true})for(int zoom:{100,150,75,125}){
       m.setSize(size.first,size.second);
       m.setInspectorOpen(inspector);m.setZoomPercent(zoom);
-      std::set<int> ids,more;
+      std::set<int> ids,unified;
       for(int n=0;n<9;++n){
         visit(m,3,n);
         const auto type=types[n];
@@ -2316,7 +2314,12 @@ inline void processControls() {
             }
             ui::help::Spot region;
             auto* provider=dynamic_cast<ui::help::Provider*>(a);
-            if(provider && provider->helpAt(box.getCentre(),ui::help::Lang::En,region) && region.ref=="ui.u1.process.more")more.insert(idx(id));
+            expect(provider && provider->helpAt(box.getCentre(),ui::help::Lang::En,region),"frame");
+            if(id==Id::OutLimiter || id==Id::OutCeiling) expect(region.ref=="ui.u1.process.actions","output");
+            else {
+              expect(region.ref=="ui.u1.process.module","module");
+              unified.insert(idx(id));
+            }
             if(dynamic_cast<ui::SynapticTrack*>(&c) && selectors.insert(idx(id)).second)tracks.push_back(id);
           }
           static constexpr int filter[]={0,12,13,15,17},dest[]={0,8,7,10,8,9,11,9,10};
@@ -2329,6 +2332,10 @@ inline void processControls() {
             }();
             const int count=paramSpec(id).type==ParamType::Bool?2:choiceCount(id);
             U1_REQUIRE(t && t->count()==count && count>=2);
+            const juce::String key(paramSpec(id).stableId);
+            const bool typeMenu=key.endsWith(".type");
+            const bool newMenu=typeMenu || key.endsWith(".modal") || key.endsWith(".d2.fb_mode");
+            if(newMenu) U1_REQUIRE(!t->isDetent() && !t->segmented());
             const auto orig=int(t->shownBase());
             for(int j=0;j<count;++j) {
               set(id,j?j-1:1);
@@ -2338,6 +2345,15 @@ inline void processControls() {
               check(p.snapshotState()==after && t->shownBase()==j,paramSpec(id).stableId);
               U1_REQUIRE(p.undo());m.refreshNow();
               check(p.snapshotState()==before && t->shownBase()==before.params[id],paramSpec(id).stableId);
+              if(newMenu) {
+                juce::String expected(choiceLabel(id,j));
+                if(typeMenu)expected=j?expected.fromFirstOccurrenceOf(" ",false,false):juce::String("OFF");
+                U1_REQUIRE(t->optionsShown()[j]==expected && expected.isNotEmpty());
+                t->chooseFromList(j+1);m.refreshNow();
+                check(p.snapshotState()==after && t->shownLabel()==expected,paramSpec(id).stableId);
+                U1_REQUIRE(p.undo());m.refreshNow();
+                U1_REQUIRE(p.snapshotState()==before);
+              }
               ++choices;
             }
             set(id,orig);
@@ -2345,10 +2361,57 @@ inline void processControls() {
         }
         set(type,0);
       }
-      U1_REQUIRE(ids.size()==425 && more.size()==54);
+      U1_REQUIRE(ids.size()==425 && unified.size()==423);
+      // V5 at maximum density and fully folded. One widget per parameter,
+      // including common settings, with no control over either scope or title.
+      for(int ch=0;ch<3;++ch)for(bool active:{true,false}) {
+        for(int k=0;k<3;++k)set(types[3*ch+k],active?(k==0?4:k==1?6:3):0);
+        const auto pos=Id(idx(types[3*ch])+int(FltOff::Pos));
+        set(pos,0);
+        visit(m,3,3*ch);m.refreshNow();
+        std::vector<juce::Rectangle<int>> boxes;
+        std::array<int,3> tops{};
+        juce::Component* area=nullptr;
+        for(auto* q:m.visibleControls()) {
+          auto& c=q->asComponent();
+          if(!c.getParentComponent() || c.getParentComponent()->getComponentID()!="u1.process")continue;
+          area=c.getParentComponent();
+          for(int k=0;k<3;++k)if(q->boundId()==types[3*ch+k])tops[k]=c.getY()-5;
+        }
+        U1_REQUIRE(area && tops[0]>0 && tops[1]>tops[0] && tops[2]>tops[1]);
+        const int pitch=tops[1]-tops[0];
+        U1_REQUIRE(tops[2]-tops[1]==pitch && (active?pitch>=194:pitch==80));
+        const bool ref=size.first==1440 && zoom==100 && !inspector;
+        if(ref)U1_REQUIRE(!m.viewport().canScrollVertically() && !m.viewport().canScrollHorizontally() && pitch==(active?194:80));
+        for(auto* q:m.visibleControls()) {
+          auto& c=q->asComponent();
+          if(c.getParentComponent()!=area)continue;
+          const auto r=c.getBounds();
+          const auto id=q->boundId();
+          U1_REQUIRE(!r.isEmpty() && area->getLocalBounds().contains(r) && q->textFits());
+          U1_REQUIRE(area->getComponentAt(r.getCentre())==&c);
+          for(auto other:boxes)U1_REQUIRE(!other.intersects(r));
+          boxes.push_back(r);
+          if(id==Id::OutLimiter || id==Id::OutCeiling)continue;
+          const int k=int(c.getProperties()["processSlot"])-3*ch;
+          U1_REQUIRE(k>=0 && k<3);
+          const int bottom=tops[k]+pitch-18;
+          if(ref && active && id==Id::FltGlArm)
+            tk::info("V5 ARM [%d,%d) bord %d marge %d px, ecran a %d px",r.getY(),r.getBottom(),bottom,bottom-r.getBottom(),area->getWidth()-184-r.getRight());
+          check(r.getY()>=tops[k] && r.getBottom()<=bottom,paramSpec(id).stableId);
+          if(active) {
+            const juce::Rectangle<int> scope(area->getWidth()-184,tops[k]+(pitch-18)/2-52,156,104);
+            U1_REQUIRE(!r.intersects(scope));
+            ui::help::Spot spot;
+            U1_REQUIRE(dynamic_cast<ui::help::Provider&>(*area).helpAt(scope.getCentre(),ui::help::Lang::En,spot) &&
+                       spot.ref=="ui.u1.process.wave");
+          }
+        }
+        U1_REQUIRE(int(boxes.size())==3+(ch==2?2:0)+(active?38:0));
+      }
     }
   U1_REQUIRE(cases==24*69 && selectors.size()==100 && choices==296);
-  tk::info("PROCESS 24 x 69 etats, 425 commandes dont 54 MORE, 100 selecteurs, 296 positions clavier et annulations");
+  tk::info("PROCESS 24 x 69 etats, 425 commandes dont 423 dans les modules, 100 selecteurs, 296 positions clavier et annulations");
 }
 
 inline void processArms() {
@@ -2886,7 +2949,7 @@ inline void verify() {
   const auto timing=exercise(wtCost)+exercise(fmCost)+exercise(crossCost), model=series+exercise(projections)+exercise(crossReadings)+exercise(processReadings), flow=exercise(sequence);
   const auto motion=exercise(fmMotion);
   report("U1-GEO-01",geometry+shape,"352 bornages, 72 vues WT, 72 FM, 72 CROSS, barre 1420 x 30 a (10,121), cadres et trois captures");
-  report("U1-INV-01",shape+model,"W001-W032 : banque, 29 commandes, ordre, alerte, 63 options. FM : 90 commandes et 106 options. CROSS : 52 parametres et 14 options. PROCESS : 425 commandes, 54 MORE, 296 positions. MODULATION 99 commandes et 15 losanges, 159 positions");
+  report("U1-INV-01",shape+model,"W001-W032 : banque, 29 commandes, ordre, alerte, 63 options. FM : 90 commandes et 106 options. CROSS : 52 parametres et 14 options. PROCESS : 425 commandes, 423 dans les modules, 296 positions. MODULATION 99 commandes et 15 losanges, 159 positions");
   report("U1-LIS-01",shape,"CROSS 1272 commandes, 336 choix. WT 696 commandes, 1512 choix, 48 paires de legendes");
   report("U1-EN-01",shape+model,"CROSS 52 identifiants, WT 29 noms, 63 options et six titres, ordre et avertissement");
   report("U1-HIT-01",nav+edits,"792 clics, 384 exterieurs, 35 couples CROSS, 16 cases FM et quatre gestes carte");

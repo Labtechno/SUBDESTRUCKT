@@ -435,7 +435,7 @@ void testB205Accessibility() {
     auto& m = *r.m;
     std::set<int> seen, passed;
     std::map<int, std::string> why;
-    int states = 0, checks = 0;
+    int states = 0, checks = 0, processVisits = 0;
     std::function<void(int, const std::set<int>&)> explore = [&](int depth, const std::set<int>& parentVisible) {
       ++states;
       std::set<int> vis;
@@ -475,7 +475,9 @@ void testB205Accessibility() {
         for (int k = 0; k < m.numSubContexts(s, t); ++k) {
           m.showSubContext(s, t, k);
           m.refreshLayout();
+          const int start = states;
           explore(0, {});
+          if (s == 1 && t == 3 && states - start == (k == 9 ? 1 : k < 6 ? 85 : 86)) ++processVisits;
         }
     std::string first;
     std::map<std::string, int> reasons;
@@ -493,7 +495,7 @@ void testB205Accessibility() {
       if (id < kNumSoundParams) ++sound;
       else ++tensor;
     const bool ok = reasons.empty() && seen.size() == kNumParams && seen == passed &&
-                    sound == 735 && tensor == 47 && host == 47 && states == 850 - 254 + 571 - 146 + 135 + 1 + 300;
+                    sound == 735 && tensor == 47 && host == 47 && processVisits == 10 && states == 850 - 254 + 769 - 146 + 135 + 1 + 300;
     TK_CHECK(ok);
     tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee), %d/47 via l'hote ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
                passed.size(), kNumParams, host, states, checks, kNumParams - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),

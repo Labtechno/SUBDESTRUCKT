@@ -1604,9 +1604,9 @@ void testR2GProdB() {
     {
       const float c1 = fp->scene().area.getY()+fp->scene().area.getHeight()*121.f/700.f;  // voie WT : bas des libellés d'étage à c1 - 6.5 + 6.5
       int f0 = fp->fullRepaints();
-      setParamG(*rig.p, dstParam(1, 1, DstOff::Type), 5.0f);  // FM DST2 : N2
+      setParamG(*rig.p, dstParam(1, 1, DstOff::Type), 5.0f);  // FM DST2 : N2, nom complet en V5
       rig.m->refreshNow();
-      if (!(fp->fullRepaints() > f0 && sceneHasText(fp->scene(), "N2"))) bad.push_back(tag + "(d) type d'etage non dessine au rafraichissement suivant");
+      if (!(fp->fullRepaints() > f0 && sceneHasText(fp->scene(), "Feedback Waveshaper"))) bad.push_back(tag + "(d) type d'etage non dessine au rafraichissement suivant");
       f0 = fp->fullRepaints();
       setParamG(*rig.p, fltParam(0, FltOff::Pos), 1.0f);  // WT : filtre Post
       rig.m->refreshNow();
