@@ -1787,6 +1787,9 @@ void runPanicSafety() {
     r.p->processBlock(buf, midi);
     return static_cast<int>(r.p->telemetry().panics.load());
   };
+  // JUCE tests the live OS pointer during mouseDrag, even for an injected event.
+  // Keep this virtual peer off all screens without moving the user's pointer.
+  r.host->setTopLeftPosition(juce::Desktop::getInstance().getDisplays().getTotalBounds(false).getRight() + 1, r.host->getY());
   const int p0 = panics();
   const auto c = pb->getLocalBounds().toFloat().getCentre();
   r.move(*pb, c);  // survol
