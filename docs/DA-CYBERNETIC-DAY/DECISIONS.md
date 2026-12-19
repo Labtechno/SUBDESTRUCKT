@@ -2497,3 +2497,10 @@ Question : « Trajets de la scène avec horloge dédiée (nouvelle fonction mote
 Question : « Le rotatif de vitesse des trajets suit-il le tempo de Reason ? » — Réponse : « Les deux, avec un bouton SYNC ».
 Question : « Quand le trajet repart-il du début ? » — Réponse : « A et B au choix (choix commun pour les 4 operator) ».
 Décisions : problème 2 clos (scène à une boule effective par opérateur, décision de 18 h 19). Lot « trajets de la scène », après la consigne des retours d'essai : trajet complet (PAN et distance) dessiné au crayon dans la scène pour chacun des quatre opérateurs ; horloge dédiée et invisible, commune aux quatre ; un rotatif de vitesse avec SYNC (ON : divisions du tempo, OFF : secondes) ; choix commun du départ, en continu ou à chaque note ; LFO et MATRIX non consommés ; nouvelle fonction moteur : plan de Codex et maquette de Claude d'abord, puis accord explicite du propriétaire pour déverrouiller source/. Les décisions de 18 h 24 (LFO Custom, PAN seulement, refus faute de LFO libre) sont remplacées.
+
+### 19 décembre 2026, 19 h 27 · retours d'essai, problème 3 : « no effect » sur WT→OP3 et WT→OP4
+Message du propriétaire (capture CROSS, WT→FM) : « Problème 3 : on peut voir que WT->OP3 et WT->OP4 sont en no effect . mais je comprend pas commencer assigne l'effet »
+Explication de Claude : OP3 et OP4 ne s'entendent pas (réseau Cascade : seul OP2 → OP1, OP3 et OP4 en coulisses) ; pour que WT→OP3 agisse, sortir OP3 des coulisses dans PLAY & MIX ou le relier à un opérateur entendu dans NETWORK ; WT→OP4 est en plus à 0,00 rad.
+Question : « Quand un opérateur est « no effect » parce qu'il est muet (CROSS, cartes OP de FM…), que doit afficher l'écran ? »
+Réponse du propriétaire : « Garder « no effect » ».
+Décision : l'affichage « no effect » est conservé tel quel ; aucune modification du produit pour ce point.
