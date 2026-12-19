@@ -73,3 +73,15 @@ mesuré, et la demande de publication.
   arrêt (règle 3). Contrôle et seuils inchangés.
 - **Interdit** de relancer le passage jusqu'à un PASS sans cause établie. Cause non établie ou autre cas : arrêt.
 - Bulles A4 relues par Claude : conformes. Après passage conforme, enchaîne A5.
+
+## Complément du 19 décembre 2026, 9 h 32 · A4 vérifié, A5 ARM et Inspector
+
+- A4 vérifié par Claude (barrière identique, source/ et plugin/ intacts). Bulles PROCESS relues : conformes.
+- **ARM** (« Seulement en terminant sur ON (Recommandé) ») : autorisation accordée une seule fois au relâchement d'une
+  rotation terminée sur ON, à la validation de ON dans la liste ou à la touche OFF → ON. Jamais au franchissement de
+  ON, au retour sur OFF, au choix répété de ON, à la fermeture sans choix, à l'interruption du geste, par automation,
+  restauration, annulation ou rétablissement. PANIC garde son geste. TA-07w adapté selon la règle 6, mêmes exigences.
+  Bulles ARM : textes FR et EN proposés dans le rapport.
+- **Inspector** (« Oui, corriger (Recommandé) ») : dans ui/MainEditor.cpp, remplacer uniquement « the switch-on click
+  counts as authorization » par « switching ARM from OFF to ON in the editor authorizes all armed modules and Drone ».
+- Poursuis A5 jusqu'au passage conforme, puis A6 et A7.
