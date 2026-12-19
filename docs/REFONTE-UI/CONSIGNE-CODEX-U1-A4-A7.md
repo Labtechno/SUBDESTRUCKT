@@ -85,3 +85,11 @@ mesuré, et la demande de publication.
 - **Inspector** (« Oui, corriger (Recommandé) ») : dans ui/MainEditor.cpp, remplacer uniquement « the switch-on click
   counts as authorization » par « switching ARM from OFF to ON in the editor authorizes all armed modules and Drone ».
 - Poursuis A5 jusqu'au passage conforme, puis A6 et A7.
+
+## Complément du 19 décembre 2026, 10 h 07 · SD-FOCUS (CUTOFF)
+
+- Réponse du propriétaire : « Oui, adapter (Recommandé) ». Proposition du rapport A5 autorisée pour le seul
+  flt.wt.cutoff : défaut du registre 1 000 Hz et sa position normalisée vérifiés, valeur lue comparée à la conversion
+  aller-retour du défaut, tolérance inchangée (0,000001 Hz), écart au nominal consigné. Déclarer avant mesure.
+- Rappel : P1-APPLY et B204-APPLY au plus au niveau d'A4 (3 absences, 0 non appliquée, 26 textes hors table) avant le
+  passage officiel. Puis A6 et A7.

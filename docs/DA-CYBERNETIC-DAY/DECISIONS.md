@@ -2401,3 +2401,9 @@ Décisions : l'autorisation globale n'est accordée qu'une fois, au relâchement
 Essai privé de 3c3287b8 dans Reason par le propriétaire.
 Message du propriétaire : « je valide cross »
 Décision : page CROSS (envoi A4) validée à l'essai. Commits A4 rebasés par Codex (05bfe963, 2f08e94b, 3b6aea1e, 6f3c09ce mesuré, arbres produit et tests identiques à 3c3287b8, vérifié par Claude, 4027628e) à publier par le propriétaire.
+
+### 19 décembre 2026, 10 h 07 · A5 PROCESS, SD-FOCUS et précision de CUTOFF
+Rapport de Codex (10 h 06) : neuf ARM conformes à la décision de 9 h 32 (702 vérifications, zéro échec) ; ligne de l'Inspector corrigée ; disposition, redimensionnement et coût de PROCESS conformes (RM-LAY-01, RM-LAY-02, RM-COST-01, RM-TAB-01) ; arrêt sur SD-FOCUS : après double-clic, flt.wt.cutoff revient à 999,999694824 Hz au lieu de 1 000 Hz (convertTo0to1 puis convertFrom0to1 de JUCE ne peuvent pas restituer 1 000 Hz exactement ; écart 0,000305 Hz pour une tolérance de 0,000001 Hz). Correspondances P1-APPLY et B204-APPLY encore ouvertes.
+Question : « CUTOFF remis à défaut donne 999,9997 Hz au lieu de 1 000 Hz (limite de précision de JUCE, inaudible). Le test compare à la valeur la plus proche que JUCE sait écrire, même précision ? »
+Réponse du propriétaire : « Oui, adapter (Recommandé) ».
+Décision : pour le seul flt.wt.cutoff dans SD-FOCUS, vérifier le défaut du registre à 1 000 Hz et sa position normalisée, puis comparer la valeur lue à la conversion aller-retour de ce défaut avec la tolérance existante de 0,000001 Hz ; écart au nominal consigné à part ; dix cas, autres comparaisons, geste et disposition inchangés. Rappel de Claude : P1-APPLY et B204-APPLY à ramener au plus au niveau d'A4 (absences ≤ 3, non appliquées ≤ 0, textes hors table ≤ 26) avant le passage officiel.
