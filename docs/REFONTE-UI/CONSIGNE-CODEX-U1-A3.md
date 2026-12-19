@@ -140,3 +140,14 @@ Réponse du propriétaire : « Garder le test, corriger l'écran (Recommandé) �
   l'état (signal indisponible, note absente) changent. Son, captation et cadence de capture inchangés.
 - Contre-épreuves : note jouée, l'onde s'anime toujours ; changement de vue ; signal indisponible. Refaire RM-COST-01
   dans le wrapper complet, puis le passage Mac officiel.
+
+## Complément du 19 décembre 2026, 1 h 18 · FM WAVE figé sans note
+
+Réponse du propriétaire : « Figé + « jouez une note » (Recommandé) ».
+
+- Sans note (hauteur de référence nulle) : FM WAVE reste **figé** sur la dernière image dessinée (aucun repeint) et
+  affiche le texte validé « Play a note to see the reference sine wave. ». Dès qu'une note donne une hauteur, l'onde
+  s'anime avec le seuil d'un pixel. Avant toute note depuis l'ouverture : état « jouez une note », sans tracé mouvant.
+- Amorçage : lire la première fenêtre complète dès sa disponibilité, puis espacer de 100 ms (piste du rapport, autorisée).
+- RM-COST-01 inchangé. Son, captation et seuil d'un pixel inchangés. Contre-épreuves : note jouée, relâchée, rejouée ;
+  changement de vue ; signal indisponible. Refaire le wrapper complet, puis le passage Mac officiel.

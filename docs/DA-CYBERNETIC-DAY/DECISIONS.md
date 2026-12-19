@@ -2331,3 +2331,10 @@ Avis de Claude : garder le contrôle intact ; l'écran ne doit se redessiner que
 Question : « L'écran FM WAVE se redessine au repos pour des variations invisibles. Que fait-on ? »
 Réponse du propriétaire : « Garder le test, corriger l'écran (Recommandé) ».
 Décision : RM-COST-01 inchangé ; dans ui/, l'écran FM WAVE ne demande un repeint que si le tracé change d'au moins un pixel à l'écran (ou si la hauteur de référence, la vue ou l'état changent) ; son, captation et cadence de capture inchangés.
+
+### 19 décembre 2026, 1 h 18 · A3 FM, écran FM WAVE figé sans note
+Rapport de Codex (1 h 16) : seuil d'un pixel PASS dans les trois modes ; animation, changement de vue et signal indisponible PASS ; U1 20/20 ; historique 319/340 ; RM-COST-01 toujours FAIL (un repeint sur TUNING & SOURCE). Diagnostic : sans note, le réseau FM avant AMP tourne en silence et son onde se déplace réellement à l'écran (jusqu'à 105,91 px) ; l'arrivée de la première fenêtre de signal vers 100 ms peut aussi déclencher un repeint pendant le comptage du repos.
+Avis de Claude : la décision F8 décrit pour SOUND DESIGN « une onde fixe, calée, sans clignotement » ; sans note, aucune hauteur pour caler l'onde (bulle validée « Jouez une note pour voir le sinus de référence »).
+Question : « Écran FM WAVE quand aucune note n'est jouée (le moteur tourne en silence) : que montre-t-il ? »
+Réponse du propriétaire : « Figé + « jouez une note » (Recommandé) ».
+Décision : sans note (hauteur de référence nulle), l'écran FM WAVE reste figé sur la dernière image dessinée et affiche l'aide « Jouez une note » validée ; il s'anime dès qu'une note donne une hauteur ; amorçage : première fenêtre complète lue dès sa disponibilité, puis cadence de 100 ms ; RM-COST-01 inchangé ; son et captation inchangés.
