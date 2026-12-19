@@ -59,14 +59,14 @@ TRS = norm(lambda t: math.tanh(2.2 * GLI(t)) * (0.55 + 0.45 * math.exp(-((t % 0.
 def card(c, x, y, w, h, acc, title, type_name, counter, extra=None):
     c.drawRRect(rr(x, y, w, h, 8), P(color=col('#E6EAEC')))
     c.drawRRect(rr(x, y, w, h, 8), P(stroke=1.4, color=col(acc)))
-    c.drawRRect(rr(x + 10, y + 12, 4, 18, 2), P(color=col(acc)))
-    text(c, title, x + 22, y + 27, TF_B, 15, col(GRA), sp=0.4)
-    d2.field(c, x + 130, y + 9, 210, 26, type_name, counter, acc)
-    text(c, 'TYPE', x + 128, y + 6, TF_SB, 7.5, col(GRA, 0.55), sp=0.8)
+    c.drawRRect(rr(x + 10, y + 22, 4, 18, 2), P(color=col(acc)))
+    text(c, title, x + 22, y + 37, TF_B, 15, col(GRA), sp=0.4)
+    text(c, 'TYPE', x + 132, y + 16, TF_SB, 7.5, col(GRA, 0.55), sp=0.8)
+    d2.field(c, x + 130, y + 20, 210, 26, type_name, counter, acc)
     if extra:
         lab, val, cnt, w2 = extra
-        text(c, lab, x + 356, y + 6, TF_SB, 7.5, col(GRA, 0.55), sp=0.8)
-        d2.field(c, x + 358, y + 9, w2, 26, val, cnt, acc)
+        text(c, lab, x + 360, y + 16, TF_SB, 7.5, col(GRA, 0.55), sp=0.8)
+        d2.field(c, x + 358, y + 20, w2, 26, val, cnt, acc)
 
 
 def mini(c, x, y, w, h, f, ghost, acc):
@@ -125,61 +125,61 @@ def chain(c, x, y, w):
     # FILTER · F4 Modal (17 réglages) : une rangée
     fy = y
     card(c, x, fy, w, 176, FC, 'FILTER', 'Modal', '4 / 4', ('MODEL', 'Metal', '2 / 4', 150))
-    knobs(c, x + 14, fy + 72, [('CUTOFF', '1.20 kHz', 0.58), ('KEY', '0.50', 0.5), ('MODES', '12', 0.4), ('DECAY', '1.8 s', 0.55),
+    knobs(c, x + 14, fy + 76, [('CUTOFF', '1.20 kHz', 0.58), ('KEY', '0.50', 0.5), ('MODES', '12', 0.4), ('DECAY', '1.8 s', 0.55),
                                ('DAMP', '0.30', 0.3), ('BRIGHT', '0.65', 0.65), ('INHARM', '0.20', 0.2)], FC)
-    sel(c, x + 14 + 7 * KW, fy + 66, 'FREEZE', ['OFF', 'ON'], 0, FC, w=78)
+    sel(c, x + 14 + 7 * KW, fy + 70, 'FREEZE', ['OFF', 'ON'], 0, FC, w=78)
     sx = x + 14 + 7 * KW + 82
-    sep(c, sx, fy + 70)
-    sel(c, sx + 4, fy + 66, 'POS', ['PRE', 'POST'], 0, FC, w=74)
-    sel(c, sx + 78, fy + 66, 'STEREO', ['LINKED', 'DUAL MONO'], 0, FC, w=104)
-    sel(c, sx + 184, fy + 66, 'EXC', ['OFF', 'NOTE', 'MANUAL'], 1, FC, w=92)
-    knobs(c, sx + 290, fy + 72, [('EXC LVL', '0.50', 0.5), ('SPREAD', '0.20', 0.2), ('MIX', '1.00', 1.0), ('OUT', '0.0 dB', 0.5, 'normal', True)], FC)
-    sel(c, sx + 290 + 4 * KW, fy + 66, 'ARM', ['OFF', 'ON'], 0, FC, w=70)
-    mini(c, x + w - SW - 12, fy + 56, SW, 104, FLT, IN, FC)
+    sep(c, sx, fy + 74)
+    sel(c, sx + 4, fy + 70, 'POS', ['PRE', 'POST'], 0, FC, w=74)
+    sel(c, sx + 78, fy + 70, 'STEREO', ['LINKED', 'DUAL MONO'], 0, FC, w=104)
+    sel(c, sx + 184, fy + 70, 'EXC', ['OFF', 'NOTE', 'MANUAL'], 1, FC, w=92)
+    knobs(c, sx + 290, fy + 76, [('EXC LVL', '0.50', 0.5), ('SPREAD', '0.20', 0.2), ('MIX', '1.00', 1.0), ('OUT', '0.0 dB', 0.5, 'normal', True)], FC)
+    sel(c, sx + 290 + 4 * KW, fy + 70, 'ARM', ['OFF', 'ON'], 0, FC, w=70)
+    mini(c, x + w - SW - 12, fy + 58, SW, 104, FLT, IN, FC)
     down_arrow(c, cx, fy + 178, fy + 192)
 
     # DESTRUCT 1 · D2 Glitch Buffer (11 réglages)
     dy = fy + 194
     card(c, x, dy, w, 176, D1C, 'DESTRUCT 1', 'Glitch Buffer', '6 / 8', ('FB MODE', 'Regenerative', '2 / 2', 150))
-    knobs(c, x + 14, dy + 72, [('SIZE', '120 ms', 0.4), ('PLAYBACK', '× 1.00', 0.5, 'normal', True), ('REPEAT', '0.60', 0.6),
+    knobs(c, x + 14, dy + 76, [('SIZE', '120 ms', 0.4), ('PLAYBACK', '× 1.00', 0.5, 'normal', True), ('REPEAT', '0.60', 0.6),
                                ('POSITION', '0.25', 0.25), ('FEEDBACK', '0.40', 0.4), ('XFADE', '0.15', 0.15)], D1C)
-    sel(c, x + 14 + 6 * KW, dy + 66, 'FREEZE', ['OFF', 'ON'], 0, D1C, w=78)
+    sel(c, x + 14 + 6 * KW, dy + 70, 'FREEZE', ['OFF', 'ON'], 0, D1C, w=78)
     sx = x + 14 + 6 * KW + 82
-    sep(c, sx, dy + 70)
-    knobs(c, sx + 6, dy + 72, [('MIX', '0.70', 0.7), ('OUT', '0.0 dB', 0.5, 'normal', True)], D1C)
-    sel(c, sx + 6 + 2 * KW, dy + 66, 'ARM', ['OFF', 'ON'], 0, D1C, w=70)
-    mini(c, x + w - SW - 12, dy + 56, SW, 104, GLI, FLT, D1C)
+    sep(c, sx, dy + 74)
+    knobs(c, sx + 6, dy + 76, [('MIX', '0.70', 0.7), ('OUT', '0.0 dB', 0.5, 'normal', True)], D1C)
+    sel(c, sx + 6 + 2 * KW, dy + 70, 'ARM', ['OFF', 'ON'], 0, D1C, w=70)
+    mini(c, x + w - SW - 12, dy + 58, SW, 104, GLI, FLT, D1C)
     down_arrow(c, cx, dy + 178, dy + 192)
 
     # DESTRUCT 2 · Y1 Transient Destroyer (10 réglages)
     ey = dy + 194
     card(c, x, ey, w, 176, D2C, 'DESTRUCT 2', 'Transient Destroyer', '3 / 8')
-    knobs(c, x + 14, ey + 72, [('THRESH', '-18 dB', 0.4), ('RATIO', '4.0', 0.45), ('ATTACK', '5 ms', 0.2), ('RELEASE', '80 ms', 0.35),
+    knobs(c, x + 14, ey + 76, [('THRESH', '-18 dB', 0.4), ('RATIO', '4.0', 0.45), ('ATTACK', '5 ms', 0.2), ('RELEASE', '80 ms', 0.35),
                                ('KNEE', '0.30', 0.3), ('GATE', '0.10', 0.1), ('TRANSIENT', '+0.40', 0.7, 'normal', True), ('MAKEUP', '+3 dB', 0.55)], D2C)
     sx = x + 14 + 8 * KW + 4
-    sep(c, sx, ey + 70)
-    knobs(c, sx + 6, ey + 72, [('MIX', '1.00', 1.0), ('OUT', '-1.5 dB', 0.45, 'normal', True)], D2C)
-    mini(c, x + w - SW - 12, ey + 56, SW, 104, TRS, GLI, D2C)
+    sep(c, sx, ey + 74)
+    knobs(c, sx + 6, ey + 76, [('MIX', '1.00', 1.0), ('OUT', '-1.5 dB', 0.45, 'normal', True)], D2C)
+    mini(c, x + w - SW - 12, ey + 58, SW, 104, TRS, GLI, D2C)
     down_arrow(c, cx, ey + 178, ey + 192)
 
     # OUTPUT & ACTIONS : dernier maillon
     oy = ey + 194
     OC = '#7FA9E8'
-    c.drawRRect(rr(x, oy, w, 70, 8), P(color=col('#E6EAEC')))
-    c.drawRRect(rr(x, oy, w, 70, 8), P(stroke=1.4, color=col(OC)))
-    c.drawRRect(rr(x + 10, oy + 12, 4, 18, 2), P(color=col(OC)))
-    text(c, 'OUTPUT & ACTIONS', x + 22, oy + 27, TF_B, 15, col(GRA), sp=0.4)
-    sel(c, x + 230, oy - 6, 'LIMITER', ['OFF', 'ON'], 1, OC, w=84)
-    d2.nexus(c, x + 330, oy - 2, 'CEILING', '-0.3 dB', 0.9, OC)
-    button(c, x + 470, oy + 20, 150, 30, 'EXCITE')
-    button(c, x + 640, oy + 20, 150, 30, 'CAPTURE')
+    c.drawRRect(rr(x, oy, w, 84, 8), P(color=col('#E6EAEC')))
+    c.drawRRect(rr(x, oy, w, 84, 8), P(stroke=1.4, color=col(OC)))
+    c.drawRRect(rr(x + 10, oy + 32, 4, 18, 2), P(color=col(OC)))
+    text(c, 'OUTPUT & ACTIONS', x + 22, oy + 47, TF_B, 15, col(GRA), sp=0.4)
+    sel(c, x + 230, oy + 4, 'LIMITER', ['OFF', 'ON'], 1, OC, w=84)
+    d2.nexus(c, x + 330, oy + 6, 'CEILING', '-0.3 dB', 0.9, OC)
+    button(c, x + 470, oy + 27, 150, 30, 'EXCITE')
+    button(c, x + 640, oy + 27, 150, 30, 'CAPTURE')
 
 
 def main(out):
     surf, c = o1.page_base(-1, ['', '', ''], '1440x900-sound-design-3.png')
     p4.tabs4(c, ['WT CHAIN', 'FM CHAIN', 'GLOBAL CHAIN', 'FULL CHAIN'], 2)
     o1.plate(c, 10, 158, 1420, 734, 'GLOBAL CHAIN', 'after CROSS AUDIO, up to the output')
-    chain(c, 24, 214, 1392)
+    chain(c, 24, 208, 1392)
     text(c, 'Maquette U1 · PROCESS V5 · aérée · remplissage maximal · valeurs d’exemple',
          1416, 884, TF_R, 9, col(GRA, 0.45), align='right')
     surf.makeImageSnapshot().save(out, skia.kPNG)
