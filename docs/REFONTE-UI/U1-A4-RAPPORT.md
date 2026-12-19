@@ -1,39 +1,46 @@
 # CROSS · Rapport A4 du 19 décembre 2026
 
-Le Mac a refusé la dernière version de CROSS parce que le compteur PANIC a augmenté après un relâchement prévu hors du bouton.
+CROSS passe les contrôles du Mac après isolation de la souris réelle dans le banc de PANIC.
 
 ## RAPPORT POUR CLAUDE
 
-**Arrêt A4.** A5 PROCESS, A6 MODULATION et A7 MATRIX ne sont pas commencés. Aucun envoi distant. Aucun changement de source/, plugin/, tests/known_failures.txt ou des seuils. Les deux passages restent inscrits au [registre](../TENSOR/PASSAGES-MAC/REGISTRE.md).
+**A4 conforme sur 3c3287b8-1.** PANIC-SAFE donne 0, 0, 1. Aucun nouvel échec. Aucun envoi distant. Aucun changement de source/, plugin/, tests/known_failures.txt ou des seuils. Les trois passages, dont le refus, restent inscrits au [registre](../TENSOR/PASSAGES-MAC/REGISTRE.md).
 
 | Commit mesuré | Passage | Anciens contrôles du wrapper | U1 | Bilan sur 702 résultats |
 |---|---|---|---|---|
 | d03c955eaabfe4486a934d723c340424d3f9279d | [d03c955e-1](../TENSOR/PASSAGES-MAC/d03c955e-1/resultats.txt) CONFORME en 1 165 s | 320/340 | 20/20 | 674 PASS, 28 FAIL historiques |
 | 6f522fb2018dc5ce8f71f37c1c566fca734ff519 | [6f522fb2-1](../TENSOR/PASSAGES-MAC/6f522fb2-1/resultats.txt) REFUS en 1 164 s | 319/340 | 20/20 | 673 PASS, 29 FAIL dont PANIC-SAFE nouveau |
+| 3c3287b8e1ff9bd1a4dd4570d17cc19a6e8a7f95 | [3c3287b8-1](../TENSOR/PASSAGES-MAC/3c3287b8-1/resultats.txt) CONFORME en 1 165 s | 320/340 | 20/20 | 674 PASS, 28 FAIL historiques |
 
-La dernière version est celle à examiner. La première n’incluait pas toute l’aide du poussoir. Le second passage porte sur un nouveau commit. Aucune relance du refus.
+### PANIC-SAFE · cause reproduite sur copie puis correction du banc
 
-### PANIC-SAFE · décision à prendre
+Décision du 19 décembre à 8 h 35. Les [bulles CROSS](U1-A4-BULLES.md) sont conformes après relecture de Claude. La mise à jour par git pull --rebase --autostash a replacé les trois commits locaux sur 124ba422. Les arbres du produit et des tests de 81591113, bd4c9894 et 5b7c950b sont respectivement ceux de d03c955e, 6f522fb2 et e4b21b01.
 
-Le [contrôle](../../tests/wrapper/GestureTests.cpp#L1777) relève le nombre cumulé de PANIC depuis le départ, chaque fois après un bloc de 256 échantillons à 48 kHz. Le bouton porte toujours le bon nom et son rendu de sûreté R1.
+Le banc envoie les mouvements à une fenêtre virtuelle. Sur Mac, JUCE consulte aussi le vrai pointeur au moment de décider si la souris survole encore le bouton. Quand PANIC tombe sous ce pointeur, un geste simulé hors de la touche peut déclencher son action.
 
-| Action envoyée au pair de test JUCE | Attendu et constaté sur d03c955e | Constaté sur 6f522fb2 |
-|---|---|---|
-| Survol puis molette au centre | 0 | 0 |
-| Appui au centre, glissement et relâchement 80 px plus bas | 0 | 1 |
-| Retour au centre et clic | 1 | 2 |
+J’ai repris les objets Release du passage refusé hors du dépôt. Un observateur sur copie a relevé les positions reçues, le survol, l’état enfoncé, les appels de onClick et les compteurs d’origine. J’ai comparé les deux versions de HelpBubbles.cpp, chacune sur le scénario seul puis après runTrackContract. Dans chaque série, j’ai placé le pair factice à son emplacement initial puis décalé son origine pour obtenir les positions relatives +80, 0, −80, 0 et +80 px du pointeur par rapport au centre. Aucun déplacement de la souris du propriétaire.
 
-Le dernier clic a ajouté une seule activation. L’activation de trop est déjà présente à la mesure précédente. Le test ne lit pas le compteur entre appui, mouvement et relâchement. Il ne prouve donc pas à quel instant exact elle s’est produite. Les 21 relevés officiels précédents contenant PANIC-SAFE et les deux parcours préparatoires A4 indiquent tous 0, 0, 1.
+| Préparation sur copie | Cas | Glissement reçu | Survol et bouton enfoncé après glissement | Compteurs cumulés |
+|---|---:|---|---|---|
+| Origine initiale ou pointeur décalé hors touche | 16 | (50, 97) | non et non | 0, 0, 1 |
+| Bouton centré sous le pointeur physique | 8 | (50, 97) | oui et oui | 0, 1, 2 |
+| Même série après isolation du pair | 24 | (50, 97) | non et non | 0, 0, 1 |
 
-Entre les deux passages, les seuls fichiers de produit ou de test modifiés sont [HelpBubbles.cpp](../../ui/HelpBubbles.cpp) pour les composants marqués u1Push de la grille, et [U1Tests.h](../../tests/wrapper/U1Tests.h) pour vérifier les trois zones dans les deux langues. Les contrôles U1 se déroulent après PANIC-SAFE. La seule modification A4 de GestureTests.cpp, antérieure au premier passage, porte sur le nombre de contextes dans TRK-G. Le bouton PANIC, son branchement et runPanicSafety sont inchangés.
+La cible de 100 × 34 px reçoit toujours l’appui en (50, 17), le glissement puis le relâchement en (50, 97). Les huit échecs reproduisent le premier rappel au relâchement hors touche, avant le second appui. L’ancien échec TRK-G reste visible dans les séries avec runTrackContract. La position physique exacte lors du passage refusé n’avait pas été enregistrée. La reproduction indépendante des aides et la lecture du code établissent la dépendance du banc.
 
-Le [bouton](../../ui/MainEditor.cpp#L491) transmet onClick à requestPanic. Le [processeur](../../plugin/PluginProcessor.cpp#L299) consomme cette demande au bloc suivant et injecte AllSoundOff. Le [compteur](../../source/engine/Engine.cpp#L2402) est incrémenté au traitement de cet événement. Dans JUCE 9.0.6, juce_Button.cpp lignes 484 à 519, mouseUp tient compte des états précédents isDown et isOver. Pour une souris, isMouseSourceOver interroge isMouseOver(). Le banc injecte des positions converties en coordonnées du pair. Sa pause avance seulement l’horodatage synthétique. Le journal ne donne pas les coordonnées effectivement reçues, les états au glissement ni l’instant du rappel. Une divergence du survol est une hypothèse. La préparation du banc comme cause unique reste à démontrer. Aucune conclusion sur un geste réel dans Reason.
+Dans JUCE 9.0.6, juce_Button.cpp lignes 484 à 519, mouseDrag met à jour l’état avec isMouseSourceOver. Pour la souris, Component::isMouseOver (juce_Component.cpp ligne 3229) appelle getScreenPosition. juce_MouseInputSourceImpl.h lignes 90 à 101 et juce_Windowing_mac.mm ligne 246 conduisent à la position courante donnée par NSEvent. mouseUp utilise les états antérieurs à sa propre mise à jour.
 
-**Proposition pour la relecture.** Autoriser un diagnostic sur copie du seul parcours PANIC-SAFE et de son contexte immédiat, hors passage officiel. Relever les positions injectées et reçues, la cible, la position du pointeur vue par JUCE, les états survol et appui, les rappels et le compteur de chaque bloc. Comparer les deux commits à séquence identique. Conserver les attentes 0, 0, 1. Si la préparation seule est prouvée fautive, déclarer la correction de préparation avant mesure selon la règle 4. Dans tout autre cas, soumettre les faits avant modification. Aucun changement ni nouvel essai du contrôle depuis le refus.
+Règle 4 déclarée dans [REMISE-EN-ORDRE-CI](../REMISE-EN-ORDRE-CI.md) avant contre-épreuve. Seul [runPanicSafety](../../tests/wrapper/GestureTests.cpp#L1777) décale son hôte invisible juste à droite de tous les écrans avant la première lecture.
+
+```cpp
+r.host->setTopLeftPosition(juce::Desktop::getInstance().getDisplays().getTotalBounds(false).getRight() + 1, r.host->getY());
+```
+
+Le pair reçoit les mêmes actions JUCE aux mêmes coordonnées locales. Le bouton, les bulles, le son, les mesures et la condition de réussite restent identiques. Les 24 cas corrigés ont chacun un seul rappel au clic franc. Aucune modification du produit. Le refus reste au bilan, sans relance du SHA refusé.
 
 ### Autres résultats
 
-Sur les deux passages, cœur 238/246, TENSOR 36/36, T2 21/21, T3 20/20, T5 28/28, T5b 17/17, verrou 3/3, hôte VST3 5/5, FM-INTERACTIONS et INV-01 réussis. Aucun résultat absent. Les 28 échecs déjà présents en A3 restent visibles. Seul PANIC-SAFE s’y ajoute. Le dernier wrapper a effectué 12 939 835 vérifications élémentaires avec 39 échecs regroupés en 21 critères en échec. Son 24/24 identique, latence comprise. Temps réel 22 056 blocs, aucune allocation ou libération. Navigation 1 920 vues et 261 sélections Inspector sans écriture. Les 782 identifiants sont vérifiés.
+Sur les trois passages, cœur 238/246, TENSOR 36/36, T2 21/21, T3 20/20, T5 28/28, T5b 17/17, verrou 3/3, hôte VST3 5/5, FM-INTERACTIONS et INV-01 réussis. Aucun résultat absent. Les 28 échecs déjà présents en A3 restent visibles. Seul le second passage ajoute PANIC-SAFE. Le dernier wrapper a effectué 12 939 835 vérifications élémentaires avec 38 échecs regroupés en 20 critères en échec. Son 24/24 identique, latence comprise. Temps réel 22 056 blocs, aucune allocation ou libération. Navigation 1 920 vues et 261 sélections Inspector sans écriture. Les 782 identifiants sont vérifiés.
 
 RM-LAY-01 passe 26 cas et RM-LAY-02 en passe 22. RM-TAB-01 et RM-COST-01 passent, CROSS à zéro repeint sur les trois onglets au repos. UI04-CLIP reste historique avec 29 troncatures, zéro hors parent et 26 chevauchements contre 45, 0 et 26 en A3. MO-RING-GAP-01 conserve les défauts historiques, 9 sorties, 49 noms et 80 croisements contre 48, 96 et 88 en A3. Les résultats propres à CROSS figurent ci-dessous. DAY_MOD_RINGS passe 81/81 et DAY_WORKFLOW termine à zéro erreur.
 
@@ -41,7 +48,7 @@ RM-LAY-01 passe 26 cas et RM-LAY-02 en passe 22. RM-TAB-01 et RM-COST-01 passent
 
 Le 19 décembre, le dépôt local a été actualisé par git pull --rebase --autostash jusqu’à 0dc28bb0. Branche feature/arch-g4-full-development. Aucun envoi distant, binaire ou installateur. Le propriétaire garde la main sur la publication.
 
-[Les bulles bilingues de CROSS](U1-A4-BULLES.md) sont à relire par Claude. 53 fiches reprises, deux adaptées et quinze nouvelles. Les contrôles portent aussi sur la nouvelle ligne de geste du poussoir. La table commune contient 1 262 fiches. Le catalogue des noms passe de 3 444 à 3 498 entrées. Les 54 ajouts correspondent aux 35 commandes INTENSITY, cinq sélecteurs et quatorze choix.
+[Les bulles bilingues de CROSS](U1-A4-BULLES.md) sont validées par Claude. 53 fiches reprises, deux adaptées et quinze nouvelles. Les contrôles portent aussi sur la nouvelle ligne de geste du poussoir. La table commune contient 1 262 fiches. Le catalogue des noms passe de 3 444 à 3 498 entrées. Les 54 ajouts correspondent aux 35 commandes INTENSITY, cinq sélecteurs et quatorze choix.
 
 ### Utilisation et témoins
 
@@ -68,35 +75,33 @@ La vérification du catalogue après le premier passage a montré que la phrase 
 
 ### Coût du tracé CROSS sur le dernier passage
 
-C1 désigne WT → FM, C2 FM → WT et C3 AUDIO. Trois chauffes et 30 dessins par ligne. Le tampon est celui du dessin en octets. La cadence est la capacité calculée à partir de la médiane. Le pire 95e centile animé est de 23,249 ms pour C2 à 64 liaisons et ×2, sous 33,33 ms. Il était de 24,577 ms au premier passage.
+C1 désigne WT → FM, C2 FM → WT et C3 AUDIO. Trois chauffes et 30 dessins par ligne. Le tampon est celui du dessin en octets. La cadence est la capacité calculée à partir de la médiane. Le pire 95e centile animé est de 23,268 ms pour C2 à 64 liaisons et ×2, sous 33,33 ms. Il était de 24,577 ms au premier passage.
 
 | Vue | Liaisons | Échelle | État | Tampon | Médiane ms | P95 ms | Maximum ms | Hz |
 |---|---:|---:|---|---:|---:|---:|---:|---:|
-| C1 | 1 | ×1 | repos | 4414400 | 3,969 | 4,089 | 4,160 | 251,9 |
-| C1 | 1 | ×1 | animé | 4414400 | 5,355 | 5,482 | 5,580 | 186,7 |
-| C1 | 1 | ×2 | repos | 17657600 | 9,848 | 9,991 | 10,050 | 101,5 |
-| C1 | 1 | ×2 | animé | 17657600 | 11,329 | 11,461 | 11,475 | 88,3 |
-| C2 | 1 | ×1 | repos | 4414400 | 11,461 | 11,735 | 11,867 | 87,3 |
-| C2 | 1 | ×1 | animé | 4414400 | 12,865 | 13,045 | 13,064 | 77,7 |
-| C2 | 1 | ×2 | repos | 17657600 | 20,091 | 20,407 | 20,433 | 49,8 |
-| C2 | 1 | ×2 | animé | 17657600 | 21,482 | 21,693 | 21,819 | 46,6 |
-| C3 | 1 | ×1 | repos | 4414400 | 1,764 | 1,840 | 1,865 | 567,0 |
-| C3 | 1 | ×1 | animé | 4414400 | 1,909 | 1,999 | 2,019 | 523,9 |
-| C3 | 1 | ×2 | repos | 17657600 | 5,875 | 5,976 | 5,994 | 170,2 |
-| C3 | 1 | ×2 | animé | 17657600 | 6,035 | 6,296 | 7,635 | 165,7 |
-| C1 | 64 | ×1 | repos | 4414400 | 6,065 | 6,163 | 6,569 | 164,9 |
-| C1 | 64 | ×1 | animé | 4414400 | 7,674 | 8,009 | 8,146 | 130,3 |
-| C1 | 64 | ×2 | repos | 17657600 | 12,439 | 12,803 | 13,076 | 80,4 |
-| C1 | 64 | ×2 | animé | 17657600 | 14,050 | 14,615 | 14,662 | 71,2 |
-| C2 | 64 | ×1 | repos | 4414400 | 12,337 | 12,533 | 12,680 | 81,1 |
-| C2 | 64 | ×1 | animé | 4414400 | 14,079 | 14,289 | 14,356 | 71,0 |
-| C2 | 64 | ×2 | repos | 17657600 | 21,067 | 21,616 | 22,003 | 47,5 |
-| C2 | 64 | ×2 | animé | 17657600 | 22,892 | 23,249 | 23,576 | 43,7 |
-| C3 | 64 | ×1 | repos | 4414400 | 1,766 | 1,876 | 1,942 | 566,3 |
-| C3 | 64 | ×1 | animé | 4414400 | 1,920 | 2,042 | 2,055 | 520,8 |
-| C3 | 64 | ×2 | repos | 17657600 | 5,925 | 6,123 | 6,162 | 168,8 |
-| C3 | 64 | ×2 | animé | 17657600 | 6,097 | 7,037 | 7,066 | 164,0 |
+| C1 | 1 | ×1 | repos | 4414400 | 3,975 | 4,127 | 4,205 | 251,6 |
+| C1 | 1 | ×1 | animé | 4414400 | 5,363 | 5,540 | 5,605 | 186,5 |
+| C1 | 1 | ×2 | repos | 17657600 | 9,878 | 10,024 | 10,143 | 101,2 |
+| C1 | 1 | ×2 | animé | 17657600 | 11,301 | 11,433 | 11,567 | 88,5 |
+| C2 | 1 | ×1 | repos | 4414400 | 11,315 | 11,600 | 11,602 | 88,4 |
+| C2 | 1 | ×1 | animé | 4414400 | 12,787 | 12,859 | 12,951 | 78,2 |
+| C2 | 1 | ×2 | repos | 17657600 | 20,087 | 23,527 | 24,399 | 49,8 |
+| C2 | 1 | ×2 | animé | 17657600 | 21,714 | 21,941 | 22,077 | 46,1 |
+| C3 | 1 | ×1 | repos | 4414400 | 1,778 | 1,867 | 1,940 | 562,5 |
+| C3 | 1 | ×1 | animé | 4414400 | 1,902 | 2,014 | 2,036 | 525,7 |
+| C3 | 1 | ×2 | repos | 17657600 | 5,890 | 6,037 | 6,108 | 169,8 |
+| C3 | 1 | ×2 | animé | 17657600 | 6,059 | 6,250 | 7,581 | 165,0 |
+| C1 | 64 | ×1 | repos | 4414400 | 6,053 | 6,219 | 6,259 | 165,2 |
+| C1 | 64 | ×1 | animé | 4414400 | 7,615 | 8,033 | 8,081 | 131,3 |
+| C1 | 64 | ×2 | repos | 17657600 | 12,329 | 12,522 | 12,707 | 81,1 |
+| C1 | 64 | ×2 | animé | 17657600 | 13,915 | 14,334 | 14,386 | 71,9 |
+| C2 | 64 | ×1 | repos | 4414400 | 12,331 | 12,602 | 13,033 | 81,1 |
+| C2 | 64 | ×1 | animé | 4414400 | 14,008 | 14,242 | 14,257 | 71,4 |
+| C2 | 64 | ×2 | repos | 17657600 | 21,169 | 21,527 | 21,651 | 47,2 |
+| C2 | 64 | ×2 | animé | 17657600 | 22,961 | 23,268 | 23,290 | 43,6 |
+| C3 | 64 | ×1 | repos | 4414400 | 1,771 | 1,910 | 1,947 | 564,5 |
+| C3 | 64 | ×1 | animé | 4414400 | 1,911 | 1,961 | 2,043 | 523,2 |
+| C3 | 64 | ×2 | repos | 17657600 | 5,855 | 5,994 | 5,995 | 170,8 |
+| C3 | 64 | ×2 | animé | 17657600 | 6,027 | 6,156 | 7,156 | 165,9 |
 
-Les empreintes SHA-256 recalculées correspondent au registre. Les deux archives brutes restent sur le Mac. Dans chacun des deux relevés de dépôt, un chemin personnel et un préfixe temporaire ont été masqués, sept fins de ligne nettoyées. Les résultats sont inchangés.
-
-Aucune demande de publication pour cette version refusée. La commande d’essai de fin de chantier reste différée jusqu’à la conformité des pages.
+Les trois empreintes SHA-256 recalculées correspondent au registre. L’empreinte de 3c3287b8-1.tar.gz est 37e65e0bd093e6e98a3cdb2199620e0175fa31774290c6b44e17be894cb6953e. Chaque relevé du dépôt masque un chemin personnel et un préfixe temporaire et nettoie sept fins de ligne. Les archives brutes restent sur le Mac. Aucun binaire publié.
