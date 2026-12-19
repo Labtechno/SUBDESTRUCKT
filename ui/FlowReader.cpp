@@ -30,6 +30,16 @@ float normOf(const SubdestrucktProcessor& p, int i, float v) {
 
 }  // namespace
 
+float FlowReader::ampLevel(const Telemetry& t) {
+  return juce::jlimit(0.0f, 1.0f, t.envelope.load(std::memory_order_relaxed));
+}
+
+float FlowReader::publishedValue(const Telemetry& t, int index, float base, bool published) {
+  const auto i = static_cast<size_t>(index);
+  return published && t.modulated[i].load(std::memory_order_relaxed) != 0
+             ? t.effective[i].load(std::memory_order_relaxed) : base;
+}
+
 fl::Data FlowReader::read(SubdestrucktProcessor& p, const TelemetryWatch& watch) {
   fl::Data d;
   auto& t = p.telemetry();
@@ -37,8 +47,7 @@ fl::Data FlowReader::read(SubdestrucktProcessor& p, const TelemetryWatch& watch)
   const bool pub = watch.published();
   // valeur lue par le moteur : Effective si la destination est publiée modulée, sinon valeur de base
   const auto engineValue = [&](int i) {
-    return pub && t.modulated[static_cast<size_t>(i)].load(std::memory_order_relaxed) != 0 ? t.effective[static_cast<size_t>(i)].load(std::memory_order_relaxed)
-                                                                                           : pv.v[static_cast<size_t>(i)];
+    return publishedValue(t,i,pv.v[static_cast<size_t>(i)],pub);
   };
   const auto stage = [&](int typeId, const char* slot, int principalOff, int count) {
     fl::Stage s;
@@ -86,7 +95,7 @@ fl::Data FlowReader::read(SubdestrucktProcessor& p, const TelemetryWatch& watch)
   if (pub) {
     d.note = t.currentNote.load(std::memory_order_relaxed);
     d.gate = t.gate.load(std::memory_order_relaxed);
-    d.env = juce::jlimit(0.0f, 1.0f, t.envelope.load(std::memory_order_relaxed));
+    d.env = ampLevel(t);
     d.wtPos = {normOf(p, idx(ParamId::WtX), t.wtX.load(std::memory_order_relaxed)), normOf(p, idx(ParamId::WtY), t.wtY.load(std::memory_order_relaxed)),
                normOf(p, idx(ParamId::WtZ), t.wtZ.load(std::memory_order_relaxed))};
     for (const int s : fmSlots) d.fmDepth = std::max(d.fmDepth, std::fabs(t.effectiveDepth[static_cast<size_t>(s)].load(std::memory_order_relaxed)) / 8.0f);

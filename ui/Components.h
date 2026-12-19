@@ -278,6 +278,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   // n'est pas libre à côté du libellé : l'indicateur ne recouvre jamais un élément du composant R1)
   juce::Rectangle<float> ccTagBox() const;
   juce::String valueText() const;
+  float needleNorm() const { return dragging_ && followDrag_ ? dragNorm_ : shownNorm(); }
   float shownNorm() const { return link_.toNorm(shown_); }
   float shownEffective() const { return effNorm_; }  // G-03a (RG-OFF) : repère Effective dessiné (-1 : aucun)
   void tick() override;
@@ -412,7 +413,8 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   bool dragging_ = false, wheelGesture_ = false, inactive_ = false;
   juce::String inactiveWhy_;  // R2-P : raison courante (vide si actif)
   bool dragFine_ = false;  // O-1j (GEST-FINE-01) : mode fin en vigueur dans le glisser (Maj), pour repartir sans saut
-  float dragStartNorm_ = 0.0f;
+  float dragStartNorm_ = 0.0f, dragNorm_ = 0.f;
+  bool followDrag_ = false;
   double tensorDragBase_ = 0.0;  // avant arrondi, y compris lors d'un changement du mode fin
   juce::Point<float> dragStart_;
   std::unique_ptr<juce::TextEditor> entry_;

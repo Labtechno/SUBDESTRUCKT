@@ -606,7 +606,7 @@ struct Checks {
     // A2 : les fiches WAVETABLE suivent le corpus historique, sans le remplacer.
     const auto& texts = help::texts();
     const auto legacy = 979 + all.size() + 1;
-    T5_CHECK(all.size() == 95 && legacy == 1075 && texts.size() == legacy + 34 + 136 + 17 + 14 + 12 + 14);
+    T5_CHECK(all.size() == 95 && legacy == 1075 && texts.size() == legacy + 34 + 135 + 17 + 14 + 12 + 14);
     T5_CHECK(help::find("tensor.enabled") == &texts[legacy - 1]);
     const char* added[] = {
         "map", "cell", "size", "position", "blend", "edges",
@@ -624,8 +624,8 @@ struct Checks {
       T5_CHECK(utf(t->nameEn).isNotEmpty() && utf(t->phraseEn).isNotEmpty());
       ++next;
     }
-    T5_CHECK(next == legacy + 34);
-    for (int i = 0; i < 136; ++i, ++next) {
+    T5_CHECK(next == legacy + 34 && !help::find("ui.u1.fm.prism"));
+    for (int i = 0; i < 135; ++i, ++next) {
       const auto& t = texts[next];
       T5_CHECK(utf(t.ref).startsWith("ui.u1.fm.") && help::find(utf(t.ref)) == &t);
       T5_CHECK(*t.nameFr && *t.phraseFr && *t.nameEn && *t.phraseEn);
@@ -635,7 +635,7 @@ struct Checks {
       T5_CHECK(utf(t.ref).startsWith("ui.u1.cross.") && help::find(utf(t.ref))==&t);
       T5_CHECK(*t.nameFr && *t.phraseFr && *t.nameEn && *t.phraseEn);
     }
-    T5_CHECK(next == legacy + 34 + 136 + 17);
+    T5_CHECK(next == legacy + 34 + 135 + 17);
     for (auto key : {"module", "colours", "wt", "fm", "global", "actions", "full", "open",
                      "selected", "more", "order", "wave", "harmonics", "layers"}) {
       const auto* t = help::find(S("ui.u1.process.") + key);
@@ -643,7 +643,7 @@ struct Checks {
       T5_CHECK(*t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
       ++next;
     }
-    T5_CHECK(next == legacy + 34 + 136 + 17 + 14);
+    T5_CHECK(next == legacy + 34 + 135 + 17 + 14);
     for (auto key : {"env.tiles","env.zoom","lfo.tiles","lfo.shapes","lfo.motion","random.tiles",
                      "random.motion","env.destinations","links","random.output","random.chaos","random.follower"}) {
       const auto* t = help::find(S("ui.u1.mod.") + key);
@@ -651,7 +651,7 @@ struct Checks {
       T5_CHECK(*t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
       ++next;
     }
-    T5_CHECK(next == legacy + 34 + 136 + 17 + 14 + 12);
+    T5_CHECK(next == legacy + 34 + 135 + 17 + 14 + 12);
     for (auto key : {"mx.network","mx.badge","mx.split","mx.effect","mx.via","mx.smooth","mx.rate","mx.lock","mx.remove","mx.family","mx.range","mx.filter","mx.search","mx.count"}) {
       const auto* t = help::find(S("ui.u1.") + key);
       T5_CHECK(next < texts.size() && t == &texts[next]);

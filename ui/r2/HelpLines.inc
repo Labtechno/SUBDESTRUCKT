@@ -17,7 +17,7 @@ SBD_HELP_LINE("gest.lfo", "Glisser l'onde : forme dessin\303\251e (CUSTOM) \302\
 SBD_HELP_LINE("gest.mx_headers", "Haut / Bas : rang\303\251e \302\267 Tab : colonne \302\267 Suppr : supprimer la liaison", "Up / Down: row \302\267 Tab: column \302\267 Delete: remove the link")
 SBD_HELP_LINE("gest.mx_on", "Clic ou Espace : marche / arr\303\252t", "Click or Space: on / off")
 SBD_HELP_LINE("gest.mx_list", "Clic ou Entr\303\251e : liste", "Click or Return: list")
-SBD_HELP_LINE("gest.mx_amount", "Glisser \303\240 l'horizontale \302\267 Maj+glisser : fin \302\267 Double-clic ou Entr\303\251e : saisir \302\267 Fl\303\250ches gauche / droite : \302\2611 %", "Drag sideways \302\267 Shift+drag: fine \302\267 Double-click or Return: type \302\267 Left / Right arrows: \302\2611%")
+SBD_HELP_LINE("gest.mx_amount", "Glisser \303\240 l'horizontale \302\267 Maj+glisser : fin \302\267 Double-clic : 0 % \302\267 Entr\303\251e : saisir \302\267 Fl\303\250ches gauche / droite : \302\2611 %", "Drag sideways \302\267 Shift+drag: fine \302\267 Double-click: 0% \302\267 Return: type \302\267 Left / Right arrows: \302\2611%")
 SBD_HELP_LINE("gest.mx_dest", "Clic sur le nom : aller au r\303\251glage \302\267 Clic sur \342\226\276 ou Entr\303\251e : liste", "Click the name: go to the control \302\267 Click \342\226\276 or Return: list")
 SBD_HELP_LINE("gest.mx_mode", "Clic ou Entr\303\251e : Bipolar / Unipolar", "Click or Return: Bipolar / Unipolar")
 SBD_HELP_LINE("gest.mx_add", "Clic ou Entr\303\251e : la source, puis la destination", "Click or Return: the source, then the destination")
@@ -126,3 +126,4 @@ SBD_HELP_LINE("fm.no_level.3", "Montez LVL pour entendre o\303\271 se place OP3.
 SBD_HELP_LINE("fm.no_level.4", "Montez LVL pour entendre o\303\271 se place OP4.", "Raise LVL to hear where OP4 sits in the mix.")
 SBD_HELP_LINE("fm.no_char", "Pour entendre le grain, montez CHAR sur un op\303\251rateur qui agit sur le son.", "To hear the grit, raise CHAR on an operator that affects the sound.")
 SBD_HELP_LINE("gest.u1_push", "Cliquer pour ouvrir ou fermer \302\267 Tourner pour doser", "Click to open or close \302\267 Turn to set depth")
+SBD_HELP_LINE("fm.hear", "Pour l'entendre, sortez-le des coulisses dans PLAY & MIX ou reliez-le \303\240 un op\303\251rateur entendu dans NETWORK.", "To hear it, bring it on stage in PLAY & MIX or link it to a heard operator in NETWORK.")

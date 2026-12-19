@@ -393,6 +393,7 @@ void ContinuousControl::finishWavetableGesture() {
   }
   if (dragging_) {
     dragging_ = false;
+    if (followDrag_) { shown_ = link_.base(); repaint(); }
     link_.end();
   }
   if (entry_) finishNumericEntry(false);
@@ -893,7 +894,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
     v.labelBelow = v.size == sbd::r2::NexusSize::Micro;  // Q-8 (décision du 2026-12-04) : boutons du produit, nom dessous
     v.labelLines = nexus_.lines;  // mise en page calculée au redimensionnement (même règle que le peintre)
     v.labelSplit = nexus_.split;
-    v.norm = link_.toNorm(shown_);
+    v.norm = needleNorm();
     if (effNorm_ >= 0.0f) v.effective = effNorm_;
     v.bipolar = bipolar(id_);
     v.zeroNorm = v.bipolar ? link_.toNorm(0.0f) : 0.0f;
@@ -1530,7 +1531,11 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
   dragging_ = true;
   dragStart_ = e.position;
   dragFine_ = e.mods.isShiftDown();
-  dragStartNorm_ = link_.norm();
+  dragNorm_ = dragStartNorm_ = link_.norm();
+  followDrag_ = false;
+  if (form_ == Form::Rotary && paramSpec(id_).type == ParamType::Float)
+    for (auto* p = getParentComponent(); p; p = p->getParentComponent())
+      if (p->getComponentID().startsWith("u1.")) { followDrag_ = true; break; }
   link_.begin();
 }
 
@@ -1589,6 +1594,8 @@ void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
   else if (form_ == Form::LinearV) delta = -d.y / std::max(20.0, static_cast<double>(channelArea().getHeight()));  // longueur utile du canal
   else delta = d.x / std::max(20.0, static_cast<double>(channelArea().getWidth()));
   const float n = juce::jlimit(0.0f, 1.0f, static_cast<float>(dragStartNorm_ + delta * fine));
+  // The host may round several positions to one float near the lower bound.
+  if (followDrag_ && dragNorm_ != n) { dragNorm_ = n; repaint(); }
   link_.during(link_.fromNorm(n));
   if (e.mods.isShiftDown() != dragFine_) {  // changement de mode fin en cours de geste : repartir de la position
     dragFine_ = e.mods.isShiftDown();
@@ -1600,7 +1607,7 @@ void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
 void ContinuousControl::mouseUp(const juce::MouseEvent& e) {
   if (pushArmed_) {
     pushArmed_=false;
-    if (dragging_) { dragging_=false; link_.end(); }
+    if (dragging_) { dragging_=false; if(followDrag_)repaint(); link_.end(); }
     if (!e.mouseWasDraggedSinceMouseDown() && knobArea().contains(e.position))
       userSetRouteEnabled(!routeLeverOn());
     return;
@@ -1627,6 +1634,7 @@ void ContinuousControl::mouseUp(const juce::MouseEvent& e) {
   }
   if (!dragging_) return;
   dragging_ = false;
+  if (followDrag_) { shown_ = link_.base(); repaint(); }
   link_.end();
 }
 

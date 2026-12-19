@@ -679,7 +679,7 @@ void testR2PText() {
     for (int k = 5; k <= 8; ++k)
       if (holdsInternalId(r[static_cast<size_t>(k)], w)) ++internal, bad.push_back("identifiant " + w + " dans " + r[0].toStdString());
   }
-  const bool tableOk = rows > 800 && valid == 1109 + 136 + 17 && valid == static_cast<int>(help::texts().size()) && mismatch == 0 && internal == 0;
+  const bool tableOk = rows > 800 && valid == 1109 + 135 + 17 && valid == static_cast<int>(help::texts().size()) && mismatch == 0 && internal == 0;
   // (b) les réglages du registre ont tous un texte
   int noText = 0;
   for (int i = 0; i < kNumParams; ++i)
@@ -868,7 +868,7 @@ static bool checkBubbleFit(bool sourceOnly) {
   const bool ok = sourceBubbles == 4 && SymbioticLook::kTooltipTextMaxW == 360.0f &&
                   boundsBad == 0 && cut == 0 && wide == 0 &&
                   (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles - crossBubbles - processBubbles - modBubbles - mxBubbles == 3916 && tensorBubbles == 95 * 4 &&
-                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 136 * 4 && crossBubbles == 17 * 4 && processBubbles == 14 * 4 && modBubbles == 12 * 4 && mxBubbles == 14 * 4 && bubbles == 4300 + 14 * 4 + 12 * 4 + 34 * 4 + 136 * 4 + 17 * 4 + 14 * 4));
+                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 135 * 4 && crossBubbles == 17 * 4 && processBubbles == 14 * 4 && modBubbles == 12 * 4 && mxBubbles == 14 * 4 && bubbles == 4300 + 14 * 4 + 12 * 4 + 34 * 4 + 135 * 4 + 17 * 4 + 14 * 4));
   if (sourceOnly) return ok;
   TK_CHECK(ok);
   tk::result("RP-FIT-01", ok,
@@ -1454,7 +1454,9 @@ void testR2PGestures() {
       const float df = routeOf(a1.id).depth - d1;
       g.ok("MATRIX AMOUNT", df > 0.0f && df < 0.5f * dd, "Maj+glisser : fin");
       rig.doubleClick(tbl, cell(2));
-      g.ok("MATRIX AMOUNT", hasShowingChild<juce::TextEditor>(tbl), "Double-clic : saisir");
+      g.ok("MATRIX AMOUNT", routeOf(a1.id).depth==0.f, "Double-clic : zero");
+      tbl.keyPressed(keyP(juce::KeyPress::returnKey));
+      g.ok("MATRIX AMOUNT", hasShowingChild<juce::TextEditor>(tbl), "Entree : saisir");
       walkP(tbl, [](juce::Component& x) {
         if (auto* te = dynamic_cast<juce::TextEditor*>(&x)) te->keyPressed(keyP(juce::KeyPress::escapeKey));
       });

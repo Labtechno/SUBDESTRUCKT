@@ -389,13 +389,24 @@ class Page final : public OpticalDisplay,public help::Provider {
     for(size_t i=0;i<state.mod.routes.size();i++) if(state.mod.routes[i].dest==id && useful.modRoutes[i])return true;
     return false;
   }
-  bool helpAt(juce::Point<int> local,help::Lang,help::Spot& s) const override {
+  bool helpAt(juce::Point<int> local,help::Lang lang,help::Spot& s) const override {
     if(!left.contains(local)&&!right.contains(local))return false;
     S key;
     if(wave.contains(local))key=sub==2?"output":"demo";
     else if(!sub)key=map.contains(local)?"map":"forward";
     else if(sub==1) key=extra.contains(local)?"bus":map.contains(local)?"cell":top.contains(local)?"selected":"reverse";
     else key=extra.contains(local)?"place":map.contains(local)?"cards":"amount";
+    if(sub<2)for(int i=0;i<4;i++){
+      const bool overOp=!sub ? nodes[i].contains(local) ||
+        control(send(i))->getBounds().translated(0,-46).withHeight(40).contains(local) :
+        R(map.getX()+14,cell[7*i].getCentreY()-15,65,30).contains(local) ||
+        (selected/7==i&&top.contains(local));
+      if(overOp&&role(i)=="no effect"){
+        s.states.add(help::line("fm.unused",lang));
+        s.states.add(help::line("fm.hear",lang));
+        break;
+      }
+    }
     s.ref=ref(key);return true;
   }
   void mouseDown(const juce::MouseEvent& e) override {

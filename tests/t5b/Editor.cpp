@@ -1471,8 +1471,13 @@ void helpTest() {
   const Str en = "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns.";
   // U1 A2 : isoler le supplément, vérifier W019 et restituer les octets A1
   // avant tous les contrôles historiques, y compris tensor.enabled à sa position.
-  const auto matrixCsv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
-  const auto matrixTable = readBytes(repo / "ui/r2/HelpTexts.inc");
+  auto matrixCsv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
+  auto matrixTable = readBytes(repo / "ui/r2/HelpTexts.inc");
+  // C1 : seul le feuillet 3D de FM a été retiré.
+  frozen(matrixCsv,1302,"b75d0b2b0262d65dc2cabdae216d71de45cec9695fa9591faf68d27dd652bcae");
+  matrixCsv.insert(prefix(matrixCsv,1167).size(), R"help(ui.u1.fm.prism;SOUND DESIGN / FM;FM;3D view;ÉCRAN;Vue 3D;Retrouvez l’onde FM et le sinus de référence en profondeur.;3D view;See the FM wave and the reference sine wave in depth.;validé par le propriétaire le 2026-12-18 à 23 h 29 (U1 A3 FM))help" "\n");
+  frozen(matrixTable,1303,"25f3b4252ec98f41c2f8aa1d75c1352edd98e5b938e2c36336a9af66011a7ade");
+  matrixTable.insert(prefix(matrixTable,1168).size(), R"help(SBD_HELP_TEXT("ui.u1.fm.prism", "\303\211CRAN", "Vue 3D", "Retrouvez l\342\200\231onde FM et le sinus de r\303\251f\303\251rence en profondeur.", "3D view", "See the FM wave and the reference sine wave in depth."))help" "\n");
   frozen(matrixCsv,1303,"d07bd7638c6657c3e52f3e31db3e8b0d4af7a9d99316d879bb79511b903ce7c4");
   frozen(matrixTable,1304,"0620a8e4b22558a1720c8e7f90a8d2e7e09e730b46e40d8e57d0697926377d3b");
   auto modulationCsv=prefix(matrixCsv,1289), modulationTable=prefix(matrixTable,1290);

@@ -17,6 +17,8 @@ namespace sbd::ui {
 
 class FlowReader {
  public:
+  static float publishedValue(const Telemetry&, int index, float base, bool published);
+  static float ampLevel(const Telemetry&);
   // une lecture par rafraîchissement (les témoins LIM, ELP et CLIP comparent deux lectures successives)
   sbd::r2::flow::Data read(SubdestrucktProcessor& p, const TelemetryWatch& watch);
 

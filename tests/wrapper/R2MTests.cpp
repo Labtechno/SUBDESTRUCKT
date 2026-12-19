@@ -1028,7 +1028,7 @@ void testR2MLayout() {
         if (strip->getComponentID()=="u1.cross.tabs" && strip->count()==3) ++crossPages;
         if (strip->getComponentID()=="u1.cross.views" && strip->count()==3) ++crossViews;
         if (strip->getComponentID() == "u1.fm.tabs" && strip->count() == 3) ++fmPages;
-        if (strip->getComponentID() == "u1.fm.views" && strip->count() == 3) ++fmViews;
+        if (strip->getComponentID() == "u1.fm.views" && strip->count() == 2) ++fmViews;
         if (strip->count() == 6) {
           bool ordered = true;
           for (int i = 0; i < 6; ++i) ordered &= strip->name(i) == kPages[i];

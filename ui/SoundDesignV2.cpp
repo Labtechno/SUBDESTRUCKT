@@ -24,6 +24,7 @@
 #include "FlowPanel.h"
 #include "FmInteractionPanel.h"
 #include "ModEditors.h"
+#include "FlowReader.h"
 #include "Monitors.h"
 #include "Views.h"
 #include "core/RandomContext.h"

@@ -48,6 +48,7 @@ struct LocalTabs final : TabStrip {
                                       title("sound.tab.wt.3d","3D")} :
                     juce::StringArray{title("sound.tab.wt.position","TABLE & POSITION"),title("sound.tab.wt.transform","TRANSFORM"),
                                       title("sound.tab.wt.tune","TUNE & LEVEL")});
+    if (fm && modes) setTabs({"WAVE","HARMONICS"});
     if (fm && !modes) setTabs({"NETWORK","TUNING & SOURCE","PLAY & MIX"});
     setTitle(modes?"Wave view":fm?"FM pages":"WAVETABLE pages");
     setComponentID(fm ? (modes?"u1.fm.views":"u1.fm.tabs") : (modes?"u1.wt.views":"u1.wt.tabs"));
@@ -55,6 +56,7 @@ struct LocalTabs final : TabStrip {
   bool helpAt(juce::Point<int> local,help::Lang,help::Spot& s) const override {
     for (int i=0;i<count();++i) if (tabBox(i).contains(local.toFloat())) {
       s.ref=getComponentID()=="u1.cross.tabs" ? "ui.u1.cross.tab"+S(i+1) : S("ui.u1.wt.views");
+      if (getComponentID()=="u1.fm.views") s.ref=i?"ui.u1.fm.harmonics":"ui.u1.fm.wave";
       if (getComponentID()=="u1.mod.tabs") s.ref=i==0?"ui.u1.mod.env.tiles":i==1?"ui.u1.mod.lfo.tiles":"ui.u1.mod.random.tiles";
       if (getComponentID().startsWith("u1.process.")) {
         static constexpr const char* keys[]={"wt","fm","global","full","wave","harmonics","layers"};

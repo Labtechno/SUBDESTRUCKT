@@ -2567,15 +2567,19 @@ void testR2OMatrixEdit() {
       refresh();
       if (!(o.p->currentMod() == before)) ++undoBad, fail("quantite tiree : plus d'une transaction" + tag);
     }
-    {  // saisie (double-clic : champ ; Entrée : quantité)
+    {  // C1 : double-clic à zéro, Entrée ouvre la saisie
       refresh();
       auto& t = page->tableComponent();
       const auto cell = page->cellBounds(row, 2);
       const juce::Point<float> pc(static_cast<float>(cell.getCentreX()), static_cast<float>(cell.getCentreY()));
-      t.mouseDoubleClick(mouseMods(t, pc, pc, false, 0));
+      check("double-clic a zero"+tag,[&]{t.mouseDoubleClick(mouseMods(t,pc,pc,false,0));},
+            [&](const ModMatrixState&){auto r=routeById(id);return r&&r->depth==0.f;});
+      t.mouseDown(mouseMods(t,pc,pc,false,0));
+      t.mouseUp(mouseMods(t,pc,pc,false,0));
+      t.keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
       bool editor = false;
       for (auto* ch : t.getChildren()) editor = editor || dynamic_cast<juce::TextEditor*>(ch) != nullptr;
-      if (!editor) ++entryBad, fail("double-clic sans champ de saisie" + tag);
+      if (!editor) ++entryBad, fail("Entree sans champ de saisie" + tag);
       for (auto* ch : t.getChildren())
         if (auto* te = dynamic_cast<juce::TextEditor*>(ch)) te->setText("", false);
       check("saisie" + tag, [&] { page->setAmountText(row, juce::String::fromUTF8("\xe2\x88\x92" "40")); },

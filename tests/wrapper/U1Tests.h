@@ -12,6 +12,7 @@
 #include "ui/MainEditor.h"
 #include "ui/PerfScreens.h"
 #include "ui/MatrixPage.h"
+#include "ui/DesignTokens.h"
 #include "ui/r2/R2Network.h"
 #include <future>
 #include <complex>
@@ -878,7 +879,8 @@ inline void navigation(bool fm=false,bool cross=false) {
    visit(m,cross?2:fm?1:0,cross?(page==2?36:std::max(0,page)):page>0?(fm?15+page:page):0);m.refreshNow();
    auto* area=cross?&crossSurface(m):fm?&fmSurface(m):&surface(m);
    auto* bar=dynamic_cast<ui::TabStrip*>(area->findChildWithID(cross?(modes?"u1.cross.views":"u1.cross.tabs"):fm?(modes?"u1.fm.views":"u1.fm.tabs"):(modes?"u1.wt.views":"u1.wt.tabs")));
-   check(bar&&bar->isShowing()&&bar->count()==3,"tabs");
+   const int parts=fm && modes ? 2 : 3;
+   check(bar&&bar->isShowing()&&bar->count()==parts,"tabs");
    if(fm || cross) {
      auto* vp=bar->findParentComponentOfClass<juce::Viewport>();
      check(vp && vp->getViewedComponent(),"viewport");
@@ -894,25 +896,25 @@ inline void navigation(bool fm=false,bool cross=false) {
      auto e=juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),from,juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,bar,bar,now,from,now,1,false);
      bar->mouseDown(e);bar->mouseUp(e);m.refreshNow();
    };
-   for(int i=0;i<3;++i) {
+   for(int i=0;i<parts;++i) {
      auto r=bar->tabBox(i);
-     check(std::abs(r.getX()-w*i/3.f)<.001f&&std::abs(r.getWidth()-w/3.f)<.001f&&r.getHeight()==h,"third");
-     for(Pt from:{Pt(w*(i+.5f)/3,h*.5f),Pt(w*i/3.f,0.f),Pt(w*(i+1)/3.f-.1f,h-.1f)}) {
-       click(bar->tabBox((i+1)%3).getCentre());
-       check(bar->current()==(i+1)%3,"start");
+     check(std::abs(r.getX()-w*i/float(parts))<.001f&&std::abs(r.getWidth()-w/float(parts))<.001f&&r.getHeight()==h,"equal width");
+     for(Pt from:{Pt(w*(i+.5f)/parts,h*.5f),Pt(w*i/float(parts),0.f),Pt(w*(i+1)/float(parts)-.1f,h-.1f)}) {
+       click(bar->tabBox((i+1)%parts).getCentre());
+       check(bar->current()==(i+1)%parts,"start");
        if(from.y==h*.5f)check(m.getComponentAt(m.getLocalPoint(bar,from).roundToInt())==bar,"center hit");
        click(from);++clicks;
        check(bar->current()==i,"click");
      }
-     for(int x:{(w*i+2)/3,int(w*(i+.5f)/3),(w*(i+1)+2)/3-1})for(auto lang:{ui::help::Lang::En,ui::help::Lang::Fr}){
+     for(int x:{(w*i+parts-1)/parts,int(w*(i+.5f)/parts),(w*(i+1)+parts-1)/parts-1})for(auto lang:{ui::help::Lang::En,ui::help::Lang::Fr}){
         ui::help::Spot spot;
-        check(bar->helpAt({x,h/2},lang,spot)&&spot.ref==(cross && !modes?"ui.u1.cross.tab"+juce::String(i+1):juce::String("ui.u1.wt.views")),"help");
+        check(bar->helpAt({x,h/2},lang,spot)&&spot.ref==(fm && modes ? juce::String(i?"ui.u1.fm.harmonics":"ui.u1.fm.wave") : cross && !modes?"ui.u1.cross.tab"+juce::String(i+1):juce::String("ui.u1.wt.views")),"help");
         check(spot.gest==(modes?ui::help::Gest::WaveView:ui::help::Gest::Tabs) && (modes||spot.caption==bar->name(i)),"caption");
         check(ui::help::compose(spot,lang).isNotEmpty(),"text");++helps;
      }
      for(int dir:{1,-1}) {
         check(bar->keyPressed(juce::KeyPress(dir==1?juce::KeyPress::rightKey:juce::KeyPress::leftKey)),"key");
-        check(bar->current()==(dir==1?(i+1)%3:i),"arrow");
+        check(bar->current()==(dir==1?(i+1)%parts:i),"arrow");
      }
      juce::Component::unfocusAllComponents();ui::focusNoteMouse();
      auto a=bar->createComponentSnapshot(bar->getLocalBounds());
@@ -928,13 +930,14 @@ inline void navigation(bool fm=false,bool cross=false) {
    }
    for(auto at:{juce::Point<int>{-1,h/2},{w,h/2},{w/2,-1},{w/2,h}}){
      ui::help::Spot spot;check(!bar->helpAt(at,ui::help::Lang::En,spot),"outside help");
-     click(at.toFloat());check(bar->current()==2,"outside click");
+     click(at.toFloat());check(bar->current()==parts-1,"outside click");
    }
    click(bar->tabBox(0).getCentre());
    history.check();
   }
  }
- check(rows==32&&clicks==288&&helps==576&&focus==96,"totals");
+ const int positions=fm?72:96;
+ check(rows==32&&clicks==3*positions&&helps==6*positions&&focus==positions,"totals");
 
 }
 
@@ -1424,6 +1427,96 @@ inline juce::Component& fmSurface(MainEditor& m) {
   throw std::runtime_error("FM page missing");
 }
 
+inline void fmMotion() {
+  Preference restore;
+  ui::DisplayPrefs::setReactive(true);
+  sbd::testsupport::TestHost host;
+  host.setBounds(0,0,1440,900);
+  host.setVisible(true);
+  host.addToDesktop(0);
+  auto* peer=dynamic_cast<sbd::testsupport::TestPeer*>(host.getPeer());
+  U1_REQUIRE(peer && ui::tok::refreshHz>=30 && ui::tok::refreshHz<=60);
+  Transport clock;
+  auto p=std::make_unique<Processor>();
+  auto state=song();
+  state.params[Id::TensorTimingDivision]=4; // 1/32
+  U1_REQUIRE(p->applyState(state));
+  clock.pos.setBpm(200.);
+  p->setPlayHead(&clock);
+  p->prepareToPlay(48000,1600);
+  Editor editor;
+  auto& m=editor.open(*p);
+  host.addAndMakeVisible(m);
+  m.setInspectorOpen(false);m.setZoomPercent(100);m.setSize(1440,900);
+  visit(m,1,16);m.refreshNow();
+  auto& a=fmSurface(m);
+  auto& bar=dynamic_cast<ui::TabStrip&>(*a.findChildWithID("u1.fm.views"));
+  const auto point=bar.getBounds().getCentre().translated(0,60);
+  const auto spot=host.getLocalPoint(&a,point);
+  auto status=[&](const char* key) {
+    ui::help::Spot tip;
+    auto lang=ui::help::Lang::En;
+    U1_REQUIRE(dynamic_cast<ui::help::Provider&>(a).helpAt(point,lang,tip));
+    U1_REQUIRE(tip.ref==(bar.current()?"ui.u1.fm.harmonics":"ui.u1.fm.wave"));
+    return tip.states.contains(ui::help::line(key,lang));
+  };
+  juce::AudioBuffer<float> audio(2,1600);
+  juce::MidiBuffer midi;
+  int pos=0;
+  auto tick=[&](bool run,bool prompt=false) {
+    clock.pos.setIsPlaying(run);
+    clock.pos.setTimeInSamples(pos);
+    clock.pos.setPpqPosition(double(pos)/14400.);
+    if(run)pos+=1600;
+    audio.clear();
+    p->processBlock(audio,midi);midi.clear();
+    peer->calls.clear();
+    peer->recordCalls=true;
+    m.refreshNow();
+    peer->recordCalls=false;
+    return std::any_of(peer->calls.begin(),peer->calls.end(),[&](auto r){return r.contains(prompt?spot.translated(0,-45):spot);});
+  };
+  tick(false);tick(false);
+  U1_REQUIRE(status("fm.no_note"));
+  // The initial 28.875 ms gate closes before the first 33.333 ms tick.
+  U1_REQUIRE(tick(true,true) && p->telemetry().noteHz.load()==0 && p->telemetry().envelope.load()>0);
+  U1_REQUIRE(!status("fm.no_note") && !status("fm.unavailable"));
+  for(int mode=0;mode<2;++mode) {
+    if(mode)U1_REQUIRE(bar.keyPressed(juce::KeyPress(juce::KeyPress::rightKey)));
+    U1_REQUIRE(bar.current()==mode);
+    int frames=0,notes=0;
+    const auto start=juce::Time::getMillisecondCounterHiRes();
+    for(int i=0;i<30;++i) {
+      auto wait=start+i*1000./30.-juce::Time::getMillisecondCounterHiRes();
+      if(wait>0) juce::Thread::sleep(int(std::ceil(wait)));
+      frames+=tick(true);
+      notes+=p->telemetry().noteHz.load()>0;
+      U1_REQUIRE(!status("fm.no_note") && !status("fm.unavailable"));
+      juce::Image image(juce::Image::ARGB,a.getWidth(),a.getHeight(),true);
+      juce::Graphics g(image);
+      a.paint(g);
+    }
+    tk::info("C1 FM WAVE %d 1/32 200 BPM, %d/30 images en %.1f ms avec %d hauteurs",mode,frames,
+             juce::Time::getMillisecondCounterHiRes()-start,notes);
+    U1_REQUIRE(frames==30 && notes>0);
+  }
+  tick(false);
+  midi.addEvent(juce::MidiMessage::noteOn(1,63,juce::uint8(99)),0);
+  U1_REQUIRE(tick(false) && p->telemetry().noteHz.load()>0);
+  midi.addEvent(juce::MidiMessage::noteOff(1,63),0);
+  U1_REQUIRE(tick(false) && !status("fm.no_note"));
+  juce::Thread::sleep(67);
+  U1_REQUIRE(tick(false));
+  juce::Thread::sleep(265);
+  U1_REQUIRE(tick(false));
+  for(int k=0;k<60;++k) U1_REQUIRE(!tick(false));
+  U1_REQUIRE(!status("fm.no_note"));
+  for(int k=0;k<35;++k)m.refreshNow();
+  U1_REQUIRE(status("fm.unavailable"));
+  midi.addEvent(juce::MidiMessage::noteOn(1,69,juce::uint8(99)),0);
+  U1_REQUIRE(tick(false) && !status("fm.no_note") && !status("fm.unavailable"));
+}
+
 inline void fmDotted() {
   Fixture f;
   auto& m=f.m;
@@ -1612,6 +1705,78 @@ inline void fmStage() {
     U1_REQUIRE(std::abs(after.params[level[i]]-(1.-std::hypot(62.,97.)/178.)/.85)<1e-5);
     U1_REQUIRE(after==expected && f.p->undo() && f.p->snapshotState()==prior);
     U1_REQUIRE(f.p->redo() && f.p->snapshotState()==after && f.p->undo());
+  }
+  // PAN and LVL are read from the same real audio blocks as the rotaries.
+  for(int i=0;i<4;++i) {
+    Fixture rig;
+    ui::DisplayPrefs::setReactive(true);
+    auto& p=*rig.p;
+    auto s=song();
+    s.mod={};
+    for(auto id:level)s.params[id]=0;
+    s.params[level[i]]=.35f;
+    s.params[pan[i]]=0;
+    s.params[enable[i]]=1;
+    s.params[mute[i]]=0;
+    for(auto id:{pan[i],level[i]}) {
+      ModRoute route;
+      route.source=ModSource::Macro1;route.dest=id;route.depth=.27f;
+      U1_REQUIRE(modAdd(s.mod,route).ok);
+    }
+    U1_REQUIRE(p.applyState(s));
+    visit(rig.m,1,17);rig.m.refreshNow();
+    auto& area=*fmSurface(rig.m).findChildWithID("u1.fm.stage");
+    juce::AudioBuffer<float> audio(2,256);
+    juce::MidiBuffer midi;
+    midi.addEvent(juce::MidiMessage::noteOn(1,60,juce::uint8(99)),0);
+    using Pt=juce::Point<float>;
+    auto render=[&] {
+      for(int k=0;k<32;++k) {
+        audio.clear();p.processBlock(audio,midi);midi.clear();
+      }
+      rig.m.refreshNow();
+      auto& t=p.telemetry();
+      U1_REQUIRE(t.modulated[idx(pan[i])].load() && t.modulated[idx(level[i])].load());
+      const float phi=t.effective[idx(pan[i])].load()*80.f*juce::MathConstants<float>::pi/180.f;
+      const float r=178.f*(1-.85f*t.effective[idx(level[i])].load());
+      return Pt(233.f+r*std::sin(phi),226.f-r*std::cos(phi));
+    };
+    auto ballAt=[&](Pt at) {
+      ui::help::Spot tip;
+      auto& provider=dynamic_cast<ui::help::Provider&>(area);
+      U1_REQUIRE(provider.helpAt(at.roundToInt(),ui::help::Lang::En,tip));
+      return tip.ref=="ui.u1.fm.ball."+juce::String(i+1);
+    };
+    const auto from=render();
+    auto prior=p.snapshotState();
+    auto before=area.createComponentSnapshot(area.getLocalBounds());
+    U1_REQUIRE(ballAt(from) && !ballAt({233.f,226.f-178.f*(1-.85f*.35f)}));
+    const Pt to(171,129);
+    auto mouse=[&](Pt at,bool drag) {
+      auto now=juce::Time::getCurrentTime();
+      return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),at,juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,&area,&area,now,from,now,1,drag);
+    };
+    area.mouseDown(mouse(from,false));
+    area.mouseDrag(mouse(to,true));
+    const auto actual=render();
+    auto held=area.createComponentSnapshot(area.getLocalBounds());
+    U1_REQUIRE(ballAt(to) && !ballAt(actual));
+    area.mouseUp(mouse(to,true));
+    auto after=render();
+    auto released=area.createComponentSnapshot(area.getLocalBounds());
+    U1_REQUIRE(ballAt(after) && !ballAt(to));
+    U1_REQUIRE(std::abs(p.parameters().base(idx(pan[i]))+std::atan2(62.,97.)/(80.*juce::MathConstants<double>::pi/180.))<1e-5);
+    U1_REQUIRE(std::abs(p.parameters().base(idx(level[i]))-(1.-std::hypot(62.,97.)/178.)/.85)<1e-5);
+    U1_REQUIRE(p.undo() && p.snapshotState()==prior);
+    // Move only the modulation source. The hit must agree with the last paint.
+    render();before=area.createComponentSnapshot(area.getLocalBounds());
+    U1_REQUIRE(ballAt(from));
+    p.getParameters()[idx(Id::Macro1)]->setValue(.1f);
+    const auto moved=render();
+    U1_REQUIRE(ballAt(from) && moved.getDistanceFrom(from)>20.f);
+    auto lastImage=area.createComponentSnapshot(area.getLocalBounds());
+    U1_REQUIRE(ballAt(moved) && !ballAt(from));
+    tk::info("C1 STAGE OP%d modulation seule %.2f px",i+1,moved.getDistanceFrom(from));
   }
 }
 
@@ -2491,6 +2656,218 @@ inline void matrixReadings(){
   U1_REQUIRE(MatrixPreview::render(without,17,b,request,1)&&b.effect==b.base);
 }
 
+inline juce::MouseEvent motion(juce::Component& c,juce::Point<float> pt,juce::Point<float> origin,bool shift=false){
+  const auto t=juce::Time::getCurrentTime();
+  return {juce::Desktop::getInstance().getMainMouseSource(),pt,juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier|(shift?juce::ModifierKeys::shiftModifier:0)),0,0,0,0,0,&c,&c,t,origin,t,1,pt!=origin};
+}
+inline void matrixDrags(){
+  Fixture f;
+  auto& page=matrixOpen(f);
+  auto& p=*f.p;
+  auto s=song();s.mod={};
+  ModRoute r;r.source=ModSource::Lfo1;r.dest=Id::Op1Pan;r.depth=-1;r.via=ModSource::Macro1;
+  r.viaAmount=.17f;r.smoothMs=17;
+  U1_REQUIRE(modAdd(s.mod,r).ok);
+  auto tick=[&]{for(int j=0;j<3;j++)f.m.refreshNow();};
+  U1_REQUIRE(p.applyState(s));tick();page.selectLink(1);
+  auto dial=[&](int n)->juce::Component&{
+    auto* c=page.findChildWithID("mx."+juce::String(n));U1_REQUIRE(c);return *c;
+  };
+  auto& list=page.tableComponent();
+  auto& net=page.network();
+  using Pt=juce::Point<float>;
+  for(int n=0;n<3;n++){
+    auto& c=n==0?dial(5):n==1?list:static_cast<juce::Component&>(net);
+    Pt pt=(n==0?c.getLocalBounds():n==1?page.cellBounds(0,2):page.badgeBounds(1)).getCentre().toFloat();
+    auto at=[&](int d,bool shift=false){return motion(c,pt+(n?Pt(d,0):Pt(0,-d)),pt,shift);};
+    c.mouseDown(at(0));
+    U1_REQUIRE(!p.canUndo());
+    float previous=-1;
+    for(int d=1;d<=250;d++){
+      c.mouseDrag(at(d));
+      if(d%5==0)tick();
+      auto value=p.currentMod().routes.at(0).depth;
+      U1_REQUIRE(value>previous&&std::abs(value-(-1.+2.*d/250.))<1.e-6&&!p.canUndo());
+      U1_REQUIRE(page.context().mod==p.currentMod()&&page.selectedLink()==1);
+      U1_REQUIRE(page.cell(0,2)==dial(5).getDescription()&&!page.badgeBounds(1).isEmpty());
+      previous=value;
+    }
+    c.mouseUp(at(250));tick();
+    U1_REQUIRE(previous==1.f&&p.undo());tick();U1_REQUIRE(!p.canUndo()&&p.currentMod()==s.mod);
+    page.selectLink(1);
+    c.mouseDown(at(0,true));c.mouseDrag(at(125,true));c.mouseUp(at(125,true));
+    U1_REQUIRE(std::abs(p.currentMod().routes[0].depth+1.-ui::tok::fineFactor)<1.e-6);
+    U1_REQUIRE(p.undo());tick();page.selectLink(1);
+    c.mouseDoubleClick(at(0));tick();
+    U1_REQUIRE(p.currentMod().routes[0].depth==0.f&&p.undo());tick();
+    U1_REQUIRE(!p.canUndo()&&p.currentMod()==s.mod);
+    page.selectLink(1);
+  }
+  for(int n:{8,9}){
+    auto& c=dial(n);
+    auto pt=c.getLocalBounds().getCentre().toFloat();
+    auto at=[&](int d){return motion(c,pt.translated(0,-18*d),pt);};
+    for(int dir:{-1,1}){
+      c.mouseDown(at(0));
+      for(int d=1;d<=4;d++){
+        c.mouseDrag(at(d*dir));tick();
+        auto q=p.currentMod().routes.at(0);
+        const float up[]={20,50,200,200},down[]={5,0,0,0};
+        U1_REQUIRE(n==8?q.viaAmount==(dir<0?.17f:d*.25f):q.smoothMs==(dir<0?down:up)[d-1]);
+        U1_REQUIRE(!p.canUndo());
+      }
+      c.mouseUp(at(4*dir));
+      if(n!=8||dir>0)U1_REQUIRE(p.undo());
+      tick();U1_REQUIRE(!p.canUndo()&&p.currentMod()==s.mod);page.selectLink(1);
+    }
+    c.mouseDown(at(0));c.mouseUp(at(0));
+    U1_REQUIRE(juce::PopupMenu::dismissAllActiveMenus());
+    U1_REQUIRE(p.currentMod()==s.mod&&!p.canUndo());
+  }
+  for(auto* c:{&list,&dial(5)}){
+    const auto pt=page.cellBounds(0,2).getCentre().toFloat();
+    list.mouseDown(motion(list,pt,pt));list.mouseUp(motion(list,pt,pt));
+    U1_REQUIRE(c->keyPressed(juce::KeyPress(juce::KeyPress::returnKey)));
+    juce::TextEditor* entry=nullptr;
+    for(auto* child:list.getChildren())if(auto* e=dynamic_cast<juce::TextEditor*>(child))entry=e;
+    U1_REQUIRE(entry&&entry->isShowing());
+    entry->setText("37",false);
+    auto commit=entry->onReturnKey;
+    U1_REQUIRE(bool(commit));commit();tick();
+    U1_REQUIRE(p.currentMod().routes.at(0).depth==.37f&&p.undo());tick();
+    U1_REQUIRE(p.currentMod()==s.mod&&!p.canUndo());
+    page.selectLink(1);
+    U1_REQUIRE(c->keyPressed(juce::KeyPress(juce::KeyPress::rightKey)));tick();
+    U1_REQUIRE(p.currentMod().routes.at(0).depth==-.99f&&p.undo());tick();
+    U1_REQUIRE(p.currentMod()==s.mod&&!p.canUndo());
+    page.selectLink(1);
+  }
+  s.mod.routes[0].via=ModSource::None;
+  U1_REQUIRE(p.applyState(s));tick();page.selectLink(1);
+  U1_REQUIRE(!dial(8).isEnabled());
+}
+
+inline void continuousDrags(){
+  Fixture f;
+  auto& p=*f.p;auto& m=f.m;
+  auto s=p.snapshotState();s.mod={};
+  RouteTable routes;
+  for(int i=0;i<kMaxRoutes;i++){
+    auto e=routeSlotInfo(i);
+    U1_REQUIRE(routes.apply({RouteTable::Op::add(e.src,e.dst)}).ok);
+    s.params[e.depthParam]=.25f;
+  }
+  s.routes=routes.routes();s.nextRouteId=routes.nextRouteId();
+  for(auto id:{Id::Op1Enable,Id::Op2Enable,Id::Op3Enable,Id::Op4Enable,Id::CrossMaster,Id::CrossFwd,Id::CrossRev})s.params[id]=1;
+  s.params[Id::CrossDir]=0;s.params[Id::CrossAudioMode]=2;
+  U1_REQUIRE(p.applyState(s));
+  auto refresh=[&]{for(int j=0;j<3;j++)m.refreshNow();};
+  auto set=[&](Id id,int value){
+    auto* a=p.parameters().param(idx(id));a->setValueNotifyingHost(a->convertTo0to1(float(value)));
+  };
+  const Id types[]={Id::FltWtType,Id::DstWt1Type,Id::DstWt2Type,Id::FltFmType,Id::DstFm1Type,
+                    Id::DstFm2Type,Id::FltGlType,Id::DstGl1Type,Id::DstGl2Type};
+  for(auto id:types)set(id,1);
+  int failed=0;
+  static_assert(ui::tok::dragPixelsFull==220.);
+  for(int tab=0;tab<5;tab++){
+    std::set<std::string> seen,tested;
+    for(int sub=0;sub<pages[tab];sub++){
+      visit(m,tab,sub);
+      int variants=tab==3&&sub<9?(sub%3?8:4):1;
+      for(int variant=1;variant<=variants;variant++){
+        if(tab==3&&sub<9)set(types[sub],variant);
+        m.refreshLayout();refresh();
+        auto controls=m.visibleControls();
+        for(auto* q:controls){
+          auto* c=dynamic_cast<ui::ContinuousControl*>(&q->asComponent());
+          if(!c||!m.currentView()->isParentOf(c)||!c->isShowing())continue;
+          auto id=c->boundId();auto& spec=paramSpec(id);
+          if(spec.type!=ParamType::Float)continue;
+          std::string name=spec.stableId;
+          if(c->getComponentID().startsWith("u1.cross.selected."))name+="@detail";
+          seen.insert(name);
+          if(tested.count(name)||!c->isValueEditable())continue;
+          auto* a=p.parameters().param(idx(id));
+          float save=a->getValue();a->setValueNotifyingHost(0.f);refresh();
+          auto origin=c->knobBox().getCentre();
+          auto at=[&](int d){return motion(*c,origin.translated(0,-d),origin);};
+          U1_REQUIRE(c->form()==ui::Form::Rotary&&c->isValueEditable());
+          auto before=p.snapshotState();
+          float prev=a->getValue(),previousValue=p.parameters().base(idx(id));
+          check(prev==0.f&&previousValue==spec.minValue&&!p.canUndo(),name.c_str());
+          c->mouseDown(at(0));
+          float needle=c->needleNorm();
+          U1_REQUIRE(needle==0.f);
+          int stalled=0,start=0,catchups=0,down=0,back=0,early=0,tooLarge=0,atPeak=0,flat=0;
+          double peak=0.;
+          for(int px=1;px<=220;px++){
+            c->mouseDrag(at(px));
+            if(px%44==0)refresh();
+            const auto now=a->getValue(),value=p.parameters().base(idx(id));
+            const double step=double(now)-prev;
+            if(!(now>=prev))++down;
+            if(!(value>=previousValue))++back;
+            if(value==previousValue)++flat;
+            if(p.canUndo())++early;
+            if(step>2./220.)++catchups;
+            if(now==0.f)++start;
+            const auto next=c->needleNorm();
+            if(!(next>needle))++stalled;
+            if(double(next)-needle>2./220.)++tooLarge;
+            needle=next;
+            if(step>peak){peak=step;atPeak=px;}
+            prev=now;previousValue=value;
+          }
+          c->mouseUp(at(220));
+          const bool released=c->needleNorm()==a->convertTo0to1(p.parameters().base(idx(id)));
+          refresh();
+          const bool end=prev==1.f&&a->getValue()==1.f&&previousValue==spec.maxValue&&p.parameters().base(idx(id))==spec.maxValue;
+          const bool undo=p.undo();
+          refresh();
+          const bool restored=undo&&!p.canUndo()&&p.snapshotState()==before;
+          const bool ok=!down&&!back&&!stalled&&!tooLarge&&needle==1.f&&released&&!early&&end&&restored;
+          tk::info("C1-PAS %d %s %s peak=%.10g px=%d repeats=%d exceeds=%d down=%d back=%d early=%d end=%d undo=%d catchups=%d start=%d stalled=%d released=%d",
+            tab,name.c_str(),ok?"PASS":"FAIL",peak,atPeak,flat,tooLarge,down,back,early,int(end),int(restored),catchups,start,stalled,int(released));
+          if(!ok)++failed;
+          check(restored,name.c_str());
+          a->setValueNotifyingHost(save);refresh();
+          tested.insert(name);
+        }
+      }
+    }
+    for(auto& id:seen)if(!tested.count(id))tk::info("C1-ABSENT %d %s",tab,id.c_str());
+    if(seen!=tested||tested.empty())++failed;
+    static constexpr int expected[]={12,57,82,316,60};
+    U1_REQUIRE(int(tested.size())==expected[tab]);
+    tk::info("C1-PAGE %d %d",tab,int(tested.size()));
+  }
+  check(!failed,("C1 courses en echec ou pages incompletes : "+std::to_string(failed)).c_str());
+}
+
+inline void silentHelp(){
+  Fixture f;
+  auto s=defaultState();
+  s.routes.clear();
+  for(auto id:{Id::Op1Mute,Id::Op2Mute,Id::Op3Mute,Id::Op4Mute})s.params[id]=1;
+  U1_REQUIRE(f.p->applyState(s));
+  for(int n:{0,1,16,17}){
+    visit(f.m,n<2?2:1,n);f.m.refreshNow();
+    auto& a=n<2?crossSurface(f.m):fmSurface(f.m);
+    auto& help=dynamic_cast<ui::help::Provider&>(a);
+    for(auto lang:{ui::help::Lang::Fr,ui::help::Lang::En}){
+      auto phrase=juce::String::fromUTF8(lang==ui::help::Lang::Fr?"Pour l'entendre, sortez-le des coulisses dans PLAY & MIX ou reliez-le à un opérateur entendu dans NETWORK.":"To hear it, bring it on stage in PLAY & MIX or link it to a heard operator in NETWORK.");
+      bool found=false;
+      for(int y=4;y<a.getHeight()&&!found;y+=12)for(int x=4;x<a.getWidth()&&!found;x+=16){
+        ui::help::Spot spot;
+        if(help.helpAt({x,y},lang,spot)&&(n<2||spot.ref.startsWith("ui.u1.fm.silent.")))
+          found=spot.states.contains(phrase)&&ui::help::compose(spot,lang).contains(phrase);
+      }
+      check(found,("aide FM/CROSS "+std::to_string(n)).c_str());
+    }
+  }
+}
+
 inline void verify() {
   const auto exercise=[](void (*fn)()) {
     try { fn(); return std::string{}; }
@@ -2499,24 +2876,26 @@ inline void verify() {
   const auto report=[](const char* id,const std::string& err,const char* description) {
     tk::result(id,err.empty(),"%s",err.empty()?description:err.c_str());
   };
+  report("U1-DRAG-01",exercise(matrixDrags)+exercise(continuousDrags),"AMOUNT 3 x 250 px, Maj, zero, crans, clavier et annulation. Cinq pages, 220 pas par course");
   report("U1-MX-01",exercise(matrixChecks),"0 a 64, 37 sources, 7 familles, prise commune, depliage, 7 courbes, VIA AMT et SMOOTH, clavier et annulations");
   report("U1-VIE-06",exercise(matrixReadings),"MATRIX 4 s avec et sans liaison, Via, macro, borne, TENSOR, filtre, 16/17 Audio et interruption");
   const auto modulation=exercise(modControls), series=exercise(modReadings);
   const auto geometry=exercise(bounds), shape=modulation+exercise(processControls)+exercise(layout)+exercise(fmLayout)+exercise(crossLayout), nav=exercise(processNavigation)+exercise(wtNavigation)+exercise(fmNavigation)+exercise(crossNavigation);
   const auto grid=exercise(crossGestures);
-  const auto edits=modulation+exercise(processArms)+exercise(gestures)+exercise(checkFmSelectors)+exercise(crossSelectors)+grid+exercise(fmStage), tips=exercise(bubbles), dots=exercise(dotted)+exercise(fmDotted);
+  const auto edits=modulation+exercise(processArms)+exercise(gestures)+exercise(checkFmSelectors)+exercise(crossSelectors)+grid+exercise(fmStage), tips=exercise(bubbles)+exercise(silentHelp), dots=exercise(dotted)+exercise(fmDotted);
   const auto timing=exercise(wtCost)+exercise(fmCost)+exercise(crossCost), model=series+exercise(projections)+exercise(crossReadings)+exercise(processReadings), flow=exercise(sequence);
+  const auto motion=exercise(fmMotion);
   report("U1-GEO-01",geometry+shape,"352 bornages, 72 vues WT, 72 FM, 72 CROSS, barre 1420 x 30 a (10,121), cadres et trois captures");
   report("U1-INV-01",shape+model,"W001-W032 : banque, 29 commandes, ordre, alerte, 63 options. FM : 90 commandes et 106 options. CROSS : 52 parametres et 14 options. PROCESS : 425 commandes, 54 MORE, 296 positions. MODULATION 99 commandes et 15 losanges, 159 positions");
   report("U1-LIS-01",shape,"CROSS 1272 commandes, 336 choix. WT 696 commandes, 1512 choix, 48 paires de legendes");
   report("U1-EN-01",shape+model,"CROSS 52 identifiants, WT 29 noms, 63 options et six titres, ordre et avertissement");
-  report("U1-HIT-01",nav+edits,"864 clics, 384 exterieurs, 35 couples CROSS, 16 cases FM et quatre gestes carte");
-  report("U1-KEY-01",nav+edits,"288 focus, deux directions, 63 + 106 + 14 valeurs et 12 boutons");
-  report("U1-HELP-01",nav+tips+shape+dots+grid,"35 triplets CROSS en FR et EN, 34 aides locales, 1728 points FR/EN, toutes les commandes");
-  report("U1-AUTO-01",edits,"63 + 106 + 14 valeurs, 16 gestes de scene, 12 rotatifs, quatre gestes carte, ordre et ID exacts");
+  report("U1-HIT-01",nav+edits,"792 clics, 384 exterieurs, 35 couples CROSS, 16 cases FM et quatre gestes carte");
+  report("U1-KEY-01",nav+edits,"264 focus, deux directions, 63 + 106 + 14 valeurs et 12 boutons");
+  report("U1-HELP-01",nav+tips+shape+dots+grid,"35 triplets CROSS en FR et EN, 34 aides locales, 1584 points FR/EN, toutes les commandes");
+  report("U1-AUTO-01",edits,"63 + 106 + 14 valeurs, 16 gestes de scene et 4 avec modulation, 12 rotatifs, quatre gestes carte, ordre et ID exacts");
   report("U1-UNDO-01",edits+nav,"Undo et Redo, changement de page, axe verrouille et navigation neutre");
   report("U1-DOT-01",dots,"X Y INTERP, A B ORDER F0 GAIN, PHASE SRC PROFILE, FM TUNE, MOD, COUPL, CHAR, PAN, modulation et retour");
-  report("U1-VIE-03",timing+flow,"banque 64 x 16, 1 et 64 liaisons, 72 series, profils 4/6/7 et arret");
+  report("U1-VIE-03",timing+flow+motion,"FM WAVE et HARMONICS 1/32 a 200 BPM, banque 64 x 16, 1 et 64 liaisons, 72 series, profils 4/6/7 et arret");
   report("U1-VIE-04",model,"PROCESS P3, CROSS X2 et X4, 90 projections, 8 combinaisons de domaines et ordre, trois vues");
   report("U1-VIE-05",series+flow,"MODULATION 10 fenetres de 4 s, 2 x 400 tirages, relances et interruptions. debut, 36 blocs, arret, reprise, masquage et reouverture par profil");
   report("U1-COUT-01",timing,"72 series de 30 et 8 reseau, x1/x2, p95 anime < 33.33 ms, 18 x 60 refresh stables");

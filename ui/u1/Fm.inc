@@ -177,25 +177,49 @@ class MixStage final : public juce::Component, public help::Provider {
   Stage::Position pointer{};
   std::unique_ptr<ParamLink> pan,level;
   Stage geometry() const { return {0.f,0.f,float(getWidth()),float(getHeight())}; }
-  Stage::Layout layout() const {
+  Stage::Layout painted{};
+  bool hasImage=false;
+  std::array<Stage::Mix,4> requested{};
+  std::array<Stage::Mix,4> positions() const {
     std::array<Stage::Mix,4> values{};
-    for(int i=0;i<4;++i) values[i]={ctx.proc.parameters().base(idx(panIds[i])),ctx.proc.parameters().base(idx(levels[i]))};
-    return geometry().layout(values,dragging?held:-1,pointer);
+    const bool live=DisplayPrefs::reactive() && ctx.watch.published();
+    for(int i=0;i<4;++i) {
+      auto read=[&](P id) {
+        const auto base=ctx.proc.parameters().base(idx(id));
+        if(dragging && held==i) return base;
+        return FlowReader::publishedValue(ctx.proc.telemetry(),idx(id),base,live);
+      };
+      values[i]={read(panIds[i]),read(levels[i])};
+    }
+    return values;
   }
+  Stage::Layout layout() const { return geometry().layout(positions(),dragging?held:-1,pointer); }
+  // An audio block may have arrived after the last actual paint.
+  Stage::Layout hitLayout() const { return hasImage?painted:layout(); }
  public:
   explicit MixStage(UiContext& c):ctx(c) { setComponentID("u1.fm.stage"); setTitle("STAGE"); }
   ~MixStage() override { finish(); }
+  void refresh() {
+    const auto now=positions();
+    for(int i=0;i<4;++i)
+      if(now[i].level!=requested[i].level || now[i].pan!=requested[i].pan) {
+        requested=now;
+        repaint();
+        return;
+      }
+  }
+  void resized() override { hasImage=false; }
   void finish() {
     held=-1;
     dragging=false;
     if(level) { level->end(); level.reset(); }
     if(pan) { pan->end(); pan.reset(); }
   }
-  void visibilityChanged() override { if(!isShowing()) finish(); }
+  void visibilityChanged() override { if(!isShowing()) { finish(); hasImage=false; } }
   void mouseDown(const juce::MouseEvent& e) override {
     finish();
     if(e.mods.isLeftButtonDown()&&!e.mods.isPopupMenu())
-      held=Stage::hit(layout(),{e.position.x,e.position.y});
+      held=Stage::hit(hitLayout(),{e.position.x,e.position.y});
   }
   void mouseDrag(const juce::MouseEvent& e) override {
     if(held<0 || (!dragging && e.getDistanceFromDragStart()<3)) return;
@@ -217,7 +241,7 @@ class MixStage final : public juce::Component, public help::Provider {
   }
   void mouseUp(const juce::MouseEvent&) override { finish(); repaint(); }
   bool helpAt(juce::Point<int> p,help::Lang lang,help::Spot& s) const override {
-    auto balls=layout();
+    auto balls=hitLayout();
     int n=Stage::hit(balls,{float(p.x),float(p.y)});
     auto you=geometry().listener();
     if(n>=0) {
@@ -261,7 +285,9 @@ class MixStage final : public juce::Component, public help::Provider {
     text(g,{int(c.x+radius)-12,int(c.y),12,19},"R",10,silver,true);
     text(g,{14,getHeight()-46,94,15},"BACKSTAGE",9,silver,true);
     drawListener(g,st);
-    const auto balls=layout();
+    painted=layout();
+    hasImage=true;
+    const auto& balls=painted;
     const auto v=ctx.proc.parameters().values();
     for(int k=0;k<=4;++k) {
       const int i=k==4?held:k;
@@ -306,15 +332,14 @@ struct Capture {
   uint32_t fm=0,wt=0;
   enum class State { Idle, Playing, Unavailable };
   State state=State::Idle;
-  bool wanted=false;
-  double next=0,rate=0,hz=0,drawnRate=0;
+  bool wanted=false,played=false;
+  double last=0,tail=0,rate=0,hz=0,drawnRate=0;
   void release(UiContext& ctx) {
     if(wanted) setNetScopeDemand(ctx.proc,this,false);
-    wanted=false; state=State::Idle; next=rate=hz=drawnRate=0;
+    wanted=false; state=State::Idle; last=tail=rate=hz=drawnRate=0;
     shown.mode=-1;
   }
-  // Pixel offsets from the centre line (or bar heights). In 3D the seven
-  // layers reuse overlapping slices of the same 512 ordinates.
+  // Pixel offsets from the centre line (or bar heights).
   struct Plot {
     std::array<std::array<float,count>,2> y{};
     int mode=-1, height=0, size=0;
@@ -322,7 +347,7 @@ struct Capture {
   } shown;
   static R plotArea(R r) { return r.reduced(15,12).withTrimmedTop(24); }
 
-  bool project(R r,int mode,float scale,bool force,
+  void project(R r,int mode,float memory,
                const std::array<float,count>& frame,double pitch,double fs) {
     Plot candidate;
     candidate.mode=mode;
@@ -348,30 +373,28 @@ struct Capture {
           y[h-1]=std::min(1.,std::hypot(re,im)*2./(count*peak))*(candidate.height-20);
         }
       } else {
-        const float span=.45f*candidate.height-(mode==2?24:0);
+        const float span=.45f*candidate.height;
         for(int i=0;i<count;++i) y[i]=sample(i)*span/peak;
       }
     }
-    bool changed=force || mode!=shown.mode || candidate.height!=shown.height ||
-                 pitch!=shown.pitch || candidate.size!=shown.size;
-    for(int k=0;k<2 && !changed;++k)
-      for(int i=0;i<candidate.size;++i)
-        if(std::abs(candidate.y[k][i]-shown.y[k][i])*scale>=1.f) {changed=true;break;}
-    // Keep the last displayed geometry so sub-pixel motion accumulates.
-    if(changed) shown=candidate;
-    return changed;
+    // Mix in display space, including the individual harmonic heights.
+    if(shown.mode==mode && shown.height==candidate.height)
+      for(int k=0;k<2;++k)
+        for(int i=0;i<candidate.size;++i)
+          candidate.y[k][i]+=memory*(shown.y[k][i]-candidate.y[k][i]);
+    shown=candidate;
   }
   static R prompt(R r) { return r.reduced(10,0).withTrimmedTop(27).withHeight(10); }
-  R update(UiContext& ctx,R bounds,int mode,const juce::Component& screen) {
+  R update(UiContext& ctx,R bounds,int mode) {
     const auto previous=state;
     auto unavailable=[&]() {
       state=State::Unavailable;
+      shown.mode=-1;
+      last=0;
       return previous==state?R{}:bounds;
     };
     auto& t=ctx.proc.telemetry();
     if(!DisplayPrefs::reactive()) { release(ctx); return unavailable(); }
-    const double now=juce::Time::getMillisecondCounterHiRes();
-    if(now<next) return {};
     const auto a=t.fmScope.write.load(), b=t.wtScope.write.load();
     const auto fs=t.engineRate.load();
     if(!wanted) {
@@ -379,36 +402,49 @@ struct Capture {
       wanted=true; rate=fs; fm=a; wt=b;
       return {};
     }
-    if(!ctx.watch.live() || a!=b || fm!=wt || (rate>0 && fs!=rate)) {
+    if(!ctx.watch.live() || (rate>0 && fs!=rate)) {
       fm=a; wt=b; rate=fs;
-      if(next==0 && !ctx.watch.published() && a==b) return {};
+      if(!last && !ctx.watch.published()) return {};
       return unavailable();
     }
     rate=fs;
-    // Poll during priming, without delaying the first complete window.
     if(rate<=0 || !std::isfinite(rate)) return unavailable();
-    if(a-fm<count || b-wt<count) return next==0?R{}:unavailable();
+    // A second refresh in the same editor tick, or a block in flight,
+    // is not a loss of signal. Wait for a complete window.
+    if(a!=b || a-fm<count || b-wt<count) return {};
     const auto pitch=t.noteHz.load();
+    const double now=juce::Time::getMillisecondCounterHiRes();
+    constexpr double persistence=60.;
+    const float memory=last>0 ? float(std::exp(-(now-last)/persistence)) : 0.f;
+    if(!(pitch>0)) {
+      fm=a; wt=b; last=now;
+      state=State::Idle;
+      if(shown.mode<0) return previous==State::Unavailable?bounds:R{};
+      if(previous==State::Playing) tail=now;
+      // Five time constants. Stop requesting damage after the final clear.
+      if(now-tail>=5*persistence) shown.mode=-1;
+      else for(auto& trace:shown.y) for(auto& value:trace) value*=memory;
+      return bounds;
+    }
     std::array<float,count> frame{};
+    // Trigger on a rising zero crossing in the newest complete period.
+    // Never use samples older than the start of this capture.
+    auto sample=[&](uint32_t pos) { return t.fmScope.data[pos%ScopeRing::kSize].load(); };
+    const auto extra=std::min({a-fm-count,uint32_t(ScopeRing::kSize-count),
+                               uint32_t(std::min(double(ScopeRing::kSize),std::ceil(rate/pitch)))});
+    uint32_t start=a-count;
+    for(uint32_t n=1;n<=extra;++n)
+      if(sample(a-count-n)<=0 && sample(a-count-n+1)>0) { start=a-count-n+1; break; }
     for(unsigned i=0;i<count;++i) {
-      frame[i]=t.fmScope.data[(a-count+i)%ScopeRing::kSize].load();
+      frame[i]=sample(start+i);
       if(!std::isfinite(frame[i])) return unavailable();
     }
-    if(t.fmScope.write.load()!=a || t.wtScope.write.load()!=b || t.engineRate.load()!=fs || t.noteHz.load()!=pitch)
-      return unavailable();
-    fm=a; wt=b; next=now+100.;
-    if(!(pitch>0)) {
-      // The oscillators run upstream of AMP. Never replace the displayed
-      // window with their free-running output after the note ends.
-      state=State::Idle;
-      if(previous==State::Playing) return prompt(bounds);
-      return previous==State::Unavailable?bounds:R{};
-    }
+    if(t.fmScope.write.load()-start>ScopeRing::kSize || t.wtScope.write.load()-start>ScopeRing::kSize ||
+       t.engineRate.load()!=fs || t.noteHz.load()!=pitch) return {};
+    fm=a; wt=b; last=now;
     state=State::Playing;
-    const auto* peer=screen.getPeer();
-    const float scale=juce::Component::getApproximateScaleFactorForComponent(&screen)*
-                      (peer?float(peer->getPlatformScaleFactor()):1.f);
-    if(!project(bounds,mode,scale,previous!=state,frame,pitch,rate)) return {};
+    played=true;
+    project(bounds,mode,memory,frame,pitch,rate);
     data=frame; hz=pitch; drawnRate=rate;
     return bounds;
   }
@@ -420,12 +456,15 @@ struct Capture {
     text(g,{r.getRight()-36,r.getY()+6,32,22},"EFF",9,day::orange,true);
     const auto plot=plotArea(r);
     if(state==State::Unavailable) { text(g,plot,S::fromUTF8("—"),15,silver,true,true); return; }
-    if(state==State::Idle) {
+    if(!played) {
       text(g,prompt(r),help::line("fm.no_note",help::Lang::En),11,light,false,true);
-      if(shown.mode<0) return;
     }
+    if(shown.mode<0) return;
     // A view change or resize can be painted between two capture ticks.
-    if(mode!=shown.mode || plot.getHeight()!=shown.height) project(r,mode,1.f,true,data,hz,drawnRate);
+    if(mode!=shown.mode || plot.getHeight()!=shown.height) {
+      if(state==State::Idle) return;
+      project(r,mode,0.f,data,hz,drawnRate);
+    }
     auto centre=plot.getCentreY();
     g.setColour(silver.withAlpha(.22f));
     g.drawHorizontalLine(centre,plot.getX(),plot.getRight());
@@ -442,17 +481,14 @@ struct Capture {
       }
       return;
     }
-    const int layers=mode==2?7:1;
-    for(int z=layers-1;z>=0;--z) for(bool reference:{true,false}) {
-      if(reference && hz<=0) continue;
+    for(bool reference:{true,false}) {
       juce::Path line;
-      const int length=count-32*(layers-1);
-      for(int i=0;i<length;++i) {
-        float x=plot.getX()+z*9+(plot.getWidth()-9*(layers-1))*float(i)/(length-1);
-        float y=centre+(layers-1)*4-z*8-shown.y[reference][i+32*(layers-1-z)];
+      for(int i=0;i<count;++i) {
+        float x=plot.getX()+plot.getWidth()*float(i)/(count-1);
+        float y=centre-shown.y[reference][i];
         if(!i) line.startNewSubPath(x,y); else line.lineTo(x,y);
       }
-      g.setColour((reference?silver:day::orange).withAlpha((reference?.58f:1.f)/(1.f+z*.55f)));
+      g.setColour((reference?silver:day::orange).withAlpha(reference?.58f:1.f));
       g.strokePath(line,juce::PathStrokeType(reference?1.f:1.75f));
     }
   }
@@ -559,7 +595,17 @@ class Page final : public OpticalDisplay, public help::Provider {
     }
   }
   void close() { finish(); capture.release(ctx); dirty=true; }
-  void background() { if(!isShowing() && capture.wanted) close(); }
+  void background() {
+    if(!isShowing() && capture.wanted) close();
+    if(!capture.played && ctx.watch.live()) {
+      // A short note may be in release before the first display tick.
+      const auto& t=ctx.proc.telemetry();
+      if(t.noteHz.load()>0 || FlowReader::ampLevel(t)>0) {
+        capture.played=true;
+        if(isShowing()) repaint(Capture::prompt(wave));
+      }
+    }
+  }
   void visibilityChanged() override { if(!isShowing()) close(); else refresh(); }
   void select(int n) {
     if(n==sub || n<0 || n>=3) return;
@@ -624,7 +670,8 @@ class Page final : public OpticalDisplay, public help::Provider {
   }
   void refresh() {
     if(!isShowing()) return;
-    const auto damage=capture.update(ctx,wave,modes[sub],*this);
+    if(sub==2) stage.refresh();
+    const auto damage=capture.update(ctx,wave,modes[sub]);
     if(!damage.isEmpty()) repaint(damage);
     const auto params=ctx.proc.parameters().values();
     const auto routes=ctx.proc.currentRoutes();
@@ -753,13 +800,13 @@ class Page final : public OpticalDisplay, public help::Provider {
   bool helpAt(juce::Point<int> p,help::Lang lang,help::Spot& s) const override {
     auto line=[&](S key){s.states.add(help::line(("fm."+key).toRawUTF8(),lang));};
     if(wave.contains(p)) {
-      s.ref=ref(modes[sub]==1?"harmonics":modes[sub]==2?"prism":"wave");
+      s.ref=ref(modes[sub]==1?"harmonics":"wave");
       if(p.y<wave.getY()+30 && p.x>=wave.getRight()-160) {
         s.ref=ref(p.x<wave.getRight()-118?"sine":"output");
         if(p.x>=wave.getRight()-36) line("effective");
       }
       if(capture.state==Capture::State::Unavailable) line("unavailable");
-      else if(capture.state==Capture::State::Idle) line("no_note");
+      else if(!capture.played) line("no_note");
       return true;
     }
     if(!sub) {
@@ -821,12 +868,14 @@ class Page final : public OpticalDisplay, public help::Provider {
         s.ref=ref("pitch"+suffix(i));
         auto q=ratio(i);
         if(!std::isfinite(q)) line("no_pitch"); else if(q<.25 || q>16) line("outside");
-        if(!useful.active(tunes[i])) line("unused");
+        if(!useful.active(tunes[i])) {line("unused");line("hear");}
       }
       return true;
     }
     for(int i=0;i<4;++i) if(card[i].contains(p) && p.y<card[i].getY()+42) {
-      s.ref=ref(roles[i].helpKey); return true;
+      s.ref=ref(roles[i].helpKey);
+      if(roles[i].helpKey.startsWith("silent"))line("hear");
+      return true;
     }
     return false;
   }

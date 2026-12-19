@@ -74,7 +74,7 @@ struct MatrixPage::Impl {
         return;
       }
       o_.page.selectLink(o_.rows[static_cast<size_t>(row)].r.id);
-      if (e.getNumberOfClicks() > 1) return;  // double-clic : saisie (mouseDoubleClick)
+      if (e.getNumberOfClicks() > 1) return;  // double-clic : dose nulle
       switch (col) {
         case 0: o_.page.toggleOn(row); break;
         case 1: o_.showMenu(row, 1); break;
@@ -94,31 +94,54 @@ struct MatrixPage::Impl {
       repaint();
     }
     void mouseDrag(const juce::MouseEvent& e) override {
-      if (dragRow_ < 0) return;
+      if (!inGesture()) return;
       if(dragRow_>=int(o_.rows.size()) || o_.rows[dragRow_].r.id!=dragId_ || o_.selected!=dragId_){closeGesture();return;}
-      // même règle que l'anneau (O-1j) : le déplacement jusqu'à cet événement compte au rythme d'avant
-      const double fine = dragFine_ ? tok::fineFactor : 1.0;
-      const float raw = juce::jlimit(-1.0f, 1.0f, dragStartDepth_ + static_cast<float>((e.position.x - dragStart_.x) * perPx_ * fine));
-      if (e.mods.isShiftDown() != dragFine_) {
-        dragFine_ = e.mods.isShiftDown();
-        dragStart_ = e.position;
-        dragStartDepth_ = raw;
+      auto r=o_.rows[dragRow_].r;
+      const float distance=vertical_?dragStart_.y-e.position.y:e.position.x-dragStart_.x;
+      if(field_==Amount){
+        const auto scale=dragFine_ ? tok::fineFactor : 1.0;
+        r.depth=juce::jlimit(-1.f,1.f,float(dragStartDepth_+distance*scale*2./250.));
+        if(e.mods.isShiftDown()!=dragFine_){
+          dragFine_=e.mods.isShiftDown();dragStart_=e.position;dragStartDepth_=r.depth;
+        }
+      }else{
+        int crossed=0;
+        const int steps=juce::roundToInt(distance/18.f);
+        float value=dragStartDepth_;
+        const int n=field_==Part?4:5;
+        for(int k=0;k<n&&steps;k++){
+          int j=steps>0?k:n-1-k;
+          float option=field_==Part?.25f*(j+1):kSmoothMs[j];
+          if((option-dragStartDepth_)*steps<=0)continue;
+          value=option;
+          if(++crossed>=std::abs(steps))break;
+        }
+        if(field_==Part)r.viaAmount=value;else r.smoothMs=value;
       }
-      if (raw == dragDepth_) return;
-      dragDepth_ = raw;
-      auto r = o_.rows[static_cast<size_t>(dragRow_)].r;
-      r.depth = raw;
-      if(!o_.ctx.proc.modUpdateLive(r).ok){closeGesture();return;}
-      for(auto& route:o_.state.routes)if(route.id==r.id)route.depth=raw;
-      o_.buttons[Amount]->repaint();o_.neural.image={};o_.neural.repaint();
-      o_.rows[static_cast<size_t>(dragRow_)].r.depth = raw;  // aperçu de la rangée pendant le geste
-      o_.rows[static_cast<size_t>(dragRow_)].cells[2] = signedPercent(raw);
-      repaint();
+      auto& row=o_.rows[dragRow_];
+      if(r==row.r)return;
+      const auto result=o_.ctx.proc.modUpdateLive(r);
+      if(!result.ok){
+        o_.refusal=engineText(result.error);o_.page.repaint(o_.footer);
+        return; // Keep the grab and retry from the original point on the next movement.
+      }
+      if(o_.refusal.isNotEmpty()){o_.refusal.clear();o_.page.repaint(o_.footer);}
+      row.r=r;
+      for(auto& route:o_.state.routes)if(route.id==r.id)route=r;
+      // Publish our own edit before the 10 Hz poll. A genuine external
+      // revision must still interrupt the gesture.
+      o_.ctx.mod=o_.state;
+      o_.revision=++o_.ctx.modRevision;
+      row.cells[2]=signedPercent(r.depth);
+      if(field_==Part)row.cells[6]=juce::String(modSourceLabel(r.via))+u(" · ")+signedPercent(r.viaAmount).trimCharactersAtStart("+");
+      auto& control=*o_.buttons[field_];
+      control.setDescription(field_==Amount?row.cells[2]:field_==Part?signedPercent(r.viaAmount):S(r.smoothMs)+" ms");
+      control.repaint();o_.neural.image={};o_.neural.repaint();repaint();
     }
     void mouseUp(const juce::MouseEvent&) override { closeGesture(); }
     void mouseDoubleClick(const juce::MouseEvent& e) override {
       const auto [row, col] = o_.cellAt(e.getPosition());
-      if (row >= 0 && row < static_cast<int>(o_.rows.size()) && col == 2) beginEntry(row);
+      if (row >= 0 && row < static_cast<int>(o_.rows.size()) && col == 2) resetAmount(row);
     }
     bool keyPressed(const juce::KeyPress& k) override {
       const int n = static_cast<int>(o_.rows.size());
@@ -177,15 +200,20 @@ struct MatrixPage::Impl {
 
    public:
     unsigned dragId_=0;
-    void beginGesture(int row, const juce::MouseEvent& e) {
-      const auto bar = o_.amountBar(row);
-      perPx_ = 2.0 / std::max(20.0, static_cast<double>(bar.getWidth()));  // barre entière = -100 % à +100 %
-      dragRow_ = row;
-      dragId_ = o_.rows[row].r.id;
-      dragStart_ = e.position;
-      dragFine_ = e.mods.isShiftDown();
-      dragStartDepth_ = dragDepth_ = o_.rows[static_cast<size_t>(row)].r.depth;
+    void beginGesture(int row,const juce::MouseEvent& e,int field=Amount,bool vertical=false){
+      closeGesture();
+      const auto& r=o_.rows[row].r;
+      if(field==Part&&r.via==ModSource::None)return;
+      field_=field;vertical_=vertical;dragRow_=row;dragId_=r.id;
+      dragStart_=e.position;dragFine_=e.mods.isShiftDown();
+      dragStartDepth_=field==Amount?r.depth:field==Part?r.viaAmount:r.smoothMs;
       o_.ctx.proc.modGestureBegin();
+    }
+    void resetAmount(int row){
+      closeGesture();
+      if(row<0||row>=int(o_.rows.size()))return;
+      auto r=o_.rows[row].r;
+      if(r.depth!=0.f){r.depth=0.f;o_.apply(r);}
     }
     void beginEntry(int row) {
       closeEntry();
@@ -210,8 +238,9 @@ struct MatrixPage::Impl {
     int dragRow_ = -1;
     juce::Point<float> dragStart_;
     bool dragFine_ = false;
-    float dragStartDepth_ = 0.0f, dragDepth_ = 0.0f;
-    double perPx_ = 0.01;
+    float dragStartDepth_ = 0.0f;
+    int field_=Amount;
+    bool vertical_=false;
     std::unique_ptr<juce::TextEditor> entry_;
   };
 
@@ -429,7 +458,7 @@ struct MatrixPage::Impl {
         expanded=d==expanded?-1:d;offset=0;o.rebuildScene();return;
       }
       if(auto id=badgeAt(e.position)){
-        o.page.selectLink(id);gesture=id;o.table.beginGesture(o.rowOf(id),e);return;
+        o.page.selectLink(id);if(e.getNumberOfClicks()==1){gesture=id;o.table.beginGesture(o.rowOf(id),e);}return;
       }
       for(int i=1;i<kNumModSources;i++)if(ports[i].contains(pt)){from=i;end=e.position;return;}
       for(auto& [key,box]:targets)if(box.contains(pt)){choose(0,key);return;}
@@ -447,7 +476,10 @@ struct MatrixPage::Impl {
       if(e.getDistanceFromDragStart()<4)choose(key,-1);
       else if(int d=groupAt(e.position);d>=0)o.cableMenu(ModSource(key),d);
     }
-    void mouseDoubleClick(const juce::MouseEvent& e)override{if(auto id=at(e.position))o.page.selectLink(id);}
+    void mouseDoubleClick(const juce::MouseEvent& e)override{
+      if(auto id=badgeAt(e.position)){gesture=0;o.table.resetAmount(o.rowOf(id));}
+      else if(auto id=at(e.position))o.page.selectLink(id);
+    }
     bool keyPressed(const juce::KeyPress& key)override{
       if(key==juce::KeyPress::escapeKey&&(from||gesture)){from=0;gesture=0;o.table.closeGesture();repaint();return true;}
       return NeuralView::keyPressed(key);
@@ -574,19 +606,28 @@ struct MatrixPage::Impl {
       onClick=[this]{o.action(index);};
     }
     void paintButton(G& g,bool,bool)override{o.paintField(g,index,getLocalBounds());}
+    bool wheel()const{return index==Amount||index==Part||index==Smooth;}
+    bool turned=false;
     void mouseDown(const juce::MouseEvent& e)override{
-      if(index!=Amount)return Button::mouseDown(e);
+      if(!wheel())return Button::mouseDown(e);
+      turned=false;
       grabKeyboardFocus();int row=o.rowOf(o.selected);
-      if(row>=0&&e.getNumberOfClicks()==1)o.table.beginGesture(row,e);
+      if(row>=0&&e.getNumberOfClicks()==1)o.table.beginGesture(row,e,index,true);
     }
     void mouseDrag(const juce::MouseEvent& e)override{
-      if(index!=Amount)return Button::mouseDrag(e);
-      o.table.mouseDrag(e.withNewPosition(P{float(e.getMouseDownX()-e.getDistanceFromDragStartY()),e.position.y}));
+      if(!wheel())return Button::mouseDrag(e);
+      if(std::abs(e.getDistanceFromDragStartY())>=9)turned=true;
+      o.table.mouseDrag(e);
     }
     void mouseUp(const juce::MouseEvent& e)override{
-      if(index==Amount)o.table.closeGesture();else Button::mouseUp(e);
+      if(!wheel())return Button::mouseUp(e);
+      const bool menu=index!=Amount&&o.table.inGesture()&&!turned&&!e.mouseWasDraggedSinceMouseDown()&&getLocalBounds().contains(e.getPosition());
+      o.table.closeGesture();
+      if(menu)o.action(index);
     }
-    void mouseDoubleClick(const juce::MouseEvent&)override{if(index==Amount)o.action(index);}
+    void mouseDoubleClick(const juce::MouseEvent&)override{
+      if(index==Amount)o.table.resetAmount(o.rowOf(o.selected));
+    }
     bool keyPressed(const juce::KeyPress& k)override{
       if(k==juce::KeyPress::returnKey||k==juce::KeyPress::spaceKey){o.action(index);return true;}
       int d=k==juce::KeyPress::rightKey||k==juce::KeyPress::upKey?1:k==juce::KeyPress::leftKey||k==juce::KeyPress::downKey?-1:0;
@@ -680,6 +721,7 @@ struct MatrixPage::Impl {
       b.repaint();
     }
     if(visible){
+      buttons[Part]->setEnabled(r->via!=ModSource::None);
       buttons[Src]->setDescription(modSourceLabel(r->source));
       buttons[Dest]->setDescription(paramSpec(r->dest).name);
       buttons[Via]->setDescription(r->via==ModSource::None?"None":modSourceLabel(r->via));
@@ -749,7 +791,8 @@ struct MatrixPage::Impl {
     auto dial=b.removeFromTop(size+4).withSizeKeepingCentre(size,size).toFloat();
     auto c=dial.getCentre();
     auto val=!r?0.f:big?.5f+.5f*r->depth:k==Mode?float(bipolar):k==Rate?float(audio):
-      k==Part?r->viaAmount:std::min(1.f,r->smoothMs/200);
+      k==Part?juce::jlimit(0.f,1.f,(r->viaAmount-.25f)/.75f):std::min(1.f,r->smoothMs/200);
+    if(k==Smooth&&r)for(int j=0;j<5;j++)if(r->smoothMs==kSmoothMs[j])val=j*.25f;
     g.setColour(juce::Colour(0x44333d42));g.fillEllipse(dial.translated(0,2));
     g.setColour(big?day::graphite:juce::Colours::white);g.fillEllipse(dial);
     g.setColour(dim);g.drawEllipse(dial,1.3f);
