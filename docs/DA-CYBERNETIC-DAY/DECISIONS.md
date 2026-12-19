@@ -2378,3 +2378,8 @@ Question : « MATRIX : LFO 1 va vers X et CUTOFF, la ligne CUTOFF est choisie. V
 Question : « MATRIX : quand la liste est agrandie, il ne reste que 62 pixels pour les câbles, alors que le minimum est 180. Que fait-on ? » — Réponse : « Claude fixe une limite haute (Recommandé) ». Limite fixée par Claude : la poignée ne monte jamais au-delà de la position qui laisse 180 px au réseau.
 Question : « MATRIX : la pastille sur le câble montre « 25 % » ; la liste et la carte nomment LFO 1 et CUTOFF. Où vérifier l'identité complète d'une liaison ? » — Réponse : « Pastille + ligne + carte (Recommandé) ».
 Décision : envois A4 à A7 autorisés et enchaînés (consigne CONSIGNE-CODEX-U1-A4-A7.md), bulles relues par Claude seul sans arrêt de Codex, aucune publication par Codex ; toutes les questions du plan pour A4 à A7 closes.
+
+### 19 décembre 2026, 7 h 33 · A3 FM, essai du propriétaire dans Reason
+Essai privé de 270d97d0 (try_workflow_macos.sh, pluginval rigueur 10 PASS), installé par le propriétaire. Contrôle visuel de Claude dans Reason à la demande du propriétaire (« prend la main pour faire les control dont tu as besoin ») : trois onglets FM affichés sans texte coupé, scène et casque YOU dégagés, ENABLE et MUTE à deux crans, FM WAVE figé avec le message validé ; son, gestes et ressenti laissés au jugement du propriétaire.
+Message du propriétaire : « je valide tout , c'est super »
+Décision : page FM (envoi A3) validée à l'essai par le propriétaire. Envois A4 à A7 autorisés (consigne CONSIGNE-CODEX-U1-A4-A7.md).
