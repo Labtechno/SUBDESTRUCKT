@@ -135,7 +135,7 @@ def chain(c, x, y, w):
     sel(c, sx + 184, fy + 70, 'EXC', ['OFF', 'NOTE', 'MANUAL'], 1, FC, w=92)
     knobs(c, sx + 290, fy + 76, [('EXC LVL', '0.50', 0.5), ('SPREAD', '0.20', 0.2), ('MIX', '1.00', 1.0), ('OUT', '0.0 dB', 0.5, 'normal', True)], FC)
     sel(c, sx + 290 + 4 * KW, fy + 70, 'ARM', ['OFF', 'ON'], 0, FC, w=70)
-    mini(c, x + w - SW - 12, fy + 58, SW, 104, FLT, IN, FC)
+    mini(c, x + w - SW - 12, fy + 36, SW, 104, FLT, IN, FC)
     down_arrow(c, cx, fy + 178, fy + 192)
 
     # DESTRUCT 1 · D2 Glitch Buffer (11 réglages)
@@ -148,7 +148,7 @@ def chain(c, x, y, w):
     sep(c, sx, dy + 74)
     knobs(c, sx + 6, dy + 76, [('MIX', '0.70', 0.7), ('OUT', '0.0 dB', 0.5, 'normal', True)], D1C)
     sel(c, sx + 6 + 2 * KW, dy + 70, 'ARM', ['OFF', 'ON'], 0, D1C, w=70)
-    mini(c, x + w - SW - 12, dy + 58, SW, 104, GLI, FLT, D1C)
+    mini(c, x + w - SW - 12, dy + 36, SW, 104, GLI, FLT, D1C)
     down_arrow(c, cx, dy + 178, dy + 192)
 
     # DESTRUCT 2 · Y1 Transient Destroyer (10 réglages)
@@ -159,7 +159,7 @@ def chain(c, x, y, w):
     sx = x + 14 + 8 * KW + 4
     sep(c, sx, ey + 74)
     knobs(c, sx + 6, ey + 76, [('MIX', '1.00', 1.0), ('OUT', '-1.5 dB', 0.45, 'normal', True)], D2C)
-    mini(c, x + w - SW - 12, ey + 58, SW, 104, TRS, GLI, D2C)
+    mini(c, x + w - SW - 12, ey + 36, SW, 104, TRS, GLI, D2C)
     down_arrow(c, cx, ey + 178, ey + 192)
 
     # OUTPUT & ACTIONS : dernier maillon
