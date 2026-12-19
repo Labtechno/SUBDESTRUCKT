@@ -2504,3 +2504,7 @@ Explication de Claude : OP3 et OP4 ne s'entendent pas (réseau Cascade : seul OP
 Question : « Quand un opérateur est « no effect » parce qu'il est muet (CROSS, cartes OP de FM…), que doit afficher l'écran ? »
 Réponse du propriétaire : « Garder « no effect » ».
 Décision : l'affichage « no effect » est conservé tel quel ; aucune modification du produit pour ce point.
+Précision de Claude : la bulle actuelle dit pourquoi l'opérateur est sans effet, pas comment y remédier.
+Question : « On ajoute à la bulle d'aide de « no effect » la façon de faire agir l'opérateur, sans rien changer à l'écran ? Ex. : « Pour l'entendre, sortez-le des coulisses dans PLAY & MIX ou reliez-le à un opérateur entendu dans NETWORK. » »
+Réponse du propriétaire (19 h 28) : « Oui, ajouter la phrase (Recommandé) ».
+Décision : les bulles qui expliquent l'état « no effect » d'un opérateur muet (CROSS WT→FM et FM→WT, cartes OP de FM) reçoivent la phrase FR « Pour l'entendre, sortez-le des coulisses dans PLAY & MIX ou reliez-le à un opérateur entendu dans NETWORK. » et son équivalent EN « To hear it, bring it on stage in PLAY & MIX or link it to a heard operator in NETWORK. » ; textes seulement (règle 1 pour les contrôles des bulles), écran inchangé.
