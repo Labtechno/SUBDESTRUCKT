@@ -2445,3 +2445,8 @@ Décision (complète celle de 18 h 01) : FM WAVE fond chaque nouvelle forme dans
 ### 19 décembre 2026, 18 h 07 · problème 1, rémanence permanente
 Message du propriétaire : « Non pas problème 2 . Je veux de la rémanence par défaut peux importe le BPM et peux importe la signature rytmique »
 Décision (précise celle de 18 h 06) : la rémanence d'environ 60 ms de FM WAVE est toujours active, quels que soient le tempo, la division rythmique, la source des notes (TENSOR, clavier MIDI) ou leur durée ; aucun seuil de vitesse, aucun réglage pour la couper.
+
+### 19 décembre 2026, 18 h 09 · problème 1 validé sur exemple
+Message du propriétaire : « je veux un exemple » ; exemple animé de Claude du comportement définitif de FM WAVE (tempo de 60 à 220 BPM, divisions de 1/4 à 1/32 avec triolets, note tenue avec INTENSITY, arrêt).
+Message du propriétaire : « ok je valide »
+Décision : comportement de FM WAVE validé sur exemple (forme calée de 30 à 60 images par seconde, rémanence permanente d'environ 60 ms, atténuation entre les notes puis immobilité sans repeint, « Play a note » seulement avant la première note) ; essai final dans Reason après codage ; à inclure dans la consigne commune des retours d'essai.
