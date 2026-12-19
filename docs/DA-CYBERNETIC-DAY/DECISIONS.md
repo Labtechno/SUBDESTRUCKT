@@ -2516,3 +2516,11 @@ Question : « PROCESS : on part sur ma solution (…) ? » — Réponse : « On 
 Question : « Type du filtre et des DESTRUCT : quel contrôle ? » — Réponse : « Menu déroulant avec les noms (Recommandé) ».
 Question : « Un module sur OFF : » — Réponse : « A et je pense que le cadran wave est beaucoup trop grand , voir pour le reduire de moitié . les courbes de chaque effet mérite d'etre plus épaisses »
 Décisions : aucun code pour l'instant ; maquette de PROCESS par Claude ; type des FILTER et DESTRUCT en menu déroulant avec les noms ; un module = un seul rectangle avec tous ses réglages ; panneau SELECTED MODULE supprimé ; module sur OFF replié sur une ligne ; écran d'onde réduit environ de moitié ; tracés des modules plus épais ; ordonnancement des développements établi à la fin des retours. Décisions P001–P003 (codes et rotatif) remplacées pour PROCESS.
+
+### 19 décembre 2026, 19 h 49 · problème 4, maquette PROCESS V3 validée
+Maquette de Claude, première version de la page entière (modules sur deux tiers de la largeur). Question : « Cette organisation de PROCESS (…) : c'est la bonne direction pour la maquette définitive ? » — Réponse du propriétaire : « Bonne direction mais je veux une maquette avec le remplissage maximum . C'est a dire les 3 effet activé dans la chaine avec les effet qui ont le plus de control/paramètres . »
+Question : « La place libre en bas à droite : » — Réponse : « La laisser aérée (Recommandé) ».
+Maquette U1-PROCESS-V3 (docs/REFONTE-UI/maquettes/U1-PROCESS-V3.png, script u1_process_v3.py) : GLOBAL CHAIN, FILTER F4 Modal (17 réglages), DESTRUCT 1 D2 Glitch Buffer (11), DESTRUCT 2 Y1 Transient Destroyer (10), tout à 1440 × 900 sans défilement.
+Question : « Maquette PROCESS V3 (GLOBAL CHAIN, 3 modules au maximum de réglages) : vous la validez comme base pour les 4 onglets PROCESS ? » — Réponse : « Oui, je valide (Recommandé) ».
+Question : « Noms des types de DESTRUCT dans le menu : » — Réponse : « Sans code : « Glitch Buffer » (Recommandé) ».
+Décision : U1-PROCESS-V3 validée comme référence pour les quatre onglets de PROCESS (WT CHAIN et FM CHAIN sur la même organisation, FULL CHAIN inchangé sauf noms) ; noms des types sans code pour les filtres et les destructions ; code à ordonnancer à la fin des retours d'essai.
