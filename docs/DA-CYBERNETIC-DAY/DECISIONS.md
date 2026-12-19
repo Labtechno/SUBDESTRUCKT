@@ -2396,3 +2396,8 @@ Réponse du propriétaire : « Seulement en terminant sur ON (Recommandé) ».
 Question 2 : « On autorise Codex à corriger la phrase d'aide de l'Inspector qui parle encore du « clic » sur ARM (fichier ui/MainEditor.cpp, une ligne) ? »
 Réponse du propriétaire : « Oui, corriger (Recommandé) ».
 Décisions : l'autorisation globale n'est accordée qu'une fois, au relâchement d'une rotation terminée sur ON, à la validation de ON dans la liste ou à la touche qui passe de OFF à ON ; jamais au simple franchissement de ON, au retour sur OFF, au choix répété de ON, à la fermeture de la liste sans choix, à l'interruption du geste, par automation, restauration, annulation ou rétablissement ; PANIC garde son propre geste ; bulles ARM selon la proposition de Codex. Dans ui/MainEditor.cpp, seule la ligne de l'Inspector est remplacée par « switching ARM from OFF to ON in the editor authorizes all armed modules and Drone ».
+
+### 19 décembre 2026, 10 h 06 · A4 CROSS, essai du propriétaire
+Essai privé de 3c3287b8 dans Reason par le propriétaire.
+Message du propriétaire : « je valide cross »
+Décision : page CROSS (envoi A4) validée à l'essai. Commits A4 rebasés par Codex (05bfe963, 2f08e94b, 3b6aea1e, 6f3c09ce mesuré, arbres produit et tests identiques à 3c3287b8, vérifié par Claude, 4027628e) à publier par le propriétaire.
