@@ -2541,3 +2541,10 @@ Question : « Quand faire ce lot « nouveaux filtres » (nouvelle fonction moteu
 Décision : lot « nouveaux filtres » après U1 et ses corrections : Formant, Ladder, Morph et Diode façon MS-20, un filtre à la fois (plan, accord pour source/, code, mesures, écoute et validation du propriétaire avant le suivant) ; types ajoutés en fin de liste, compatibilité des presets prouvée.
 Question (20 h 03) : « Dans quel ordre traiter les 4 nouveaux filtres ? » — Réponse : « Formant, Ladder, Morph, Diode (Recommandé) ».
 Décision : ordre du lot « nouveaux filtres » : Formant, puis Ladder, puis Morph, puis Diode façon MS-20.
+
+### 19 décembre 2026, 20 h 11 · problème 6 : éviter un son qui part en vrille sans PANIC
+Message du propriétaire : « explique moi a quoi sert le bouton panic deja » ; explication de Claude (silence en 5 ms, purge des historiques, révocation de l'autorisation et verrou levé seulement par une action explicite, CC120).
+Message du propriétaire : « mais comment eviter d'avoir un son qui part en vrille sans avoir besoin de ce bouton ? »
+Avis de Claude : protections existantes (bornes internes, récupération NaN, garde DC, autonomie sous autorisation) ; LIMITER sur OFF par défaut (out.limiter, défaut 0) ; conseil : LIMITER sur ON par défaut pour les nouveaux sons, garde-fou de sortie invisible juste sous 0 dBFS, pas de PANIC automatique (risque pour des sons voulus) ; touche source/ (accord requis), sons existants identiques à prouver.
+Question : « Pour éviter qu'un son parte en vrille sans PANIC, que retient-on ? (plusieurs choix possibles) » — Réponse : « LIMITER sur ON par défaut (Recommandé),Garde-fou de sortie invisible (Recommandé) ».
+Décision : lot « sûreté de sortie » après U1 : LIMITER sur ON par défaut pour les nouveaux sons (presets existants inchangés) ; garde-fou de sortie toujours actif, écrêtage doux juste sous 0 dBFS, sans effet sur un son normal ; PANIC reste manuel ; plan, accord pour source/, preuve de non-régression sur les sons de référence, écoute du propriétaire.
