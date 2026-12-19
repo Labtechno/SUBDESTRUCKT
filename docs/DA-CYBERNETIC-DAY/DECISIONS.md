@@ -2425,3 +2425,11 @@ Démonstration animée de Claude (actuel, défilement façon oscillo, forme cal�
 Question : « Après la démonstration : que doivent montrer les écrans d'onde de SOUND DESIGN quand vous jouez ? »
 Réponse du propriétaire : « Les deux ».
 Décision : forme calée fluide (cadence de 30 à 60 images par seconde, dernière forme gardée entre les notes, à la place de « figé + jouez une note ») et bande qui défile façon oscilloscope ; maquette de Claude à valider avant tout code ; décisions F8 et de 1 h 18 à amender en conséquence ; exception au contrôle « zéro repeint au repos » à définir avec la maquette ; source/ intouché.
+
+### 19 décembre 2026, 18 h 01 · problème 1 cadré : FM WAVE en forme calée fluide
+Message du propriétaire : « attend avant de passé au pb 2  . Cela va etre corrigé pour tout les onglet qui avait ce cadran ? tu parlais de maquette a faire ? tu parlais aussi de trouver la place pour la bande qui défile sur chaque page. Pour le coup je comprend pas pourquoi tu as besoin de place , les cadrans en place sont assez grand non ? Allez on cadre le sujet jusqu'au bout »
+Réponse de Claude : aucune place supplémentaire nécessaire (partage possible du cadre existant) ; écrans montrant le son réel : FM WAVE (les trois onglets FM) et l'écran d'onde de PROCESS ; WAVETABLE, CROSS, MATRIX et MODULATION non concernés.
+Message du propriétaire : « erreur pour le coup j'ai mal repondu , je ne veux pas les 2 mais une forme caler et fluide »
+Question : « Quels écrans passent en forme calée fluide ? » — Réponse : « FM WAVE seulement ».
+Question : « Entre deux notes (et après la dernière), la dernière forme affichée… » — Réponse : « S'atténue doucement ».
+Décision (remplace celle de 17 h 51 et amende celle de 1 h 18 pour FM WAVE) : FM WAVE seulement, forme calée redessinée de 30 à 60 images par seconde pendant le jeu ; entre deux notes et après la dernière, la dernière forme s'atténue doucement puis s'immobilise (zéro repeint une fois immobile) ; « Play a note to see the reference sine wave. » seulement avant la première note depuis l'ouverture ; aucune bande défilante, aucune maquette, dessin inchangé ; RM-COST-01 inchangé ; PROCESS inchangé ; source/ intouché.
