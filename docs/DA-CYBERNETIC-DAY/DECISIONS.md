@@ -2561,3 +2561,14 @@ Cause probable (lecture de ui/MatrixPage.cpp) : le grand rotatif AMOUNT n'a pas 
 Décision : un geste continu doit parcourir toute la course, du début à la fin, sans blocage ni crantage, avec la valeur affichée en direct. Hypothèse retenue faute de réponse : Codex vérifie avec le même geste tous les réglages de dose (MATRIX, CROSS, VIA AMT, FM et autres) et corrige ceux qui présentent le défaut. Aucun code pour l'instant ; ordonnancement à la fin des retours d'essai.
 Question (20 h 28) : « AMOUNT : course complète −100 % → +100 % sur environ 250 px, fluide, valeur en direct, Maj = fin, double-clic = 0 %. On valide ? » — Réponse : « Oui, je valide (Recommandé) ».
 Décision : AMOUNT de MATRIX et réglettes de la liste avec un geste de rotatif propre : course complète de −100 % à +100 % sur environ 250 px à vitesse constante, sans saut, blocage ni crantage ; valeur affichée en direct ; Maj pour le réglage fin ; double-clic pour revenir à 0 % ; même correction pour tout réglage de dose qui présente le défaut. Code à ordonnancer à la fin des retours d'essai.
+Message du propriétaire (20 h 32) : « verifie tout les autre control de l(onglet »
+Vérification de Claude sur le Mac (20 h 32 à 20 h 34), chaque réglage remis à sa valeur par UNDO :
+- réglette AMOUNT de la liste (LFO1) : saut de −100 % à −79 % dans les 4 premiers pixels, puis valeur bloquée jusqu'à la fin du geste ;
+- pastille de pourcentage du réseau (LFO3, +27 %) : saut à +44 % au début du geste, puis valeur bloquée ;
+- SMOOTH : ne tourne pas, un clic ouvre un menu de 5 valeurs (0, 5, 20, 50, 200 ms) qui fonctionne ;
+- VIA AMT : menu de 4 valeurs, inactif sans source VIA ;
+- MODE (UNIPOLAR/BIPOLAR) et RATE (CONTROL/AUDIO) : interrupteurs qui fonctionnent ;
+- point de la courbe CUSTOM : suit la souris en direct, sans blocage.
+Constat : les trois réglages de dose de MATRIX (grand rotatif, réglette de la liste, pastille du réseau) partagent le même geste défectueux : course entière ramenée à la largeur de la petite réglette (environ 45 px, d'où l'imprécision) et geste qui s'arrête après la première mise à jour (d'où le blocage).
+Question (20 h 38) : « SMOOTH et VIA AMT ressemblent à des rotatifs mais ouvrent un menu au clic. Que fait-on ? » — Réponse : « Rotatifs à crans (Recommandé) ».
+Décision : la correction du geste d'AMOUNT (course complète sur environ 250 px, sans saut ni blocage, valeur en direct, Maj pour le réglage fin, double-clic pour 0 %) s'applique aussi à la réglette de la liste et aux pastilles du réseau ; SMOOTH et VIA AMT deviennent des rotatifs qui tournent par crans sur leurs valeurs actuelles (SMOOTH 0, 5, 20, 50, 200 ms ; VIA AMT 4 valeurs), le clic ouvrant toujours le menu ; aucune nouvelle valeur, son inchangé. Code à ordonnancer à la fin des retours d'essai.
