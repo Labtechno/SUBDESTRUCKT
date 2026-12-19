@@ -2354,3 +2354,10 @@ Avis de Claude : la décision F8 décrit pour SOUND DESIGN « une onde fixe, cal
 Question : « Écran FM WAVE quand aucune note n'est jouée (le moteur tourne en silence) : que montre-t-il ? »
 Réponse du propriétaire : « Figé + « jouez une note » (Recommandé) ».
 Décision : sans note (hauteur de référence nulle), l'écran FM WAVE reste figé sur la dernière image dessinée et affiche l'aide « Jouez une note » validée ; il s'anime dès qu'une note donne une hauteur ; amorçage : première fenêtre complète lue dès sa disponibilité, puis cadence de 100 ms ; RM-COST-01 inchangé ; son et captation inchangés.
+
+### 19 décembre 2026, 1 h 47 · A3 FM, passage Mac conforme et publication
+Rapport de Codex (1 h 46) : passage 270d97d0-1 CONFORME au premier essai (1 156 s) ; RM-COST-01 PASS, zéro repeint au repos sur les trois vues FM ; U1 20/20 ; hôte VST3 5/5 ; gel de l'onde 314/314 ; aucun nouvel échec. Commits locaux 270d97d0 (produit mesuré) et a41e560c (rapport et relevés).
+Vérification de Claude sur le Mac : source/ et plugin/ identiques à 1676f801 ; known_failures intact ; expected_results.txt sans ligne retirée ; passage-mac.sh inchangé depuis A2 (liste U1 de 20) ; a41e560c n'ajoute que des documents ; barrière identique à celle de 65164c73-1 (mêmes 19 identifiants, plus les 9 refus documentés) ; critères FM ajoutés (fmExact, ENABLE et MUTE à crans) ; dénominateurs UI04-COV (712 états hors TENSOR) et UI04-CLIP (7 376 commandes) réduits par retrait des quinze répétitions des cartes d'opérateur de l'ancienne page FM, déclaré avant mesure dans REMISE-EN-ORDRE-CI.md, les 782 paramètres restant atteints et toutes les positions FM vérifiées dans U1.
+Question : « J'ai vérifié la page FM : tout est conforme. On publie ses 2 commits sur la branche de travail GitHub (pas main) ? Comme l'outil de Codex bloque l'envoi, c'est vous qui le faites avec git push. »
+Réponse du propriétaire : « Oui, je publie (Recommandé) ».
+Décision : publication de 270d97d0 et a41e560c sur feature/arch-g4-full-development par le propriétaire ; aucun binaire. Essai dans Reason à suivre (commande try_workflow_macos.sh, commit 270d97d0).
