@@ -18,6 +18,7 @@
 #include <memory>
 #include <vector>
 
+#include "RouteLever.h"
 #include "CurveEditors.h"
 #include "ui/day/DayStyle.h"
 #include "FlowPanel.h"
@@ -225,18 +226,16 @@ class LocatorFlash : public juce::Component, private juce::Timer {
 #include "ui/u1/Components.inc"
 #include "ui/u1/Wavetable.inc"
 #include "ui/u1/Fm.inc"
+#include "ui/u1/Cross.inc"
 
 class SoundDesignView2 : public SpaceView {
  public:
   explicit SoundDesignView2(UiContext& c)
       : SpaceView(c),
         nav_(tok::cross),
-        crossLeft_(juce::String::fromUTF8("WT → FM · DOSER LES DESTINATIONS"), tok::cross),
-        crossGrid_(juce::String::fromUTF8("FM → WT · CHOISIR LA CIBLE"), tok::cross),
         envPlate_(juce::String::fromUTF8("ENVELOPPES — EVOLUTION DANS LE TEMPS"), tok::mod),
         lfoPlate_("MOUVEMENTS CYCLIQUES", tok::mod),
         rndPlate_(nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW")), tok::mod),
-        crossReset_(nomenclatureText("sound.cross.reset", nomen::kOut, "Cross Reset"), tok::cross),
         excite_(nomenclatureText("sound.chain.excite", nomen::kOut, "Excitation"), tok::text),
         capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
     day::enable(*this);
@@ -261,14 +260,16 @@ class SoundDesignView2 : public SpaceView {
 
   int numTabs() const override { return ctx_.matrixPage ? 6 : 5; }
   // MM-4 : MODULATION a un second contexte, options des LFO montrées (exploration des commandes, UI04-COV / AX-01)
-  int numSubContexts(int tab) const override { return tab == 0 ? 3 : tab == 1 ? 18 : tab == 4 ? 2 : 1; }
+  int numSubContexts(int tab) const override { return tab == 0 ? 3 : tab == 1 ? 18 : tab == 2 ? 37 : tab == 4 ? 2 : 1; }
   juce::String subContextName(int tab, int sub) const override {
+    if (tab == 2) return cross_.title(sub);
     if (tab == 0) return wavetable_.title(sub);
     if (tab == 1 && sub>=16) return fm_.title(sub-15);
     if (tab == 1) return "OP" + juce::String(sub / 4 + 1) + juce::String::fromUTF8(" → OP") + juce::String(sub % 4 + 1);
     return tab == 4 && sub == 1 ? juce::String("OPTIONS") : juce::String();
   }
   void showSubContext(int tab, int sub) override {
+    if (tab == 2) return cross_.show(sub);
     if (tab == 0) return wavetable_.select(sub);
     if (tab == 1) {
       if (sub>=16) return fm_.select(sub-15);
@@ -300,6 +301,7 @@ class SoundDesignView2 : public SpaceView {
     const int t = juce::jlimit(0, numTabs() - 1, k);
     if (t != tab_) cancelGestures();  // ENV-11 : page masquée = geste refermé
     if (t != 0) wavetable_.close();
+    if (t != 2) cross_.close();
     if (t != 1) fm_.close();
     tab_ = t;
     nav_.setCurrent(tab_);
@@ -327,6 +329,7 @@ class SoundDesignView2 : public SpaceView {
   // R2-O (O-2) : commande visible d'une destination dans les quatre pages (page k), nullptr si aucune ; une commande
   // cachée (module d'un autre type, par exemple) ne compte pas (O-2d)
   juce::Component* findControl(ParamId id, int& page) const {
+    if (auto* c = cross_.control(id)) { page = 2; return c; }
     if (auto* c = fm_.control(id)) { page = 1; return c; }
     if (auto* c = wavetable_.control(id)) { page = 0; return c; }
     for (int k = 0; k < 5; ++k) {
@@ -364,6 +367,7 @@ class SoundDesignView2 : public SpaceView {
     if (findControl(id, k) == nullptr) return false;
     if (ctx_.navigate) ctx_.navigate(1, k);
     else showTab(k);
+    if (k == 2) cross_.reveal(id);
     if (k == 1) fm_.select(fm_.pageFor(id));
     if (k == 0) wavetable_.select(wavetable_.pageFor(id));
     auto* hit = findControl(id, k);  // après la navigation : mise en page à jour
@@ -397,7 +401,7 @@ class SoundDesignView2 : public SpaceView {
     else if (tab_ == 1)
       h = self->layoutFm(page, false);
     else if (tab_ == 2)
-      h = full(pw) ? 770 : self->stackCross(page);
+      h = crosspage::Page::required(pw)-1;
     else if (tab_ == 3)
       h = full(pw) ? std::max(770, self->processHeight(pw)) : self->stackProcess(page);
     else if (tab_ == 4)
@@ -415,6 +419,7 @@ class SoundDesignView2 : public SpaceView {
     for (auto& e : envEd_) e->closeGesture();
     if(matrixPage_)matrixPage_->closeGestures();
     fm_.finish();
+    cross_.finish();
   }
 
   void refreshState() override {
@@ -439,6 +444,7 @@ class SoundDesignView2 : public SpaceView {
       const auto& cv = curves[static_cast<size_t>(k)];
       lfoEd_[static_cast<size_t>(k)]->setCurve(cv);
     }
+    if (tab_ == 2) cross_.refresh();
     if (tab_ == 1) fm_.refresh();
     if (tab_ == 0) wavetable_.refresh();
     // texte du SIGNAL FLOW conservé pour l'accessibilité (même texte que le SOUND DESIGN en service)
@@ -462,6 +468,7 @@ class SoundDesignView2 : public SpaceView {
   void background() override {
     wavetable_.background();
     fm_.background();
+    cross_.background();
     if (capturePending_ > 0) {
       --capturePending_;
       ctx_.proc.collectCaptures(0x3Fu);
@@ -485,6 +492,7 @@ class SoundDesignView2 : public SpaceView {
       if (tab_ == 1) fm_.refresh();
       if (tab_ == 0) wavetable_.refresh();
     }
+    if (tab_ == 2) cross_.refresh();
     if (tab_ == 3) flow_.tick();
     if (tab_ == 4) {
       for (auto& l : lfoEd_) l->tick();  // repère de phase (repeint seulement s'il bouge)
@@ -509,6 +517,7 @@ class SoundDesignView2 : public SpaceView {
     for (auto& p : pages_) p.setBounds(r);
     pages_[0].setBounds(r.withTrimmedTop(0).withY(r.getY()-1).withHeight(r.getHeight()+1));
     pages_[4].setBounds(pages_[0].getBounds());
+    pages_[1].setBounds(pages_[0].getBounds());
     if (matrixPage_ != nullptr) matrixPage_->setBounds(full(r.getWidth()) ? r : r.withHeight(matrixPage_->stackedHeight(r.getWidth())));
     if (full(r.getWidth())) {
       layoutWavetable(pages_[0].getLocalBounds(), true);
@@ -520,7 +529,7 @@ class SoundDesignView2 : public SpaceView {
       const juce::Rectangle<int> page(0, 0, r.getWidth(), 1 << 20);
       layoutWavetable(page, true);
       layoutFm(page, true);
-      stackCross(page);
+      layoutCross(page);
       stackProcess(page);
       layoutModulation(page.withHeight(modulationHeight(page.getWidth())));
     }
@@ -591,125 +600,10 @@ class SoundDesignView2 : public SpaceView {
     return sg::kFlowRowH + 8 + h;
   }
   // ------------------------------------------------------------------ CROSS
-  void buildCross() {
-    auto& pg = pages_[1];
-    pg.addAndMakeVisible(crossLeft_);
-    pg.addAndMakeVisible(crossGrid_);
-    crossBusCard_ = &own<WorkflowCard>(crossLeft_, "COMPOSER LE BUS DES OPERATEURS");
-    crossDirections_ = &own<Caption>(crossMaster_, juce::String::fromUTF8("WT   ⇄   FM"), 28.0f, true, tok::cross, juce::Justification::centred);
-    crossAudioIn_ = &own<Caption>(crossAudio_, juce::String::fromUTF8("CHAINE WT + CHAINE FM  →"), 16.0f, true, tok::text, juce::Justification::centred);
-    crossAudioOut_ = &own<Caption>(crossAudio_, juce::String::fromUTF8("→  CHAINE GLOBALE"), 16.0f, true, tok::text, juce::Justification::centred);
-    using P = ParamId;
-    crossReset_.setTooltip(juce::String::fromUTF8("Cross Reset: phases kept, CROSS history cleared (momentary action)"));
-    help::tag(crossReset_, "ui.sd.cross_reset", help::Gest::Action, help::textCaption());  // R2-P
-    crossReset_.onClick = [this] { ctx_.proc.requestCrossReset(); };
-    crossLeft_.addAndMakeVisible(crossReset_);
-    const auto sec = [this](const char* t, std::initializer_list<Item> items) {
-      Section s;
-      // CROSS AUDIO : titre validé de la nomenclature ; les autres intitulés sont nouveaux (M-NOUVEAUX-TEXTES.csv)
-      const auto text = std::string(t) == "CROSS AUDIO" ? nomenclatureText("sound.cross.section.audio", nomen::kTitle, "CROSS AUDIO") : juce::String::fromUTF8(t);
-      s.label = &own<SectionLabel>(crossLeft_, text);
-      fill(crossLeft_, s.items, tok::cross, items);
-      crossSecs_.push_back(std::move(s));
-    };
-    sec("Direct", {{P::CrossMaster, "CROSS LVL"}, {P::CrossFwd, "WT\xe2\x86\x92" "FM"}, {P::CrossRev, "FM\xe2\x86\x92WT"}, {P::CrossDir, "DIR"}});
-    sec("WT \xe2\x86\x92 FM operators", {{P::DepthWtOp1, "WT\xe2\x86\x92OP1"}, {P::DepthWtOp2, "WT\xe2\x86\x92OP2"}, {P::DepthWtOp3, "WT\xe2\x86\x92OP3"}, {P::DepthWtOp4, "WT\xe2\x86\x92OP4"}});
-    for (auto& control : crossSecs_[1].items)
-      if (auto* knob = dynamic_cast<ContinuousControl*>(control.get())) knob->enableRouteLever();
-    sec("Operator bus to WT", {{P::CrossBusW1, "OP1 W"}, {P::CrossBusW2, "OP2 W"}, {P::CrossBusW3, "OP3 W"}, {P::CrossBusW4, "OP4 W"}, {P::CrossBusMode, "BUS MODE"}});
-    sec("CROSS AUDIO", {{P::CrossAudioMode, "MODE"}, {P::CrossAudioAmount, "AMOUNT"}, {P::CrossAmDir, "AM DIR"}});
-    pg.addAndMakeVisible(crossMaster_);
-    pg.addAndMakeVisible(crossAudio_);
-    crossMaster_.addAndMakeVisible(*crossSecs_[0].items[0]);
-    crossMaster_.addAndMakeVisible(*crossSecs_[0].items[3]);
-    crossMaster_.addAndMakeVisible(crossReset_);
-    crossGrid_.addAndMakeVisible(*crossSecs_[0].items[2]);
-    for (auto& c : crossSecs_[3].items) crossAudio_.addAndMakeVisible(*c);
-    crossSecs_[0].label->setVisible(false);
-    crossSecs_[3].label->setVisible(false);
-    // tableau : rangée = source (OP1 à OP4, BUS), colonne = destination
-    const ParamId table[5][7] = {
-        {P::DepthOp1Wt, P::DepthOp1WtFreq, P::DepthOp1WtX, P::DepthOp1WtY, P::DepthOp1WtZ, P::DepthOp1WtLevel, P::DepthOp1WtChar},
-        {P::DepthOp2Wt, P::DepthOp2WtFreq, P::DepthOp2WtX, P::DepthOp2WtY, P::DepthOp2WtZ, P::DepthOp2WtLevel, P::DepthOp2WtChar},
-        {P::DepthOp3Wt, P::DepthOp3WtFreq, P::DepthOp3WtX, P::DepthOp3WtY, P::DepthOp3WtZ, P::DepthOp3WtLevel, P::DepthOp3WtChar},
-        {P::DepthOp4Wt, P::DepthOp4WtFreq, P::DepthOp4WtX, P::DepthOp4WtY, P::DepthOp4WtZ, P::DepthOp4WtLevel, P::DepthOp4WtChar},
-        {P::DepthBusWt, P::DepthBusWtFreq, P::DepthBusWtX, P::DepthBusWtY, P::DepthBusWtZ, P::DepthBusWtLevel, P::DepthBusWtChar}};
-    static const char* src[5] = {"OP1", "OP2", "OP3", "OP4", "BUS"};
-    static const char* dstHead[7] = {"WT (audio)", "FREQ", "X", "Y", "Z", "LEVEL", "CHAR"};
-    static const char* dst[7] = {"WT", "FREQ", "X", "Y", "Z", "LEVEL", "CHAR"};
-    for (int c = 0; c < 7; ++c) colHead_[static_cast<size_t>(c)] = &own<Caption>(crossGrid_, dstHead[c], 14.0f, true, tok::text, juce::Justification::centred);
-    for (int r = 0; r < 5; ++r) {
-      rowTag_[static_cast<size_t>(r)] = &own<RowTag>(crossGrid_, src[r], r < 4 ? tok::fm : tok::cross, true);
-      if (r < 4) rowRule_[static_cast<size_t>(r)] = &own<Rule>(crossGrid_);
-      for (int c = 0; c < 7; ++c) {
-        crossTable_.push_back(make(crossGrid_, table[r][c], juce::String(src[r]) + juce::String::fromUTF8("\xe2\x86\x92") + dst[c], tok::cross));
-        if (auto* knob = dynamic_cast<ContinuousControl*>(crossTable_.back().get())) knob->enableRouteLever();
-      }
-    }
-    fill(crossGrid_, freqMode_, tok::cross, {{P::CrossWtFreqMode, "FREQ MODE"}});
-    freqNote_ = &own<Caption>(crossGrid_, juce::String::fromUTF8("applies to the FREQ column"), tok::fontMicro, false, tok::textDim, juce::Justification::centredLeft);
-  }
+  void buildCross() { pages_[1].addAndMakeVisible(cross_); }
   void layoutCross(juce::Rectangle<int> r) {
-    crossBusCard_->setVisible(true);
-    crossDirections_->setVisible(true);
-    crossAudioIn_->setVisible(true);
-    crossAudioOut_->setVisible(true);
-    crossMaster_.setBounds(r.removeFromTop(122));
-    r.removeFromTop(8);
-    auto master = inner(crossMaster_);
-    crossSecs_[0].items[0]->setBounds(master.getX() + 20, master.getY(), 160, 66);
-    crossSecs_[0].items[3]->setBounds(master.getX() + 220, master.getY(), 160, 66);
-    crossDirections_->setBounds(master.getCentreX() - 160, master.getY(), 320, 66);
-    crossReset_.setBounds(master.getRight() - 220, master.getY() + 16, 200, 36);
-    crossAudio_.setBounds(r.removeFromBottom(122));
-    r.removeFromBottom(8);
-    auto audio = inner(crossAudio_);
-    const int aw = audio.getWidth();
-    crossAudioIn_->setBounds(audio.getX(), audio.getY(), aw * 28 / 100, 66);
-    for (int k = 0; k < 3; ++k) crossSecs_[3].items[k]->setBounds(audio.getX() + aw * (30 + k * 15) / 100, audio.getY(), aw * 13 / 100, 66);
-    crossAudioOut_->setBounds(audio.getX() + aw * 77 / 100, audio.getY(), aw * 23 / 100, 66);
-    crossLeft_.setBounds(r.removeFromLeft(r.getWidth() * 34 / 100));
-    r.removeFromLeft(8);
-    crossGrid_.setBounds(r);
-    auto c = inner(crossLeft_);
-    crossSecs_[1].label->setVisible(false);
-    crossSecs_[2].label->setVisible(false);
-    const int sendH = c.getHeight() / 2;
-    auto send = c.removeFromTop(sendH);
-    crossSecs_[0].items[1]->setBounds(send.getX(), send.getY() + 30, 112, 150);
-    auto dest = send.withTrimmedLeft(126);
-    const int dw = (dest.getWidth() - 10) / 2;
-    for (int k = 0; k < 4; ++k) crossSecs_[1].items[k]->setBounds(dest.getX() + (k % 2) * (dw + 10), dest.getY() + 14 + (k / 2) * 100, dw, 92);
-    c.removeFromTop(8);
-    crossBusCard_->setBounds(c);
-    auto bus = c.reduced(10, 0).withTrimmedTop(42);
-    const int bw = bus.getWidth() / 4;
-    for (int k = 0; k < 4; ++k) crossSecs_[2].items[k]->setBounds(bus.getX() + k * bw, bus.getY(), bw - 4, 94);
-    crossSecs_[2].items[4]->setBounds(bus.getX(), bus.getY() + 104, std::min(200, bus.getWidth()), 60);
-    layoutCrossGrid();
+    cross_.setBounds(0,0,r.getWidth(),std::max(crosspage::Page::required(r.getWidth()),pages_[1].getHeight()));
   }
-  void layoutCrossGrid() {
-    using namespace sg;
-    {
-      auto c = inner(crossGrid_);
-      crossSecs_[0].items[2]->setBounds(c.getRight() - 210, c.getY(), 196, 58);
-      c.removeFromTop(64);
-      const int tagW = 56, cw = std::max(64, (c.getWidth() - tagW - 8) / 7);
-      const int headH = 26, rh = std::max(56, (c.getHeight() - headH - 66) / 5);
-      const int x0 = c.getX() + tagW + 8;
-      for (int k = 0; k < 7; ++k) colHead_[static_cast<size_t>(k)]->setBounds(x0 + k * cw, c.getY(), cw, headH);
-      for (int rr = 0; rr < 5; ++rr) {
-        const int y = c.getY() + headH + rr * rh;
-        rowTag_[static_cast<size_t>(rr)]->setBounds(c.getX(), y + 6, tagW, rh - 12);
-        if (rr < 4) rowRule_[static_cast<size_t>(rr)]->setBounds(c.getX(), y + rh - 2, c.getWidth(), 2);
-        for (int k = 0; k < 7; ++k) crossTable_[static_cast<size_t>(rr * 7 + k)]->setBounds(x0 + k * cw, y + 2, cw - 4, std::min(60, rh - 4));
-      }
-      const int fy = c.getY() + headH + 5 * rh + 4;
-      freqMode_[0]->setBounds(x0 + cw, fy, 140, 58);
-      freqNote_->setBounds(x0 + cw + 156, fy + 20, std::max(0, c.getRight() - x0 - cw - 156), 26);
-    }
-  }
-
   // ------------------------------------------------------------------ PROCESS
   struct Module {
     ParamId typeId = ParamId::Count;
@@ -1179,36 +1073,6 @@ class SoundDesignView2 : public SpaceView {
     }
     int bottom() const { return y + rowH; }
   };
-  int stackCross(juce::Rectangle<int> r) {
-    crossBusCard_->setVisible(false);
-    crossDirections_->setVisible(false);
-    crossAudioIn_->setVisible(false);
-    crossAudioOut_->setVisible(false);
-    crossSecs_[1].label->setVisible(true);
-    crossSecs_[2].label->setVisible(true);
-    const int top = r.getY();
-    crossMaster_.setBounds(r.getX(), top, r.getWidth(), 122);
-    auto m = inner(crossMaster_);
-    crossSecs_[0].items[0]->setBounds(m.getX(), m.getY(), 80, 78);
-    crossSecs_[0].items[3]->setBounds(m.getX() + 100, m.getY(), 100, 78);
-    crossReset_.setBounds(m.getRight() - 180, m.getY() + 22, 174, 32);
-    crossLeft_.setBounds(r.getX(), top + 130, r.getWidth(), 400);
-    auto c = inner(crossLeft_);
-    crossSecs_[0].items[1]->setBounds(c.getX(), c.getY(), 90, 78);
-    c.removeFromTop(88);
-    for (int k : {1, 2}) {
-      auto& sec = crossSecs_[k];
-      sec.label->setBounds(c.removeFromTop(22));
-      grid(sec.items, c.getX(), c.getY(), 5, 100, 82);
-      c.removeFromTop(100);
-    }
-    crossGrid_.setBounds(r.getX(), top + 538, r.getWidth(), 780);
-    layoutCrossGrid();
-    crossAudio_.setBounds(r.getX(), top + 1326, r.getWidth(), 122);
-    auto a = inner(crossAudio_);
-    grid(crossSecs_[3].items, a.getX(), a.getY(), 3, 120, 78);
-    return 1448;
-  }
   int stackProcess(juce::Rectangle<int> r) {
     using namespace sg;
     for (const char* id : {"process.output.card", "process.order.card", "process.excite.note", "process.capture.note", "process.order.note"})
@@ -1246,19 +1110,13 @@ class SoundDesignView2 : public SpaceView {
   std::unique_ptr<MatrixPage> matrixPage_;   // R2-O (O-2) : page MATRIX (cinquième onglet)
   std::unique_ptr<LocatorFlash> flash_;      // R2-O (O-2d) : cadre de repérage
   std::vector<std::unique_ptr<juce::Component>> deco_;  // intitulés, filets, fonds (non interactifs)
-  Plate crossMaster_{"MODULATION CROISEE", tok::cross}, crossAudio_{juce::String::fromUTF8("CROSS AUDIO · APRES LES CHAINES WT ET FM"), tok::cross};
-  WorkflowCard* crossBusCard_ = nullptr;
-  Caption *crossDirections_ = nullptr, *crossAudioIn_ = nullptr, *crossAudioOut_ = nullptr;
-  Plate crossLeft_, crossGrid_, envPlate_, lfoPlate_, rndPlate_;
-  std::vector<Section> crossSecs_, rndSecs_;
+  crosspage::Page cross_{ctx_};
+  Plate envPlate_, lfoPlate_, rndPlate_;
+  std::vector<Section> rndSecs_;
   std::vector<ModGrip*> grips_;  // R2-O (O-1c) : toutes les poignées de la vue (visibles avec l'interrupteur du lot)
   std::unique_ptr<ModLinksCounter> links_;  // R2-O (O-1e) : « Links n / 64 », en-tête de la plaque LFO
-  Group crossTable_, freqMode_, safety_;
-  std::array<Caption*, 7> colHead_{};
-  std::array<RowTag*, 5> rowTag_{};
-  std::array<Rule*, 4> rowRule_{};
-  Caption* freqNote_ = nullptr;
-  ActionCell crossReset_, excite_, capture_;
+  Group safety_;
+  ActionCell excite_, capture_;
   FlowPanel flow_{ctx_, nomenclatureText("sound.flow", nomen::kTitle, "FLUX DU SIGNAL"), juce::String::fromUTF8("actual engine order")};
   juce::String flowText_;
   ModuleBox* safetyBox_ = nullptr;

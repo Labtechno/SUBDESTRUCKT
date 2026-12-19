@@ -1,10 +1,10 @@
 famille;avant;apres;justification;reference;note
-NEXUS;12352;4988;41 cadrans comptés une fois au lieu de 16 et 16 accès Inspector de plus;A2 59f7a9c7 et U1 A3 J2;480 contextes historiques et 48 TENSOR à part
-PLASMA;0;0;Inchangé;A2 59f7a9c7 et U1 A3 J2;480 contextes historiques et 48 TENSOR à part
-NEURAL CELL;540;564;24 visites de plus avec une cellule de barre;A2 59f7a9c7 et U1 A3 J2;480 contextes historiques et 48 TENSOR à part
-ActionCell;7384;7648;24 × 7 dans la barre et 16 × 6 dans Inspector en plus;A2 59f7a9c7 et U1 A3 J2;480 contextes historiques et 48 TENSOR à part
-PANIC;456;480;24 visites ajoutées;A2 59f7a9c7 et U1 A3 J2;480 contextes historiques et 48 TENSOR à part
-SYNAPTIC TRACK;504;1080;16 LOOP et 4 × 8 choix par configuration désormais sur piste;A2 59f7a9c7 et U1 A3 J2;480 contextes historiques et 48 TENSOR à part
-Onglets;1028;1508;Deux rangées locales par contexte FM et deux visites de plus avec leur barre et rangée générale;A2 59f7a9c7 et U1 A3 J2;480 contextes historiques et 48 TENSOR à part
-Cybernetic HUD;1375;1639;48 afficheurs de barre et 18 × 12 écrans de page en plus;A2 59f7a9c7 et U1 A3 J2;480 contextes historiques et 48 TENSOR à part
-VALUE FIELD;0;0;Inchangé;A2 59f7a9c7 et U1 A3 J2;480 contextes historiques et 48 TENSOR à part
+NEXUS;4988;22016;35 cartes sélectionnées et matrice de 35 poussoirs par configuration;A3 270d97d0 et U1 A4;912 contextes historiques et 48 TENSOR à part
+PLASMA;0;0;Inchangé;A3 270d97d0 et U1 A4;912 contextes historiques et 48 TENSOR à part
+NEURAL CELL;564;996;Une cellule de barre par contexte ajouté;A3 270d97d0 et U1 A4;912 contextes historiques et 48 TENSOR à part
+ActionCell;7648;12400;Barre et Inspector à chaque visite supplémentaire;A3 270d97d0 et U1 A4;912 contextes historiques et 48 TENSOR à part
+PANIC;480;912;Une commande par visite;A3 270d97d0 et U1 A4;912 contextes historiques et 48 TENSOR à part
+SYNAPTIC TRACK;1080;1956;Sélecteurs de direction, fréquence, BUS, MODE et AM DIR;A3 270d97d0 et U1 A4;912 contextes historiques et 48 TENSOR à part
+Onglets;1508;3260;Deux rangées locales par contexte CROSS et deux rangées communes par visite supplémentaire;A3 270d97d0 et U1 A4;912 contextes historiques et 48 TENSOR à part
+Cybernetic HUD;1639;2947;Deux afficheurs de barre par visite et un écran par contexte CROSS;A3 270d97d0 et U1 A4;912 contextes historiques et 48 TENSOR à part
+VALUE FIELD;0;0;Inchangé;A3 270d97d0 et U1 A4;912 contextes historiques et 48 TENSOR à part

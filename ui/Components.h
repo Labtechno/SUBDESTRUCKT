@@ -300,6 +300,8 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
 
   // CROSS only: a separate binary route switch; zero depth and modulation never operate it.
   void enableRouteLever();
+  // CROSS matrix. Select the stable slot before dispatching any edit.
+  std::function<void(int)> selectCrossSlot;
   bool hasRouteLever() const { return routeLever_ != nullptr; }
   bool routeLeverOn() const;
   bool routeLeverAvailable() const;
@@ -394,6 +396,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   bool vivid_ = false;
   bool redCap_ = false;
   std::unique_ptr<RouteLever> routeLever_;
+  bool pushArmed_ = false;
   int routeSlot_ = -1;
   bool routeLeverStateValid_ = false;
   juce::String routeLeverReason_;

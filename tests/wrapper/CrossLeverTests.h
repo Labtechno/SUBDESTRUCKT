@@ -42,9 +42,26 @@ static int testCrossLevers(const char* directory) {
     visit(*m);
   };
   const auto set = [&](ParamId id,float value) { ParamLink link(p,id,nullptr); link.complete(value); refresh(); };
+  const auto visitCross = [&](ParamId id) {
+    // The row/column index is the approved visual order, independent of slot numbering.
+    int n = 0;
+    const auto key=juce::String(paramSpec(id).stableId);
+    if(key.startsWith("cross.audio.")) n=36;
+    else if(key.startsWith("cross.bus") || id==ParamId::CrossRev || id==ParamId::CrossWtFreqMode || key.startsWith("cross.op")) {
+      n=1;
+      if(key.endsWith(".depth")) {
+        int row=key.startsWith("cross.bus")?4:key.substring(8,9).getIntValue()-1;
+        const char* suffixes[]={"_wt.","_freq.","_x.","_y.","_z.","_level.","_char."};
+        for(int col=0;col<7;col++) if(key.contains(suffixes[col])) n=1+7*row+col;
+      }
+    }
+    m->showSubContext(1,2,n);
+    refresh();
+  };
   const auto knob = [&](ParamId id) {
+    visitCross(id);
     ContinuousControl* result=nullptr;
-    walk([&](juce::Component& c) { if (auto* q=dynamic_cast<ContinuousControl*>(&c); q&&q->boundId()==id&&q->isShowing()) result=q; });
+    walk([&](juce::Component& c) { if (auto* q=dynamic_cast<ContinuousControl*>(&c); q&&q->boundId()==id&&q->isShowing()&&!q->selectCrossSlot) result=q; });
     return result;
   };
   const auto choice = [&](ParamId id) {
@@ -83,8 +100,8 @@ static int testCrossLevers(const char* directory) {
   refresh(); TK_CHECK(m->getWidth()==1440&&m->getHeight()==900&&m->zoomPercent()==100);
   const auto initial=p.snapshotState();
   int choices=0;
-  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab<=1?3:1);++sub) {
-    m->showSubContext(1,tab,tab==1 && sub?15+sub:sub); refresh();
+  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab<=2?3:1);++sub) {
+    m->showSubContext(1,tab,tab==1 && sub?15+sub:tab==2 && sub==2?36:sub); refresh();
     bool contained=true;
     walk([&](juce::Component& c) {
       if(!c.isShowing()||!m->currentView()->isParentOf(&c)) return;
@@ -226,7 +243,7 @@ static int testCrossLevers(const char* directory) {
   m->setSize(1920,1200); host.setSize(1920,1200); m->showSubTab(1,2); refresh();
   save(*m,"1920x1200-cross-levers");
   const auto small=p.snapshotState();
-  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab<=1?3:1);++sub) {m->showSubContext(1,tab,tab==1 && sub?15+sub:sub);refresh();}
+  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab<=2?3:1);++sub) {m->showSubContext(1,tab,tab==1 && sub?15+sub:tab==2 && sub==2?36:sub);refresh();}
   TK_CHECK(p.snapshotState()==small);
   m->setSize(1440,900); host.setSize(1440,900); m->showSubTab(1,0); refresh();
   p.editorBeingDeleted(editor.get()); editor.reset(); host.removeFromDesktop();

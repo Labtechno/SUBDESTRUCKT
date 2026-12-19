@@ -112,3 +112,4 @@ fm.no_level.2;Montez LVL pour entendre où se place OP2.;Raise LVL to hear where
 fm.no_level.3;Montez LVL pour entendre où se place OP3.;Raise LVL to hear where OP3 sits in the mix.;validé par le propriétaire le 2026-12-18 à 23 h 29 (U1 A3 FM)
 fm.no_level.4;Montez LVL pour entendre où se place OP4.;Raise LVL to hear where OP4 sits in the mix.;validé par le propriétaire le 2026-12-18 à 23 h 29 (U1 A3 FM)
 fm.no_char;Pour entendre le grain, montez CHAR sur un opérateur qui agit sur le son.;To hear the grit, raise CHAR on an operator that affects the sound.;validé par le propriétaire le 2026-12-18 à 23 h 29 (U1 A3 FM)
+gest.u1_push;Cliquer pour ouvrir ou fermer · Tourner pour doser;Click to open or close · Turn to set depth;validé pour intégration avant relecture du texte par Claude (décision du propriétaire du 19 décembre 2026 à 1 h 56, A4)

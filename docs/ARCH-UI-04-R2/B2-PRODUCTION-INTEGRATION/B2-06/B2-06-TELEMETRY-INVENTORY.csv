@@ -96,3 +96,8 @@ Fm.inc;fmScope;F8;A;FM › vue active;network output FM (last block);mesure;Fen�
 Fm.inc;wtScope;F8;A;FM › contrôle de fraîcheur;network output WT (last block);mesure;Vérifier la progression simultanée des deux compteurs.
 Fm.inc;engineRate;F8;A;FM › fenêtre;engineRate (last block);mesure;Invalider au changement de fréquence.
 Fm.inc;noteHz;F8;A;FM › fréquence et signal;noteHz (last block);mesure;Exiger une lecture fraîche.
+Displays.inc;netScopeWanted;X2;A;CROSS › DEMO;copie privée, Engine::process, network output;état;Note témoin à 220 Hz, deux lectures de même origine, jamais le moteur joué.
+Displays.inc;fmScope;X2;A;CROSS › DEMO;copie privée, Engine::process, network output;mesure;Note témoin à 220 Hz, deux lectures de même origine, jamais le moteur joué.
+Displays.inc;wtScope;X2;A;CROSS › DEMO;copie privée, Engine::process, network output;mesure;Note témoin à 220 Hz, deux lectures de même origine, jamais le moteur joué.
+Cross.inc;observation;X4;A;CROSS › AUDIO;profil 4 avant GLOBAL, hauteur de la note courante (last block);mesure;Deux canaux, entrées alignées et sortie datée. Arrêt à la sortie.
+Cross.inc;noteHz;X4;A;CROSS › AUDIO;profil 4 avant GLOBAL, hauteur de la note courante (last block);mesure;Deux canaux, entrées alignées et sortie datée. Arrêt à la sortie.

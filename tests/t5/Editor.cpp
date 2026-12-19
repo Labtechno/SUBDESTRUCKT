@@ -606,7 +606,7 @@ struct Checks {
     // A2 : les fiches WAVETABLE suivent le corpus historique, sans le remplacer.
     const auto& texts = help::texts();
     const auto legacy = 979 + all.size() + 1;
-    T5_CHECK(all.size() == 95 && legacy == 1075 && texts.size() == legacy + 34 + 136);
+    T5_CHECK(all.size() == 95 && legacy == 1075 && texts.size() == legacy + 34 + 136 + 17);
     T5_CHECK(help::find("tensor.enabled") == &texts[legacy - 1]);
     const char* added[] = {
         "map", "cell", "size", "position", "blend", "edges",
@@ -628,6 +628,11 @@ struct Checks {
     for (int i = 0; i < 136; ++i, ++next) {
       const auto& t = texts[next];
       T5_CHECK(utf(t.ref).startsWith("ui.u1.fm.") && help::find(utf(t.ref)) == &t);
+      T5_CHECK(*t.nameFr && *t.phraseFr && *t.nameEn && *t.phraseEn);
+    }
+    for (int i=0;i<17;i++,++next) {
+      const auto& t=texts[next];
+      T5_CHECK(utf(t.ref).startsWith("ui.u1.cross.") && help::find(utf(t.ref))==&t);
       T5_CHECK(*t.nameFr && *t.phraseFr && *t.nameEn && *t.phraseEn);
     }
     T5_CHECK(next == texts.size());

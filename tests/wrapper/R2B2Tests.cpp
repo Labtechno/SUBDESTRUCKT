@@ -81,7 +81,8 @@ void testR2B2Foundation() {
     // propriétaire le 2026-12-05 (T-PERFORMANCE-3/T-LABEL-ADDITIONS.csv : réglages du type choisi, FLT MIX, MOD TYPE, OP1 à
     // OP4 WAVE, CHAR MODE, FM VOLUME)
     constexpr int kAddsT = 25;
-    std::string prefix, previous, suffix, wavetable, fm;
+    std::string prefix, previous, suffix, wavetable, fm, cross;
+    int crossControls=0,crossOptions=0;
     int fmControls = 0, fmOptions = 0;
     int wtOptions = 0, wtTitles = 0, wtControls = 0;
     int renamedLocations = 0, renamedNames = 0, renamedRows = 0;
@@ -119,13 +120,16 @@ void testR2B2Foundation() {
                 "TENSOR", "TENSOR On/Off", "P2", "1", "NEURAL CELL", "TENSOR"};
         if (n != 3188 || fields != expected) ++invalid;
       } else {
-        const bool isFm = n > 3288;
-        for (const auto& field : fields) (isFm ? fm : wavetable).append(field).push_back(0);
+        const bool isFm = n > 3288, isCross = n > 3444;
+        for (const auto& field : fields) (isCross ? cross : isFm ? fm : wavetable).append(field).push_back(0);
         const auto key = ui::labels::detail::key(e.ref, e.family, e.option, e.current);
         const auto* label = ui::labels::validatedAlias(e.ref, e.family, e.option, e.current, false);
         if (!keys.insert(key).second || !label || std::string(label) != e.shortLabel || !e.validated) ++invalid;
         if (stable.count(e.ref)) {
-          if (isFm) {
+          if (isCross) {
+            if (std::string(e.location).find("(U1 A4)") == std::string::npos) ++invalid;
+            ++(e.option >= 0 ? crossOptions : crossControls);
+          } else if (isFm) {
             if (std::string(e.location).find("(U1 A3)") == std::string::npos) ++invalid;
             ++(e.option >= 0 ? fmOptions : fmControls);
           } else if (e.option >= 0) ++wtOptions;
@@ -179,10 +183,11 @@ void testR2B2Foundation() {
                           ? 1
                           : 0;
     }
-    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
+    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
                     addsR2T == kAddsT && validated == n && validatedP1 == 324 + 2 + kAddsKP1 + kAddsMP1 &&
-                    validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 && held == 0 && heldOther == 0 && empty == 0 &&
-                    emptyUnits == 3 && paramRefs > 0 && beforeOptions == 537 && options == 641 + 63 + 106 &&
+                    validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 && held == 0 && heldOther == 0 && empty == 0 &&
+                    emptyUnits == 3 && paramRefs > 0 && beforeOptions == 537 && options == 641 + 63 + 106 + 14 &&
+                    crossControls==40 && crossOptions==14 && sha256Hex(cross.data(),cross.size())=="b010b916093acaaa55f54185f2369b9fc56c806083b710d9e3bec8a3d3c3372b" &&
                     fmOptions == 106 && fmControls == 50 && sha256Hex(fm.data(), fm.size()) == "64a46c123abc48ad9bd73a1aa876e1df15fe2d6a8dade692a630a8961292c5f8" &&
                     wtOptions == 63 && wtControls == 29 && wtTitles == 8 &&
                     sha256Hex(wavetable.data(), wavetable.size()) == "e908b21f85913a0f5e18a4522a7112c1feb9b15c06290bca2390bd5e4e8596f3" &&
@@ -192,7 +197,7 @@ void testR2B2Foundation() {
                     sha256Hex(previous.data(), previous.size()) == "ad4a1c55b6cdc0ac9aa98aa5488828ceaa4a911a5e31276eaf6a2abf7edbadfd" &&
                     sha256Hex(suffix.data(), suffix.size()) == "ef6476bc6e25890f6cc10d81c0bbd75a7b54a44b55bc7864eb3ae8aa264597d4";
     TK_CHECK(ok);
-    tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences (R1 2214 + ajouts R2-C %d + ajouts R2-K %d + ajouts R2-M %d + ajouts MM-4 %d + ajouts R2-T %d + T5 %d commandes, %d variantes, %d options, %d autres, U1 WT %d commandes, %d options, %d titres, FM %d commandes et %d options, %d invalides) dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "
+    tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences (R1 2214 + ajouts R2-C %d + ajouts R2-K %d + ajouts R2-M %d + ajouts MM-4 %d + ajouts R2-T %d + T5 %d commandes, %d variantes, %d options, %d autres, U1 WT %d commandes, %d options, %d titres, FM %d commandes et %d options, CROSS 40 commandes et 14 options, %d invalides) dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "
                "(options de type Z ; autres %d), vides ou mal indexees %d, unites validees sans affichage %d, references parametriques %d, references non resolues (information) %d",
                n, addsR2C, addsR2K, addsR2M, addsMM4, addsR2T, t5Commands, variants, t5Options, other, wtControls, wtOptions, wtTitles, fmControls, fmOptions, invalid, options, validated, validatedP1, validatedP2P3, held, heldOther, empty, emptyUnits, paramRefs, unknownParam);
   }

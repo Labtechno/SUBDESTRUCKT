@@ -26,7 +26,24 @@ static int testCrossOff(const char* directory) {
     std::function<void(juce::Component&)> visit = [&](juce::Component& c) { fn(c); for (auto* child : c.getChildren()) visit(*child); };
     visit(*m);
   };
+  const auto visitCross = [&](ParamId id) {
+    // The row/column index is the approved visual order, independent of slot numbering.
+    int n = 0;
+    const auto key=juce::String(paramSpec(id).stableId);
+    if(key.startsWith("cross.audio.")) n=36;
+    else if(key.startsWith("cross.bus") || id==ParamId::CrossRev || id==ParamId::CrossWtFreqMode || key.startsWith("cross.op")) {
+      n=1;
+      if(key.endsWith(".depth")) {
+        int row=key.startsWith("cross.bus")?4:key.substring(8,9).getIntValue()-1;
+        const char* suffixes[]={"_wt.","_freq.","_x.","_y.","_z.","_level.","_char."};
+        for(int col=0;col<7;col++) if(key.contains(suffixes[col])) n=1+7*row+col;
+      }
+    }
+    m->showSubContext(1,2,n);
+    refresh();
+  };
   const auto find = [&](ParamId id) {
+    if (m->space()==1) visitCross(id);
     ContinuousControl* result = nullptr;
     walk([&](juce::Component& c) {
       if (auto* k = dynamic_cast<ContinuousControl*>(&c); k && k->boundId() == id && k->isShowing()) result = k;
@@ -163,6 +180,7 @@ static int testCrossOff(const char* directory) {
   }
   bool selectors = true;
   for (auto id : {P::CrossDir,P::CrossBusMode,P::CrossAudioMode,P::CrossAmDir}) {
+    visitCross(id);
     bool found = false;
     walk([&](juce::Component& c) { if (auto* b=dynamic_cast<BoundControl*>(&c); b && b->boundId()==id && c.isShowing()) { found=true; selectors &= c.isEnabled(); } });
     selectors &= found;

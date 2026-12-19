@@ -379,3 +379,15 @@ Voir [les choix réservés à A7](QUESTIONS.md), dont I3 et I4. Un câble identi
 
 - F009 à F024. Les seize profondeurs numérotées i → j deviennent INTENSITY avec la paire indiquée dans SELECTED LINK. F027 garde le réglage de départ des boucles sous LOOP START. F100 passe de CHAR M à GLOBAL GRAIN.
 - Pour chaque opérateur, TUNING, MOD, COUPL., PH MODE, SYNC, ENABLE et MUTE passent du sélecteur compact aux crans, WAVE à la liste. ENABLE et MUTE restent des Bool, OFF puis ON. RETRIG et RAND deviennent RETRIGGER et RANDOM. LIN FM, TZFM et EXP FM deviennent LINEAR FM, THROUGH-ZERO FM et EXPONENTIAL FM. La liste WAVE reprend les neuf noms complets du registre, rang inchangé. Les [variantes par identifiant et indice](../U1-LABEL-ADDITIONS.csv) complètent les témoins historiques.
+
+### A4 · Correspondance des crans de C002, C085, C090, C091 et C093
+
+Même identifiant, même ordre. En C2, les noms courts de FREQ MODE restent aussi dans l’en-tête de la colonne. N38 porte le texte CROSS AUDIO avant le nom du mode.
+
+| Référence | Légendes historiques dans l’ordre | Légendes des sélecteurs CROSS |
+|---|---|---|
+| cross.dir | BOTH, FWD, REV | BOTH, FORWARD, REVERSE |
+| cross.wt_fmode | LIN FM, TZFM, EXP FM | LINEAR FM, THROUGH-ZERO FM, EXPONENTIAL FM |
+| cross.bus.mode | RAW, NORM | RAW, NORMALIZED |
+| cross.audio.mode | MIX, XFADE, RING, AM | MIX, CROSSFADE, RING, AM |
+| cross.audio.am_dir | WT→FM, FM→WT | WT > FM, FM > WT |

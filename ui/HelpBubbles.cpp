@@ -298,7 +298,7 @@ bool spotOne(UiContext& ctx, juce::Component& k, juce::Point<int> local, Lang l,
       return true;
     }
     if (auto* cc = dynamic_cast<ContinuousControl*>(&k)) {
-      t.gest = Gest::Knob;
+      t.gest = bool(k.getProperties()["u1Push"]) ? Gest::CrossPush : Gest::Knob;
       t.modulated = ctx.modRings && ctx.modCount[static_cast<size_t>(idx(id))] > 0;  // anneaux : Alt+glisser, Maj+Alt+clic
       if (cc->inactive()) t.states.add(inactiveLine(cc->inactiveWhy(), l));
     } else if (dynamic_cast<MicroChoice*>(&k) != nullptr) {
@@ -448,6 +448,7 @@ juce::String line(const char* key, Lang l, const juce::String& part) { return li
 juce::String gestures(Gest g, Lang l) {
   switch (g) {
     case Gest::Knob: return line("gest.knob", l);
+    case Gest::CrossPush: return line("gest.u1_push", l);
     case Gest::Detent: return line("gest.u1_detent", l);
     case Gest::WaveMap: return line("gest.u1_map", l);
     case Gest::WaveView: return line("gest.u1_view", l);

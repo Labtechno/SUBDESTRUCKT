@@ -384,6 +384,7 @@ ContinuousControl::~ContinuousControl() {
 }
 
 void ContinuousControl::finishWavetableGesture() {
+  pushArmed_ = false;
   closeWheelGesture();
   if (heldRing_ >= 0) {
     heldRing_ = -1;
@@ -474,6 +475,12 @@ bool ContinuousControl::userSetRouteEnabled(bool enabled) {
 
 juce::Rectangle<int> ContinuousControl::dialContentBounds() const {
   auto b = rotaryContentBounds();
+  if (selectCrossSlot) return b.withSizeKeepingCentre(42,b.getHeight());
+  if (bool(getProperties()["u1Cross"])) {
+    if (id_==ParamId::CrossMaster) return b.withSizeKeepingCentre(35+6,b.getHeight());
+    if (id_>=ParamId::CrossBusW1 && id_<=ParamId::CrossBusW4)
+      return b.withSizeKeepingCentre(34+6,b.getHeight());
+  }
   // FM Micro : DAY retire 3 px de chaque côté. Fixer la largeur utile
   // sans déplacer la verticale du centre, la valeur ou le cadre.
   if (bool(getProperties()["u1FmMicro"])) return b.withSizeKeepingCentre(32 + 6, b.getHeight());
@@ -492,7 +499,7 @@ juce::Rectangle<int> ContinuousControl::dialContentBounds() const {
 }
 
 juce::Rectangle<int> ContinuousControl::rotaryContentBounds() const {
-  if (!routeLever_) return getLocalBounds();
+  if (!routeLever_ || selectCrossSlot) return getLocalBounds();
   auto b = getLocalBounds().withTrimmedLeft(22);
   // Dense CROSS cells keep a full-width name above the lever, dial and reading. Modulation
   // rings therefore never squeeze OPn→LEVEL/CHAR into a tiny column beside the dial.
@@ -502,6 +509,11 @@ juce::Rectangle<int> ContinuousControl::rotaryContentBounds() const {
 
 void ContinuousControl::layoutRouteLever() {
   if (!routeLever_) return;
+  if (selectCrossSlot) {
+    routeLever_->setVisible(false);
+    routeLever_->setBounds({});
+    return;
+  }
   const int h = std::min(34, std::max(24, getHeight() - 12));
   const int y = juce::jlimit(0, std::max(0, getHeight() - h), juce::roundToInt(nexus_.knob.getCentreY()) - h / 2);
   routeLever_->setBounds(0, y, 22, h);
@@ -625,6 +637,8 @@ void ContinuousControl::layoutNexus() {
   sbd::r2::nexusLabelLayout(content, size, caption_, nexus_.px, nexus_.lines, nexus_.split);
   if (day::workflow(*this)) { nexus_.lines = 1; nexus_.split = -1; }
   nexus_.knob = day::workflow(*this) ? day::workflowNexusAreas(dialContentBounds(), size, ctx_.modRings ? int(routeRaw_.size()) : 0).knob : sbd::r2::nexusKnobAreaLines(content, size, nexus_.lines == 2, nexus_.px, size == sbd::r2::NexusSize::Micro);  // Q-8
+  if (day::workflow(*this) && bool(getProperties()["u1Cross"]) && dialContentBounds()!=content)
+    nexus_.knob=nexus_.knob.withCentre(day::workflowNexusAreas(content,size).knob.getCentre());
   layoutRouteLever();
 }
 
@@ -724,7 +738,7 @@ float ContinuousControl::labelPxUsed() const { return form_ == Form::Rotary ? ne
 
 juce::Rectangle<float> ContinuousControl::labelArea() const {
   if (link_.isTensor()) return {0.f, 40.f, float(getWidth()), 16.f};
-  if (routeLever_ && day::workflow(*this))
+  if (routeLever_ && day::workflow(*this) && !getProperties().contains("u1Moog"))
     return getLocalBounds().toFloat().reduced(3.f).withHeight(getHeight() < 86 ? 15.f : 19.f);
   if (form_ == Form::Rotary && day::workflow(*this)) {
     const auto size = nexusSize(density_);
@@ -931,6 +945,10 @@ void ContinuousControl::paint(juce::Graphics& g) {
           juce::Graphics::ScopedSaveState saved(g);
           const auto field = day::workflowNexusAreas(dial, v.size).value;
           g.excludeClipRegion(field.expanded(1.f).getSmallestIntegerContainer());
+          if (bool(getProperties()["u1Cross"])) {
+            const auto offset=knobArea().getCentre()-day::workflowNexusAreas(dial,v.size).knob.getCentre();
+            g.addTransform(juce::AffineTransform::translation(offset.x,offset.y));
+          }
           day::nexus(g, dial, v, accent, true);
         }
         day::painter().value(g, valueArea(), v.disabled ? juce::String::fromUTF8("—") :
@@ -956,7 +974,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
           g.drawLine({ray(radius*.69f,angle),ray(radius*.97f,angle)},1.6f);
         }
         // Même gris OFF que Paint::dialShell, sur le centre des seuls axes WAVETABLE.
-        const bool axisOff = v.inactive && (id_==ParamId::WtX || id_==ParamId::WtY || id_==ParamId::WtZ);
+        const bool axisOff = v.inactive && (bool(getProperties()["u1Cross"]) || id_==ParamId::WtX || id_==ParamId::WtY || id_==ParamId::WtZ);
         if (axisOff)
           g.setGradientFill(juce::ColourGradient(juce::Colour(0xff6a7b89),c.x,c.y-radius*.58f,
                                                   juce::Colour(0xff55656f),c.x,c.y+radius*.58f,false));
@@ -1005,9 +1023,13 @@ void ContinuousControl::paint(juce::Graphics& g) {
           }
         }
       }
-      if (moog || fmMicro || !waveRings.empty())
+      if (selectCrossSlot && routeLeverOn()) {
+        g.setColour(day::violet);
+        g.drawEllipse(knobArea().reduced(1.f),2.f);
+      }
+      if (!selectCrossSlot && (moog || fmMicro || !waveRings.empty()))
         day::painter().text(g, labelArea(), caption_, nexusLabelPx(), day::graphite, moog ? day::Face::bold : day::Face::label);
-      if (routeLever_ && day::workflow(*this))
+      if (routeLever_ && !moog && !selectCrossSlot && day::workflow(*this))
         day::painter().text(g, labelArea(), caption_, nexusLabelPx(), day::graphite.withMultipliedAlpha(isEnabled() ? 1.f : .48f));
     } else
       sbd::r2::paintNexus(g, rotaryContentBounds(), v);
@@ -1445,6 +1467,15 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
     repaint();
     return;
   }
+  if (selectCrossSlot) {
+    selectCrossSlot(routeSlot_);
+    pushArmed_=false;
+    if (!e.mods.isPopupMenu() && !e.mods.isAltDown() && ringAt(e.position)<0) {
+      auto dial=knobArea();
+      if (e.position.getDistanceFrom(dial.getCentre())>dial.getWidth()*.5f) return;
+      pushArmed_=!e.mods.isCommandDown() && !e.mods.isCtrlDown();
+    }
+  }
   if (routeLeverBox().toFloat().contains(e.position)) return;  // the child lever owns this hit target
   closeWheelGesture();  // PB-01e
   if (ctx_.select) ctx_.select(id_);
@@ -1503,6 +1534,10 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
 }
 
 void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
+  if (pushArmed_) {
+    if (e.position==e.getMouseDownPosition().toFloat()) return;
+    pushArmed_=false;
+  }
   if (!isValueEditable()) return;
   if (link_.isTensor()) {
     if (!dragging_ || !link_.pending()) return;
@@ -1561,7 +1596,14 @@ void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
   }
 }
 
-void ContinuousControl::mouseUp(const juce::MouseEvent&) {
+void ContinuousControl::mouseUp(const juce::MouseEvent& e) {
+  if (pushArmed_) {
+    pushArmed_=false;
+    if (dragging_) { dragging_=false; link_.end(); }
+    if (!e.mouseWasDraggedSinceMouseDown() && knobArea().contains(e.position))
+      userSetRouteEnabled(!routeLeverOn());
+    return;
+  }
   if (link_.isTensor()) {
     if (!dragging_) return;
     if (!isValueEditable()) return cancelGesture();
@@ -1588,6 +1630,7 @@ void ContinuousControl::mouseUp(const juce::MouseEvent&) {
 }
 
 void ContinuousControl::mouseDoubleClick(const juce::MouseEvent& e) {
+  if (selectCrossSlot && !valueArea().contains(e.position)) return;
   if (routeLeverBox().toFloat().contains(e.position)) return;
   if (!isValueEditable()) return;
   if (link_.isTensor()) {
@@ -1642,6 +1685,13 @@ void ContinuousControl::stepNorm(double delta) {
 }
 
 bool ContinuousControl::keyPressed(const juce::KeyPress& k) {
+  if (selectCrossSlot) {
+    selectCrossSlot(routeSlot_);
+    if (k.getKeyCode()==juce::KeyPress::spaceKey) {
+      if (!inGesture()) userSetRouteEnabled(!routeLeverOn());
+      return true;
+    }
+  }
   if (link_.isTensor()) {
     const auto code = k.getKeyCode();
     if (code == juce::KeyPress::escapeKey && inGesture()) return cancelGesture(), true;
@@ -1906,7 +1956,8 @@ void SynapticTrack::wavetableStyle(const juce::String& name, bool list) {
   }
   for (int i = 0; i < count_; ++i) {
     const juce::String value(choiceLabel(id_, i));
-    labels_.set(i, list ? value : value.toUpperCase());
+    labels_.set(i, id_==ParamId::CrossAmDir && bool(getProperties()["u1Cross"]) ?
+                      value.replace(">", " > ") : list ? value : value.toUpperCase());
   }
 }
 
@@ -2072,7 +2123,7 @@ void SynapticTrack::paint(juce::Graphics& g) {
           g.setColour(ink);
           g.drawLine({c + u * 4.f, c + u * 15.f}, 2.5f);
         }
-        g.setColour(selected && !dotted ? (fm ? day::orange : day::cyan) : day::titanium);
+        g.setColour(selected && !dotted ? (bool(getProperties()["u1Cross"]) ? day::violet : fm ? day::orange : day::cyan) : day::titanium);
         g.drawLine({c + u * 19.f, c + u * 25.f}, selected ? 2.f : 1.f);
         paint.text(g, {50.f,y-7.5f,r.getWidth()-51.f,15.f}, labels_[i],optionFontSize(*this),selected ? ink : day::smoke,
                    selected ? day::Face::bold : day::Face::label,juce::Justification::centredLeft,0.f);

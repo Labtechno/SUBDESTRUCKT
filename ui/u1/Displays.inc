@@ -1,5 +1,6 @@
 // W6 and Z3 share a single reader. Only the visible page owns a request.
 // All snapshots and illustration buffers belong to the message thread.
+#ifndef SBD_U1_CROSS_READERS_ONLY
 namespace wtpage {
 using P = ParamId;
 using S = juce::String;
@@ -206,3 +207,121 @@ struct Illustration {
   }
 };
 }  // namespace wtpage
+#endif
+
+namespace crosspage {
+// X2. The two takes have the same origin. Neutralising edges in the
+// compiled copy preserves evaluation order and every feedback delay.
+using Samples = std::array<float,512>;
+struct Demo {
+  Samples before{},after{},wt{};
+  double rate=0;
+  bool render(const PluginState& s,bool forward,const std::shared_ptr<const WtBank>& bank) {
+    rate=0;
+    RouteTable routes;
+    std::string error;
+    if(!bank || !routes.assign(s.routes,s.nextRouteId,error)) return false;
+    const auto mod=compileModMatrix(s.mod);
+    if(!mod) return false;
+    double fs=0;
+    for(bool enabled:{false,true}) {
+      auto graph=routes.compile();
+      if(!enabled) for(int i=0;i<graph.numEdges;++i) {
+        auto& edge=graph.edges[i];
+        if(routeSlotInfo(edge.slot).kind==(forward?RouteKind::CrossForward:RouteKind::CrossReverse))
+          edge.enabled=false;
+      }
+      auto voice=std::make_unique<Engine>(bank);
+      voice->setParameters(s.params);
+      voice->setSeed(s.seed);
+      voice->setLfoCurves(s.lfoCurves);
+      if(!voice->prepare(48000,512,s.instance.quality)) return false;
+      voice->setBankImmediate(bank);
+      voice->setTopologyImmediate(graph);
+      voice->setModMatrixImmediate(*mod);
+      auto& scope=voice->telemetry();
+      scope.netScopeWanted.store(true);
+      const auto key=MidiEvent::noteOn(0,57,100);
+      Samples l{},r{};
+      for(int block=0;block<2;block++)
+        voice->process(l.data(),r.data(),512,&key,block?0:1);
+      const auto& ring=forward?scope.fmScope:scope.wtScope;
+      const auto end=ring.write.load();
+      if(end<512 || (enabled && fs!=voice->setup().engineRate)) return false;
+      fs=voice->setup().engineRate;
+      auto& out=enabled?after:before;
+      for(unsigned i=0;i<512;i++) {
+        out[i]=ring.data[(end-512+i)%ScopeRing::kSize].load();
+        if(enabled) wt[i]=scope.wtScope.data[(end-512+i)%ScopeRing::kSize].load();
+        if(!std::isfinite(out[i])) return false;
+      }
+    }
+    rate=fs;
+    return fs>0;
+  }
+};
+
+// X4. Apply the law separately to each aligned channel before displaying
+// the mono average. Never reconstruct the active output from a later knob value.
+inline double mix(int mode,bool reverse,double w,double f,double a) {
+  switch(mode) {
+    case 1:return std::min(1.,2.*(1.-a))*w+std::min(1.,2.*a)*f;
+    case 2:return (1.-a)*(w+f)+a*2.*w*f;
+    case 3:if(reverse) std::swap(w,f);
+           return w+f*(1.+a*2.*w)/(1.+a);
+    default:return w+f;
+  }
+}
+struct Frame {
+  Samples wt{},fm{},output{};
+  std::array<Samples,4> cards{};
+  double rate=0;
+  float hz=0;
+  void sample(size_t i,const std::array<double,8>& x,bool rev) {
+    wt[i]=float(.5*(x[0]+x[1])); fm[i]=float(.5*(x[2]+x[3]));
+    output[i]=float(.5*(x[5]+x[6]));
+    for(int k=0;k<4;++k)
+      cards[k][i]=float(.5*(mix(k,rev,x[0],x[2],x[4])+mix(k,rev,x[1],x[3],x[4])));
+  }
+};
+struct Stream {
+  std::uint64_t token=0,generation=0,date=0,sequence=0,lost=0;
+  int flags=-1;
+  size_t used=0;
+  Frame working{};
+  void select(ObservationChannel& channel,bool on) {
+    if(!on) {
+      if(token && channel.command()==token) channel.request(0);
+      token=0; used=0; flags=-1;
+    } else if(!token) {
+      channel.request(4); token=channel.command();
+    }
+  }
+  bool read(ObservationChannel& q,int wanted,float pitch,Frame& result) {
+    bool ready=false;
+    if(!token || token!=q.command()) return false;
+    for(int n=0;n<256;n++) {
+      auto* packet=q.front();
+      if(!packet) break;
+      const auto h=packet->header;
+      if(h.command!=token || h.profile!=4 || h.flags!=wanted || h.rate<=0 || !(pitch>0)) {
+        used=0; ready=false; q.pop(); continue;
+      }
+      if(date!=h.date || h.generation!=generation || sequence+1!=h.sequence ||
+         h.flags!=flags || lost!=h.lost || working.rate!=h.rate || working.hz!=pitch) {
+        used=0; ready=false;
+      }
+      working.rate=h.rate; working.hz=pitch;
+      generation=h.generation; flags=h.flags; lost=h.lost;
+      sequence=h.sequence; date=h.date+h.count;
+      for(int i=0;i<h.count;i++) {
+        working.sample(used++,packet->data[i],flags&4);
+        if(used==512) { result=working; used=0; ready=true; }
+      }
+      q.pop();
+    }
+    if(lost!=q.losses()) { used=0; return false; }
+    return ready;
+  }
+};
+} // namespace crosspage

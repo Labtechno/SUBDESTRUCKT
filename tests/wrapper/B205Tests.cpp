@@ -493,7 +493,7 @@ void testB205Accessibility() {
       if (id < kNumSoundParams) ++sound;
       else ++tensor;
     const bool ok = reasons.empty() && seen.size() == kNumParams && seen == passed &&
-                    sound == 735 && tensor == 47 && host == 47 && states == 1790 - 15 * 4 * 18 + 2 + 300;
+                    sound == 735 && tensor == 47 && host == 47 && states == 1790 - 15 * 4 * 18 + 2 + 138 + 300;
     TK_CHECK(ok);
     tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee), %d/47 via l'hote ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
                passed.size(), kNumParams, host, states, checks, kNumParams - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),

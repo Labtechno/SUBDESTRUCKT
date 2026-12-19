@@ -54,7 +54,7 @@ struct LocalTabs final : TabStrip {
   }
   bool helpAt(juce::Point<int> local,help::Lang,help::Spot& s) const override {
     for (int i=0;i<count();++i) if (tabBox(i).contains(local.toFloat())) {
-      s.ref="ui.u1.wt.views";
+      s.ref=getComponentID()=="u1.cross.tabs" ? "ui.u1.cross.tab"+S(i+1) : S("ui.u1.wt.views");
       if (!modes_) s.caption=name(i);
       s.gest=modes_?help::Gest::WaveView:help::Gest::Tabs;
       return true;
@@ -68,7 +68,8 @@ struct LocalTabs final : TabStrip {
       const bool active=current()==k;
       if (modes_) {
         const auto r=cell.reduced(3,3);
-        const auto c=active ? (fm_?day::orange:day::cyan) : silver;
+        const int cross=int(getProperties()["crossView"]);
+        const auto c=active ? (cross==3?day::violet:fm_||cross==1?day::orange:day::cyan) : silver;
         box(g,r,active?(fm_?ink:juce::Colour(0xff316d76)):glass,c,3);
         text(g,r,name(k),11.f,c,true,true);
       } else {

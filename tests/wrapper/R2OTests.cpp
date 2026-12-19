@@ -4751,9 +4751,9 @@ void testRingGap() {
   std::set<const juce::Component*> seen;
   for (int sp = 0; sp < 3; ++sp)
     for (int st = 0; st < 6; ++st)
-      for (int page = 0; page < (sp == 1 && st <= 1 ? 3 : 1); ++page) {
+      for (int page = 0; page < (sp == 1 && st == 2 ? 37 : sp == 1 && st <= 1 ? 3 : 1); ++page) {
       o.m->showSpace(sp);
-      if (sp == 1 && st <= 1) o.m->showSubContext(sp, st, st == 1 && page ? 15 + page : page);
+      if (sp == 1 && st <= 2) o.m->showSubContext(sp, st, st == 1 && page ? 15 + page : page);
       else o.m->showSubTab(sp, st);
       o.m->refreshLayout();
       for (int i = 0; i < 2; ++i) o.m->refreshNow();
@@ -4788,6 +4788,7 @@ void testRingGap() {
           ++outBad, fail(nm + " : anneaux hors de la commande");
         const bool wave = sp == 1 && st == 0 && k->getParentComponent()->getComponentID() == "u1.wavetable";
         const bool fm = sp == 1 && st == 1 && k->getProperties().contains("u1Moog");
+        const bool cross = sp == 1 && st == 2 && k->getProperties().contains("u1Cross");
         if (wave) waveIds.insert(k->boundId());
         // (c) nom sous le disque, au-dessus de la valeur, texte entier
         const float px = k->labelPxUsed();
@@ -4797,7 +4798,7 @@ void testRingGap() {
         const bool fits = sbd::r2::draw::fitsText(sbd::r2::labelFont(px, false), k->labelShown(), la.getWidth() - 4.0f, lines == 2);
         if (la.getY() < c.y + kg.faceR - 0.01f || la.getBottom() > k->valueBox().getY() + 0.01f || !fits) {
           ++legacyLabel;
-          if (!wave && !fm) ++labelBad, fail(nm + " : nom sur le disque, sur la valeur ou coupe");
+          if (!wave && !fm && !cross) ++labelBad, fail(nm + " : nom sur le disque, sur la valeur ou coupe");
         }
         // (d) bouts des anneaux (course la plus grande) sur le texte du nom (largeur réelle, centrée) : relevé, rapporté
         const float tw = std::min(la.getWidth(), juce::GlyphArrangement::getStringWidth(sbd::r2::labelFont(px, false), k->labelShown()) + 2.0f);
@@ -4809,7 +4810,7 @@ void testRingGap() {
           const juce::Rectangle<float> left(c.x - dy - d, c.y + dy - d, 2.0f * d, 2.0f * d), right(c.x + dy - d, c.y + dy - d, 2.0f * d, 2.0f * d);
           if (textBox.expanded(1.0f).intersects(left) || textBox.expanded(1.0f).intersects(right)) {
             ++legacyCrossed;
-            if (!wave && !fm) ++crossed;
+            if (!wave && !fm && !cross) ++crossed;
             break;
           }
         }
@@ -4870,7 +4871,88 @@ void testRingGap() {
   for (int i=0;i<16;++i) fmExpected.insert(routeSlotInfo(routeSlot(i/4+1,i%4+1)).depthParam);
   int fmPoints=0, fmGrips=0, fmHidden=0;
   RigO w;
+  int crossPoints=0,crossGrips=0,crossHidden=0;
+  std::set<ContinuousControl*> crossTested;
   if (w.open()) {
+    auto probe=[&](ContinuousControl* k,ParamId id,bool fm,bool cross) {
+        const auto previous = w.p->currentMod().routes;
+        for (const auto& route : previous) w.p->modRemove(route.id);
+        w.param(id)->setValue(.25f);
+        const auto update = [&] { for (int j=0; j<4; ++j) w.m->refreshNow(); k->tick(); };
+        update();
+        const auto box = k->getBounds();
+        const auto knob = k->knobBox(), value = k->valueBox();
+        float noonDepth = .25f;
+        if (fm || cross) {
+          float lo = -1.f, hi = 1.f;
+          for (int step=0; step<30; ++step) {
+            const float mid = (lo+hi)*.5f;
+            if (w.param(id)->convertTo0to1(modReach(id,k->shownBase(),mid)) < .5f) lo=mid;
+            else hi=mid;
+          }
+          noonDepth = (lo+hi)*.5f;
+          if ((id==ParamId::Op1Ratio || id==ParamId::Op2Ratio || id==ParamId::Op3Ratio || id==ParamId::Op4Ratio) &&
+              (knob.getWidth()!=103 || knob.getHeight()!=103 || knob.getCentre()!=juce::Point<float>(63,82.5f))) ++moved;
+        }
+        if (cross && (id==ParamId::CrossMaster || (id>=ParamId::CrossBusW1 && id<=ParamId::CrossBusW4))) {
+          const float d=id==ParamId::CrossMaster ? 35.f : 34.f;
+          const auto old=day::workflowNexusAreas(k->getLocalBounds()).knob;
+          TK_CHECK(knob==old.withSizeKeepingCentre(d,d));
+          tk::info("CROSS %s diametre %.1f -> %.1f centre %.1f %.1f",paramSpec(id).stableId,old.getWidth(),knob.getWidth(),knob.getCentreX(),knob.getCentreY());
+        }
+        if ((id == ParamId::WtX || id == ParamId::WtY) && (knob.getWidth()!=100 || knob.getHeight()!=100)) ++moved;
+        for (int j=0; j<3; ++j) {
+          ModRoute route;
+          route.source = static_cast<ModSource>(int(ModSource::Macro1)+j);
+          route.dest = id;
+          route.depth = noonDepth;
+          TK_CHECK(w.p->modAdd(route).ok);
+          update();
+          if (box != k->getBounds() || knob != k->knobBox() || value != k->valueBox()) ++moved;
+        }
+        const auto label = k->labelBox();
+        const bool bold = fm || cross ? bool(k->getProperties()["u1Moog"]) : id==ParamId::WtX || id==ParamId::WtY || id==ParamId::WtZ || id==ParamId::WtCoarse ||
+                          id==ParamId::WtFine || id==ParamId::WtLevel;
+        const auto font = day::painter().font(k->labelPxUsed(), bold ? day::Face::bold : day::Face::label);
+        juce::GlyphArrangement glyphs;
+        glyphs.addLineOfText(font,k->labelShown(),0,0);
+        juce::Path ink;
+        glyphs.createPath(ink);
+        const auto name = std::string(paramSpec(id).stableId);
+        if (!k->selectCrossSlot && (ink.isEmpty() || ink.getBounds().getHeight() > label.getHeight() ||
+            juce::GlyphArrangement::getStringWidth(font,k->labelShown()) > label.getWidth() ||
+            !k->getLocalBounds().toFloat().contains(label) || !k->textFits())) {
+          if(cross) tk::info("CROSS nom %s zone %.2fx%.2f texte %.2fx%.2f",name.c_str(),label.getWidth(),label.getHeight(),ink.getBounds().getWidth(),ink.getBounds().getHeight());
+          ++clips;
+          fail(name+" : nom tronque");
+        }
+        const auto img = k->createComponentSnapshot(k->getLocalBounds(),true,4.f);
+        for (int j=0; j<3; ++j) {
+          const auto ring = sbd::r2::nexusRingGeo(knob,sbd::r2::NexusSize::Micro,j);
+          const auto noon = ring.centre.translated(0,-ring.radius);
+          if (label.getBottom() > noon.y-std::max(ring.dot,(ring.thickness+1.f)*.5f) ||
+              label.intersects(value) || label.intersects(knob)) ++contacts;
+          ++(cross ? crossPoints : fm ? fmPoints : points);
+          if (!nearCol(img.getPixelAt(int(noon.x*4),int(noon.y*4)),day::modulation,19)) {
+            ++hidden;
+            if (fm) ++fmHidden;
+            if (cross) ++crossHidden;
+            fail(name+" : point masque a midi");
+          }
+          const auto prior = w.p->currentMod();
+          const auto base = k->shownBase();
+          const auto to = noon.translated(0,-8);
+          k->mouseDown(mouseMods(*k,noon,noon,false,0));
+          const bool held = k->heldRing()==j;
+          k->mouseDrag(mouseMods(*k,to,noon,true,0));
+          k->mouseUp(mouseMods(*k,to,noon,true,0));
+          const auto after = w.p->currentMod();
+          const bool restored = !(after==prior) && w.p->undo() && w.p->currentMod()==prior;
+          if (held && k->heldRing()==-1 && k->shownBase()==base && restored) ++(cross ? crossGrips : fm ? fmGrips : grips);
+          else fail(name+" : prise ou annulation");
+          update();
+        }
+    };
     w.param(ParamId::WtZAType)->setValue(.5f);
     w.param(ParamId::WtZADepth)->setValue(1.f);
     for (int page = -3; page < 18; ++page) {
@@ -4887,86 +4969,42 @@ void testRingGap() {
         auto* k = w.product(id);
         if (!k || (fm ? !k->getProperties().contains("u1Moog") : k->getParentComponent()->getComponentID() != "u1.wavetable")) continue;
         if (fm) fmTested.insert(id);
-        const auto previous = w.p->currentMod().routes;
-        for (const auto& route : previous) w.p->modRemove(route.id);
-        w.param(id)->setValue(.25f);
-        const auto update = [&] { for (int j=0; j<4; ++j) w.m->refreshNow(); k->tick(); };
-        update();
-        const auto box = k->getBounds();
-        const auto knob = k->knobBox(), value = k->valueBox();
-        float noonDepth = .25f;
-        if (fm) {
-          float lo = -1.f, hi = 1.f;
-          for (int step=0; step<30; ++step) {
-            const float mid = (lo+hi)*.5f;
-            if (w.param(id)->convertTo0to1(modReach(id,k->shownBase(),mid)) < .5f) lo=mid;
-            else hi=mid;
-          }
-          noonDepth = (lo+hi)*.5f;
-          if ((id==ParamId::Op1Ratio || id==ParamId::Op2Ratio || id==ParamId::Op3Ratio || id==ParamId::Op4Ratio) &&
-              (knob.getWidth()!=103 || knob.getHeight()!=103 || knob.getCentre()!=juce::Point<float>(63,82.5f))) ++moved;
-        }
-        if ((id == ParamId::WtX || id == ParamId::WtY) && (knob.getWidth()!=100 || knob.getHeight()!=100)) ++moved;
-        for (int j=0; j<3; ++j) {
-          ModRoute route;
-          route.source = static_cast<ModSource>(int(ModSource::Macro1)+j);
-          route.dest = id;
-          route.depth = noonDepth;
-          TK_CHECK(w.p->modAdd(route).ok);
-          update();
-          if (box != k->getBounds() || knob != k->knobBox() || value != k->valueBox()) ++moved;
-        }
-        const auto label = k->labelBox();
-        const bool bold = fm ? bool(k->getProperties()["u1Moog"]) : id==ParamId::WtX || id==ParamId::WtY || id==ParamId::WtZ || id==ParamId::WtCoarse ||
-                          id==ParamId::WtFine || id==ParamId::WtLevel;
-        const auto font = day::painter().font(k->labelPxUsed(), bold ? day::Face::bold : day::Face::label);
-        juce::GlyphArrangement glyphs;
-        glyphs.addLineOfText(font,k->labelShown(),0,0);
-        juce::Path ink;
-        glyphs.createPath(ink);
-        const auto name = std::string(paramSpec(id).stableId);
-        if (ink.isEmpty() || ink.getBounds().getHeight() > label.getHeight() ||
-            juce::GlyphArrangement::getStringWidth(font,k->labelShown()) > label.getWidth() ||
-            !k->getLocalBounds().toFloat().contains(label) || !k->textFits()) {
-          ++clips;
-          fail(name+" : nom tronque");
-        }
-        const auto img = k->createComponentSnapshot(k->getLocalBounds(),true,4.f);
-        for (int j=0; j<3; ++j) {
-          const auto ring = sbd::r2::nexusRingGeo(knob,sbd::r2::NexusSize::Micro,j);
-          const auto noon = ring.centre.translated(0,-ring.radius);
-          if (label.getBottom() > noon.y-std::max(ring.dot,(ring.thickness+1.f)*.5f) ||
-              label.intersects(value) || label.intersects(knob)) ++contacts;
-          ++(fm ? fmPoints : points);
-          if (!nearCol(img.getPixelAt(int(noon.x*4),int(noon.y*4)),day::modulation,19)) {
-            ++hidden;
-            if (fm) ++fmHidden;
-            fail(name+" : point masque a midi");
-          }
-          const auto prior = w.p->currentMod();
-          const auto base = k->shownBase();
-          const auto to = noon.translated(0,-8);
-          k->mouseDown(mouseMods(*k,noon,noon,false,0));
-          const bool held = k->heldRing()==j;
-          k->mouseDrag(mouseMods(*k,to,noon,true,0));
-          k->mouseUp(mouseMods(*k,to,noon,true,0));
-          const auto after = w.p->currentMod();
-          const bool restored = !(after==prior) && w.p->undo() && w.p->currentMod()==prior;
-          if (held && k->heldRing()==-1 && k->shownBase()==base && restored) ++(fm ? fmGrips : grips);
-          else fail(name+" : prise ou annulation");
-          update();
-        }
+        probe(k,id,fm,false);
+      }
+    }
+    TK_CHECK(w.p->setBank("factory:metal"));
+    for(auto id:{ParamId::Op1Enable,ParamId::Op2Enable,ParamId::Op3Enable,ParamId::Op4Enable,
+                 ParamId::CrossMaster,ParamId::CrossFwd,ParamId::CrossRev,ParamId::CrossAudioMode}) w.set(id,1.f);
+    w.set(ParamId::CrossDir,0.f);
+    for(int i=0;i<kMaxRoutes;i++) {
+      const auto& edge=routeSlotInfo(i);
+      if(edge.kind==RouteKind::Internal)continue;
+      auto routes=w.p->currentRoutes();
+      auto found=std::find_if(routes.begin(),routes.end(),[&](const auto& r){return r.src==edge.src && r.dst==edge.dst;});
+      if(found==routes.end()) TK_CHECK(w.p->applyTopology({RouteTable::Op::add(edge.src,edge.dst)}).ok);
+      else if(!found->enabled) TK_CHECK(w.p->applyTopology({RouteTable::Op::setEnabled(found->id,true)}).ok);
+    }
+    for(int sub=0;sub<37;sub++) {
+      w.m->showSubContext(1,2,sub);
+      w.m->refreshLayout(); w.m->refreshNow();
+      for(auto* c:w.m->visibleControls()) {
+        auto* k=dynamic_cast<ContinuousControl*>(&c->asComponent());
+        if(!k || !k->getProperties().contains("u1Cross") || !crossTested.insert(k).second)continue;
+        probe(k,k->boundId(),false,true);
       }
     }
   }
   tk::info("MO-RING-GAP-01 historique : %d boutons, noms %d, traversees %d. WAVETABLE : %d boutons, %d points, %d masques, "
            "%d contacts, %d noms tronques, %d deplacements, %d prises et annulations",
-           knobs, legacyLabel, legacyCrossed, int(waveIds.size()), points, hidden-fmHidden, contacts, clips, moved, grips);
+           knobs, legacyLabel, legacyCrossed, int(waveIds.size()), points, hidden-fmHidden-crossHidden, contacts, clips, moved, grips);
   labelBad += clips + contacts;
   crossed += contacts;
   tk::info("MO-RING-GAP-01 FM : %d cadrans, %d points, %d masques et %d prises annulees",int(fmTested.size()),fmPoints,fmHidden,fmGrips);
   const bool fmOk = fmExpected.size()==57 && fmTested==fmExpected && fmPoints==171 && fmGrips==171;
-  const bool waveOk = knobs==206 && waveIds==expected && points==36 && !hidden && !contacts && !clips && !moved && grips==36;
+  tk::info("MO-RING-GAP-01 CROSS : %d cadrans, %d points, %d masques, %d prises annulees",int(crossTested.size()),crossPoints,crossHidden,crossGrips);
+  const bool crossOk=crossTested.size()==82 && crossPoints==246 && crossGrips==246 && !crossHidden;
+  TK_CHECK(crossOk && !clips && !contacts && !moved);
+  const bool waveOk = crossOk && knobs==206+35 && waveIds==expected && points==36 && !hidden && !contacts && !clips && !moved && grips==36;
   const bool tensorOk = noTensorRings(*o.m);
   TK_CHECK(tensorOk);
   const bool ok = fmOk && waveOk && tensorOk && knobs >= 100 && gapBad == 0 && outBad == 0 && labelBad == 0 && textPx > 20 && haloBad == 0;

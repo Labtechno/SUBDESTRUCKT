@@ -125,3 +125,4 @@ SBD_HELP_LINE("fm.no_level.2", "Montez LVL pour entendre o\303\271 se place OP2.
 SBD_HELP_LINE("fm.no_level.3", "Montez LVL pour entendre o\303\271 se place OP3.", "Raise LVL to hear where OP3 sits in the mix.")
 SBD_HELP_LINE("fm.no_level.4", "Montez LVL pour entendre o\303\271 se place OP4.", "Raise LVL to hear where OP4 sits in the mix.")
 SBD_HELP_LINE("fm.no_char", "Pour entendre le grain, montez CHAR sur un op\303\251rateur qui agit sur le son.", "To hear the grit, raise CHAR on an operator that affects the sound.")
+SBD_HELP_LINE("gest.u1_push", "Cliquer pour ouvrir ou fermer \302\267 Tourner pour doser", "Click to open or close \302\267 Turn to set depth")

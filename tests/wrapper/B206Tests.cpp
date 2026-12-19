@@ -268,6 +268,8 @@ static bool telemetryInventory(bool publish) {
       prefix += line + '\n';
     }
     const bool a2 = sha256Hex(prefix.data(), prefix.size()) == "9795f3354ca0baa9a475632d53bb02e3f223afb108a40e1738cebe0d6aa51114";
+    for(int i=0;i<4 && std::getline(input,line);++i) prefix+=line+'\n';
+    const bool a3=sha256Hex(prefix.data(),prefix.size())=="71335d7e39177d78055e2ed8f7e9c0727c1648e83d2d3348a34d9b68c58c4d0f";
     const auto csv = readSemi(kInv);
     std::set<std::pair<std::string, std::string>> inv;
     int badClass = 0, cdRows = 0, emptySrc = 0, measNoTap = 0;
@@ -316,11 +318,13 @@ static bool telemetryInventory(bool publish) {
         if (firstOrphan.empty()) firstOrphan = "inventaire sans lecture " + x.first + ":" + x.second;
       }
     const bool tensor = maskRows == 1 && scanned.count({"MainEditor.cpp", "tensorBipolarMask"}) == 1;
-    const bool ok = legacy && a1 && a2 && tensor && tensorFrame && inspectorPlay && fields.size() == 56 && scanned.size() == 97 && filesWithReads == 16 &&
+    const bool ok = legacy && a1 && a2 && tensor && tensorFrame && inspectorPlay && fields.size() == 56 && a3 && scanned.size() == 102 && filesWithReads == 17 &&
                     scanned.count({"Wavetable.inc", "observation"}) && scanned.count({"Displays.inc", "observation"}) &&
                     scanned.count({"Fm.inc", "fmScope"}) && scanned.count({"Fm.inc", "wtScope"}) &&
                     scanned.count({"Fm.inc", "engineRate"}) && scanned.count({"Fm.inc", "noteHz"}) &&
-                    csv.size() == 98 && inv.size() == 97 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
+                    scanned.count({"Cross.inc","observation"}) && scanned.count({"Cross.inc","noteHz"}) &&
+                    scanned.count({"Displays.inc","netScopeWanted"}) && scanned.count({"Displays.inc","fmScope"}) &&
+                    scanned.count({"Displays.inc","wtScope"}) && csv.size() == 103 && inv.size() == 102 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
                     emptySrc == 0 && measNoTap == 0 && forbidden == 0;
     if (!publish) return ok;
     TK_CHECK(ok);

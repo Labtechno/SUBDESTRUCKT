@@ -1471,8 +1471,20 @@ void helpTest() {
   const Str en = "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns.";
   // U1 A2 : isoler le supplément, vérifier W019 et restituer les octets A1
   // avant tous les contrôles historiques, y compris tensor.enabled à sa position.
-  const auto fmCsv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
-  const auto fmTable = readBytes(repo / "ui/r2/HelpTexts.inc");
+  const auto crossCsv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
+  const auto crossTable = readBytes(repo / "ui/r2/HelpTexts.inc");
+  frozen(crossCsv, 1263, "2d3fedb7f7f5c9737973cb8ea46f3e83ac0c1ff5e3dedc1145c300eba670bc1f");
+  frozen(crossTable, 1264, "886ef6bdc206236df74a8c52c0c55d910580af936c579df851614bc8cb930205");
+  REQUIRE(prefix(crossCsv,1263)==crossCsv && prefix(crossTable,1264)==crossTable);
+  const auto fmCsv=prefix(crossCsv,1246), fmTable=prefix(crossTable,1247);
+  std::istringstream entries(crossCsv.substr(fmCsv.size()));
+  Str row;
+  for(int n=0;n<17;n++) {
+    REQUIRE(std::getline(entries,row) && row.rfind("ui.u1.cross.",0)==0);
+    const auto* t=help::find(juce::String(row.substr(0,row.find(';'))));
+    REQUIRE(t && *t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
+  }
+  REQUIRE(!std::getline(entries,row));
   frozen(fmCsv, 1246, "5a1499bd421d52c2b8eed5a402d926be515a1b2110f67807bd74af67682c9804");
   frozen(fmTable, 1247, "37640c415d7b750b22463fce329eaa1aa929e4b88d1b413b12e80823480a4e33");
   REQUIRE(prefix(fmCsv, 1246) == fmCsv && prefix(fmTable, 1247) == fmTable);
