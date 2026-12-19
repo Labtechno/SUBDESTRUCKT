@@ -1,0 +1,9 @@
+Passage d03c955e-1, heure de Paris
+Modèle Mac16,9, Apple M4 Max, 14 cœurs logiques
+macOS 26.5.2 (25F84), arm64
+cmake version 4.5.1
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+2026-12-19 07:03:59 +0100  début du passage  charge sur 1, 5 et 15 min { 4.50 4.90 4.87 }
+2026-12-19 07:09:01 +0100  avant compare.py  charge sur 1, 5 et 15 min { 21.30 21.36 13.36 }
+2026-12-19 07:12:07 +0100  après compare.py  charge sur 1, 5 et 15 min { 5.69 13.81 11.72 }
+2026-12-19 07:23:20 +0100  fin du passage  charge sur 1, 5 et 15 min { 2.97 4.89 7.54 }

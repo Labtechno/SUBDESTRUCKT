@@ -298,7 +298,21 @@ bool spotOne(UiContext& ctx, juce::Component& k, juce::Point<int> local, Lang l,
       return true;
     }
     if (auto* cc = dynamic_cast<ContinuousControl*>(&k)) {
-      t.gest = bool(k.getProperties()["u1Push"]) ? Gest::CrossPush : Gest::Knob;
+      t.gest = Gest::Knob;
+      if (bool(k.getProperties()["u1Push"])) {
+        const auto dial=cc->knobBox();
+        if (local.toFloat().getDistanceFrom(dial.getCentre()) <= dial.getWidth()*.5f) {
+          const auto* grid=find("ui.u1.cross.grid");
+          if (!grid) return false;
+          t.states.add(u8(l==Lang::Fr ? grid->phraseFr : grid->phraseEn));
+          t.gest=Gest::None;
+        } else if (cc->valueBox().contains(local.toFloat())) {
+          t.gest=Gest::CrossPush;
+        } else if (cc->ringAt(local.toFloat())<0) {
+          s.ref="ui.u1.cross.cell";
+          return find(s.ref)!=nullptr;
+        }
+      }
       t.modulated = ctx.modRings && ctx.modCount[static_cast<size_t>(idx(id))] > 0;  // anneaux : Alt+glisser, Maj+Alt+clic
       if (cc->inactive()) t.states.add(inactiveLine(cc->inactiveWhy(), l));
     } else if (dynamic_cast<MicroChoice*>(&k) != nullptr) {

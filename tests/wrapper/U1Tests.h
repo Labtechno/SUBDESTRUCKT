@@ -1784,6 +1784,15 @@ inline void crossGestures() {
     U1_REQUIRE(d->isShowing() && !d->routeLeverOn() && !k->routeLeverOn());
     auto prior=p.snapshotState();
     auto center=k->knobBox().getCentre();
+    for(auto lang:{ui::help::Lang::Fr,ui::help::Lang::En}) {
+      ui::help::Spot dial,background,value;
+      U1_REQUIRE(ui::help::spotFor(m.context(),*k,center.roundToInt(),lang,dial) && dial.ref==key);
+      const auto* grid=ui::help::find("ui.u1.cross.grid");
+      U1_REQUIRE(grid && ui::help::compose(dial,lang).contains(juce::String::fromUTF8(lang==ui::help::Lang::Fr?grid->phraseFr:grid->phraseEn)));
+      U1_REQUIRE(ui::help::spotFor(m.context(),*k,{1,1},lang,background) && background.ref=="ui.u1.cross.cell");
+      U1_REQUIRE(ui::help::spotFor(m.context(),*k,k->valueBox().getCentre().roundToInt(),lang,value));
+      U1_REQUIRE(value.ref==key && value.gest==ui::help::Gest::CrossPush);
+    }
     gesture(center);
     auto active=p.snapshotState();
     U1_REQUIRE(active.params==prior.params && active.mod==prior.mod && active.routes.size()==1);
@@ -1833,7 +1842,8 @@ inline void verify() {
     tk::result(id,err.empty(),"%s",err.empty()?description:err.c_str());
   };
   const auto geometry=exercise(bounds), shape=exercise(layout)+exercise(fmLayout)+exercise(crossLayout), nav=exercise(wtNavigation)+exercise(fmNavigation)+exercise(crossNavigation);
-  const auto edits=exercise(gestures)+exercise(checkFmSelectors)+exercise(crossSelectors)+exercise(crossGestures)+exercise(fmStage), tips=exercise(bubbles), dots=exercise(dotted)+exercise(fmDotted);
+  const auto grid=exercise(crossGestures);
+  const auto edits=exercise(gestures)+exercise(checkFmSelectors)+exercise(crossSelectors)+grid+exercise(fmStage), tips=exercise(bubbles), dots=exercise(dotted)+exercise(fmDotted);
   const auto timing=exercise(wtCost)+exercise(fmCost)+exercise(crossCost), model=exercise(projections)+exercise(crossReadings), flow=exercise(sequence);
   report("U1-GEO-01",geometry+shape,"352 bornages, 72 vues WT, 72 FM, 72 CROSS, barre 1420 x 30 a (10,121), cadres et trois captures");
   report("U1-INV-01",shape+model,"W001-W032 : banque, 29 commandes, ordre, alerte, 63 options. FM : 90 commandes et 106 options. CROSS : 52 parametres et 14 options");
@@ -1841,7 +1851,7 @@ inline void verify() {
   report("U1-EN-01",shape+model,"CROSS 52 identifiants, WT 29 noms, 63 options et six titres, ordre et avertissement");
   report("U1-HIT-01",nav+edits,"864 clics, 384 exterieurs, 35 couples CROSS, 16 cases FM et quatre gestes carte");
   report("U1-KEY-01",nav+edits,"288 focus, deux directions, 63 + 106 + 14 valeurs et 12 boutons");
-  report("U1-HELP-01",nav+tips+shape+dots,"34 aides locales, 1728 points FR/EN, toutes les commandes");
+  report("U1-HELP-01",nav+tips+shape+dots+grid,"35 triplets CROSS en FR et EN, 34 aides locales, 1728 points FR/EN, toutes les commandes");
   report("U1-AUTO-01",edits,"63 + 106 + 14 valeurs, 16 gestes de scene, 12 rotatifs, quatre gestes carte, ordre et ID exacts");
   report("U1-UNDO-01",edits+nav,"Undo et Redo, changement de page, axe verrouille et navigation neutre");
   report("U1-DOT-01",dots,"X Y INTERP, A B ORDER F0 GAIN, PHASE SRC PROFILE, FM TUNE, MOD, COUPL, CHAR, PAN, modulation et retour");
