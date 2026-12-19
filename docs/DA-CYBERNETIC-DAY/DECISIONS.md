@@ -2450,3 +2450,10 @@ Décision (précise celle de 18 h 06) : la rémanence d'environ 60 ms de FM WAVE
 Message du propriétaire : « je veux un exemple » ; exemple animé de Claude du comportement définitif de FM WAVE (tempo de 60 à 220 BPM, divisions de 1/4 à 1/32 avec triolets, note tenue avec INTENSITY, arrêt).
 Message du propriétaire : « ok je valide »
 Décision : comportement de FM WAVE validé sur exemple (forme calée de 30 à 60 images par seconde, rémanence permanente d'environ 60 ms, atténuation entre les notes puis immobilité sans repeint, « Play a note » seulement avant la première note) ; essai final dans Reason après codage ; à inclure dans la consigne commune des retours d'essai.
+
+### 19 décembre 2026, 18 h 12 · problème 1, vue HARMONICS de FM WAVE
+Message du propriétaire : « ca donne quoi pour la vue harmonique ? »
+Réponse de Claude : HARMONICS et 3D partagent aujourd'hui la même captation et le même défaut ; exemple animé de HARMONICS avec barres fluides et rémanence.
+Question : « FM WAVE : on applique le même comportement (fluide, rémanence 60 ms toujours active, s'abaisse entre les notes, immobile à l'arrêt) aux vues HARMONICS et 3D ? »
+Réponse du propriétaire : « HARMONICS seulement ».
+Décision : la vue HARMONICS de FM WAVE reçoit le comportement validé à 18 h 09 (barres de 30 à 60 images par seconde, rémanence permanente d'environ 60 ms, abaissement doux entre les notes puis immobilité sans repeint, « Play a note » seulement avant la première note) ; la vue 3D garde son comportement actuel.
