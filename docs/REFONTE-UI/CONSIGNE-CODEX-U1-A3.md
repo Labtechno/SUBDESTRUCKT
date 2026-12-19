@@ -129,3 +129,14 @@ Réponses du propriétaire : « Oui, adapter (Recommandé) » et « Oui, sans s'
 - **B204-APPLY** : achever les correspondances FM. Le détail ne doit pas être plus dégradé qu'en A2 (absences ≤ 3, non
   appliquées ≤ 17, textes hors table ≤ 44, sauf écart expliqué au rapport et soumis à Claude).
 - Poursuis jusqu'au passage Mac conforme.
+
+## Complément du 19 décembre 2026, 1 h 09 · FM WAVE sans repeint invisible
+
+Réponse du propriétaire : « Garder le test, corriger l'écran (Recommandé) ».
+
+- **RM-COST-01 inchangé** (aucune exception ajoutée).
+- Dans `ui/u1/Fm.inc` : `Capture::update` ne demande un repeint que si le tracé changerait d'au moins **un pixel** à
+  l'écran (comparaison sur les points dessinés, pas sur les valeurs brutes), ou si la hauteur de référence, la vue ou
+  l'état (signal indisponible, note absente) changent. Son, captation et cadence de capture inchangés.
+- Contre-épreuves : note jouée, l'onde s'anime toujours ; changement de vue ; signal indisponible. Refaire RM-COST-01
+  dans le wrapper complet, puis le passage Mac officiel.
