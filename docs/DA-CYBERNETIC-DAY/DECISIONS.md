@@ -2361,3 +2361,20 @@ Vérification de Claude sur le Mac : source/ et plugin/ identiques à 1676f801 ;
 Question : « J'ai vérifié la page FM : tout est conforme. On publie ses 2 commits sur la branche de travail GitHub (pas main) ? Comme l'outil de Codex bloque l'envoi, c'est vous qui le faites avec git push. »
 Réponse du propriétaire : « Oui, je publie (Recommandé) ».
 Décision : publication de 270d97d0 et a41e560c sur feature/arch-g4-full-development par le propriétaire ; aucun binaire. Essai dans Reason à suivre (commande try_workflow_macos.sh, commit 270d97d0).
+
+### 19 décembre 2026, 1 h 56 · essai FM reporté au matin, feu vert A4 à A7 enchaînés
+Message du propriétaire : « Écrit moi la consigne d install dans un fichier texte ouvert sur mon bureau, je testerai demain matin . J aimerai avancer sur les autres onglets même si j ai pas testé ». Fichier SUBDESTRUCKT-essai-FM.txt déposé par Claude sur le Bureau (accès au Bureau accordé par le propriétaire).
+Question : « Pour avancer sans votre essai : Codex enchaîne les pages suivantes jusqu'où ? » — Réponse : « Jusqu'à la fin (A4 à A7) ».
+Question : « Page CROSS : vous voulez regarder la liaison OP1 → X sans changer le son. Comment ? » — Réponse : « Clic sur le fond de la case (Recommandé) ».
+Question : « Page CROSS : en mode AM avec une dose à zéro, changer le sens AM DIR ne s'entend pas encore. Faut-il dessiner AM DIR en pointillé (« sans effet ici ») ? » — Réponse : « Suivre la maquette (Recommandé) ».
+Question : « Bulles d'aide de CROSS, PROCESS, MODULATION et MATRIX : cette nuit, qui les relit avant le code ? » — Réponse : « Claude seul, vous demain (Recommandé) ».
+Question : « MODULATION : quand écrire « NO LINK » sous une source ? Exemple : LFO 1 ne sert que dans la case VIA d'une liaison éteinte. » — Réponse : « Citée nulle part (Recommandé) ».
+Question : « MODULATION : sous une vignette utilisée plusieurs fois (ex. LFO 1 agit sur CUTOFF et deux autres réglages), on lit quoi ? » — Réponse : « « 3 LINKS » ».
+Question : « MODULATION : les 4 LFO montrent désormais leurs 10 réglages ensemble (plus de bouton OPTIONS à ouvrir). On adapte l'ancien test qui cherche encore ce bouton ? » — Réponse : « Oui, adapter (Recommandé) ».
+Question : « MATRIX : où indiquer la partie visible de la liste (ex. « Liaisons 1 à 6 sur 25 ») ? » — Réponse : « Au bas de la liste ».
+Question : « MATRIX : comment déplacer au clavier la séparation entre les câbles et la liste ? » — Réponse : « Tab puis flèches (Recommandé) ».
+Question : « MATRIX : choix proposés par VIA AMT et SMOOTH ? (Un ancien morceau avec 17 ms garde sa valeur tant que vous n'y touchez pas.) » — Réponse : « Garder les choix actuels (Recommandé) ».
+Question : « MATRIX : LFO 1 va vers X et CUTOFF, la ligne CUTOFF est choisie. Vous cliquez sur la prise commune de LFO 1 : quelle ligne rejoindre ? » — Réponse : « Garder la ligne choisie (Recommandé) ».
+Question : « MATRIX : quand la liste est agrandie, il ne reste que 62 pixels pour les câbles, alors que le minimum est 180. Que fait-on ? » — Réponse : « Claude fixe une limite haute (Recommandé) ». Limite fixée par Claude : la poignée ne monte jamais au-delà de la position qui laisse 180 px au réseau.
+Question : « MATRIX : la pastille sur le câble montre « 25 % » ; la liste et la carte nomment LFO 1 et CUTOFF. Où vérifier l'identité complète d'une liaison ? » — Réponse : « Pastille + ligne + carte (Recommandé) ».
+Décision : envois A4 à A7 autorisés et enchaînés (consigne CONSIGNE-CODEX-U1-A4-A7.md), bulles relues par Claude seul sans arrêt de Codex, aucune publication par Codex ; toutes les questions du plan pour A4 à A7 closes.
