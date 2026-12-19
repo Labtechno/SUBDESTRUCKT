@@ -2433,3 +2433,11 @@ Message du propriétaire : « erreur pour le coup j'ai mal repondu , je ne veux 
 Question : « Quels écrans passent en forme calée fluide ? » — Réponse : « FM WAVE seulement ».
 Question : « Entre deux notes (et après la dernière), la dernière forme affichée… » — Réponse : « S'atténue doucement ».
 Décision (remplace celle de 17 h 51 et amende celle de 1 h 18 pour FM WAVE) : FM WAVE seulement, forme calée redessinée de 30 à 60 images par seconde pendant le jeu ; entre deux notes et après la dernière, la dernière forme s'atténue doucement puis s'immobilise (zéro repeint une fois immobile) ; « Play a note to see the reference sine wave. » seulement avant la première note depuis l'ouverture ; aucune bande défilante, aucune maquette, dessin inchangé ; RM-COST-01 inchangé ; PROCESS inchangé ; source/ intouché.
+
+### 19 décembre 2026, 18 h 05 · problème 1, jeu très rapide et rémanence
+Message du propriétaire : « je veux de nouveau un exemple » ; exemple animé de Claude (actuel contre forme calée fluide qui s'atténue).
+Message du propriétaire : « Attention je peux aussi jour en 1/32 a 200 bpm . ça passe? »
+Réponse de Claude : note de 37 ms (environ 27 notes par seconde), capture de 11 ms et redessin toutes les 17 ms tenables ; lecture note par note impossible à l'œil à cette vitesse ; exemple animé sans et avec rémanence de 60 ms.
+Question : « FM WAVE en jeu très rapide (ex. 1/32 à 200 BPM) : on ajoute la rémanence de 60 ms ? »
+Réponse du propriétaire : « Oui, avec rémanence ».
+Décision (complète celle de 18 h 01) : FM WAVE fond chaque nouvelle forme dans la précédente avec une constante d'environ 60 ms ; contrôle sur le Mac en 1/32 à 200 BPM (aucune saccade, aucun retour à « Play a note » pendant le jeu) ; immobile et sans repeint une fois l'atténuation terminée.
