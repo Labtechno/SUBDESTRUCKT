@@ -47,6 +47,11 @@ sans message quand `modUpdateLive` échoue.
   crantent sans raison ; liste des réglages testés et résultat au rapport.
 - Banc de test automatique du geste continu (valeurs successives strictement croissantes, fin de course atteinte,
   une seule transaction), ajouté aux contrôles U1.
+- **Complément du 19 décembre, après le rapport C1** (« Laisser tel quel (Recommandé) ») : les rotatifs hors MATRIX
+  gardent leur échelle ; pour eux, U1-DRAG-01 vérifie une position normalisée de l'hôte jamais décroissante, sans pas
+  supérieur à 2/longueur de course par pixel, une valeur lue jamais décroissante, la fin de course atteinte et le
+  retour en une seule annulation. Les trois prises de dose de MATRIX gardent le critère strictement croissant. Pas de
+  contrôle à 0,00001. Les 61 paramètres à début lent sont listés au rapport, sans modification.
 
 ## Point 2 — bulles « no effect » (problème 3)
 
