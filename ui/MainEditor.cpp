@@ -195,7 +195,7 @@ void InspectorPanel::refresh() {
     << (s.unit[0] ? juce::String(s.unit) : juce::String("-")) << "\n" << fDefault.paddedRight(' ', 11) << fmtV(id_, s.defaultValue);
   // rang 6 : automation et MIDI
   t2 << "automation " << (s.automatable ? "yes" : juce::String::fromUTF8("no (structural)"));
-  if (isAutonomyArm(id_)) t2 << juce::String::fromUTF8("\nAUTONOMOUS ARMING: never modulatable; the switch-on click counts as authorization");
+  if (isAutonomyArm(id_)) t2 << juce::String::fromUTF8("\nAUTONOMOUS ARMING: never modulatable; switching ARM from OFF to ON in the editor authorizes all armed modules and Drone");
   const auto ml = ctx_.proc.midiLearn();
   for (int cc = 0; cc < 128; ++cc)
     if (ml.ccToParam[static_cast<size_t>(cc)] == idx(id_)) t2 << "\nMIDI       CC" << cc;

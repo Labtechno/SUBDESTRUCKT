@@ -101,3 +101,5 @@ Displays.inc;fmScope;X2;A;CROSS › DEMO;copie privée, Engine::process, network
 Displays.inc;wtScope;X2;A;CROSS › DEMO;copie privée, Engine::process, network output;mesure;Note témoin à 220 Hz, deux lectures de même origine, jamais le moteur joué.
 Cross.inc;observation;X4;A;CROSS › AUDIO;profil 4 avant GLOBAL, hauteur de la note courante (last block);mesure;Deux canaux, entrées alignées et sortie datée. Arrêt à la sortie.
 Cross.inc;noteHz;X4;A;CROSS › AUDIO;profil 4 avant GLOBAL, hauteur de la note courante (last block);mesure;Deux canaux, entrées alignées et sortie datée. Arrêt à la sortie.
+Process.inc;observation;P3;A;PROCESS › WT FM GLOBAL;ObservationChannel (last block), profils 1 à 3, entrée et sortie de chaque étage de la chaîne choisie;mesure;Une fenêtre commune alignée sur les retards cumulés. Arrêt à la sortie.
+Process.inc;noteHz;P3;A;PROCESS › HARMONICS;hauteur de la note courante (last block);mesure;Fréquences des harmoniques pour les quatre étapes de la chaîne.

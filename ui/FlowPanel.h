@@ -18,6 +18,7 @@ namespace sbd::ui {
 class FlowPanel : public OpticalDisplay, public sbd::r2::HudMountOwner {
  public:
   FlowPanel(UiContext& ctx, juce::String title, juce::String tap);
+  void setFullChain(std::function<void(int)> open);
   void tick();  // une lecture et une comparaison par rafraîchissement (onglet PROCESS affiché)
   void paint(juce::Graphics&) override;
   void resized() override;
@@ -39,6 +40,17 @@ class FlowPanel : public OpticalDisplay, public sbd::r2::HudMountOwner {
 
  private:
   void rebuild(bool force);
+  std::array<juce::TextButton,3> open_;
+  struct StageButton final : juce::TextButton {
+    void paintButton(juce::Graphics& g,bool,bool) override {
+      if (hasKeyboardFocus(false)) {
+        g.setColour(juce::Colours::white);
+        g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(3),5,1.5f);
+      }
+    }
+  };
+  std::array<StageButton,9> type_;
+  bool fullChain_=false;
   UiContext& ctx_;
   FlowReader reader_;
   sbd::r2::flow::Data data_;

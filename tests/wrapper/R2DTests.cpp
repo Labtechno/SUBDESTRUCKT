@@ -452,19 +452,26 @@ void wsContextOrderV2(SdRig& rig) {
         fail("vue absente" + at);
         continue;
       }
-      // (a) plaques des chaînes et mentions
-      Plate* chain[3] = {nullptr, nullptr, nullptr};
-      walk(*view, [&](juce::Component& c) {
-        if (auto* pl = dynamic_cast<Plate*>(&c); pl != nullptr && pl->isShowing())
-          for (int k = 0; k < 3; ++k)
-            if (pl->title() == want[k]) chain[k] = pl;
-      });
       const auto area = [view](juce::Component* c) { return view->getLocalArea(c, c->getLocalBounds()); };
-      for (int k = 0; k < 3; ++k) {
-        ++checks;
-        if (chain[k] == nullptr || chain[k]->note() != note[k]) fail(std::string(want[k]) + " : plaque ou mention" + at);
-        if (k > 0 && chain[k] != nullptr && chain[k - 1] != nullptr && !before(area(chain[k - 1]), area(chain[k]))) fail(std::string("ordre ") + want[k - 1] + " / " + want[k] + at);
+      juce::Component* process=nullptr;
+      TabStrip* tabs=nullptr;
+      walk(*view,[&](juce::Component& c) {
+        if(c.isShowing() && c.getComponentID()=="u1.process")process=&c;
+        if(c.isShowing() && c.getComponentID()=="u1.process.tabs")tabs=dynamic_cast<TabStrip*>(&c);
+      });
+      if(!process || !tabs || tabs->count()!=4){fail("onglets PROCESS absents"+at);continue;}
+      for(int k=0;k<3;++k) {
+        rig.m->showSubContext(1,3,k*3);
+        settle();++checks;
+        if(tabs->current()!=k || tabs->name(k)!=want[k] || process->getDescription()!=juce::String(want[k])+" "+note[k])
+          fail(std::string(want[k])+" : onglet ou mention"+at);
+        if(k && !before(tabs->tabBox(k-1).toNearestInt(),tabs->tabBox(k).toNearestInt()))fail("ordre des chaines"+at);
       }
+      juce::Rectangle<int> global;
+      walk(*process,[&](juce::Component& c){
+        if(auto* b=dynamic_cast<BoundControl*>(&c);b && c.isShowing())
+          for(auto id:{kF[2],kD1[2],kD2[2]})if(b->boundId()==id)global=global.getUnion(area(&c));
+      });
       // (b) OUTPUT SAFETY après GLOBAL CHAIN
       juce::Component* safety[2] = {nullptr, nullptr};
       walk(*view, [&](juce::Component& c) {
@@ -476,17 +483,18 @@ void wsContextOrderV2(SdRig& rig) {
       for (auto* sc : safety) {
         ++checks;
         if (sc == nullptr) fail("OUTPUT SAFETY introuvable" + at);
-        else if (chain[2] != nullptr && !before(area(chain[2]), area(sc)))
+        else if (global.isEmpty() || !before(global,area(sc)))
           fail("OUTPUT SAFETY (" + sc->getTitle().toStdString() + ") affiche avant la fin de GLOBAL CHAIN" + at);
       }
       // (c) modules de chaque chaîne, filtre en Pre puis en Post
-      for (int k = 0; k < 3 && chain[k] != nullptr; ++k) {
+      for (int k=0;k<3;++k) {
+        rig.m->showSubContext(1,3,k*3);
         const auto posId = static_cast<ParamId>(idx(kF[k]) + static_cast<int>(FltOff::Pos));
         for (int post = 0; post < 2; ++post) {
           hostSet(posId, static_cast<float>(post));
           settle();
           std::vector<std::pair<int, int>> mods;  // (y dans la vue, rang : 0 filtre, 1 DESTRUCT 1, 2 DESTRUCT 2)
-          walk(*chain[k], [&](juce::Component& c) {
+          walk(*process, [&](juce::Component& c) {
             if (auto* b = dynamic_cast<BoundControl*>(&c); b != nullptr && c.isShowing()) {
               const int rank = b->boundId() == kF[k] ? 0 : b->boundId() == kD1[k] ? 1 : b->boundId() == kD2[k] ? 2 : -1;
               if (rank >= 0) mods.push_back({area(&c).getY(), rank});
@@ -503,6 +511,7 @@ void wsContextOrderV2(SdRig& rig) {
         settle();
       }
       // (d) texte du flux (accessibilité)
+      rig.m->showSubContext(1,3,9);settle();
       FlowPanel* flow = nullptr;
       walk(*view, [&](juce::Component& c) {
         if (auto* f = dynamic_cast<FlowPanel*>(&c); flow == nullptr && f != nullptr && f->isShowing()) flow = f;
@@ -528,7 +537,7 @@ void wsContextOrderV2(SdRig& rig) {
     const bool ok = checks > 0 && bad == 0;
     TK_CHECK(ok);
     tk::result("WS-S03", ok,
-               "nouvelle vue (PROCESS a 1440x900 et 1920x1200, TRANSFORM) : plaques WT, FM, GLOBAL et mentions before / after Cross Audio, puis OUTPUT SAFETY ; modules de chaque "
+               "nouvelle vue (PROCESS a 1440x900 et 1920x1200, TRANSFORM) : onglets WT, FM, GLOBAL et mentions before / after Cross Audio, puis OUTPUT SAFETY ; modules de chaque "
                "chaine en Pre et en Post ; texte du flux ; ordre Z affiche : %d verifications, ecarts %d%s%s",
                checks, bad, first.empty() ? "" : " ; premier : ", first.c_str());
   }

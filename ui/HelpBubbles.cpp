@@ -318,7 +318,7 @@ bool spotOne(UiContext& ctx, juce::Component& k, juce::Point<int> local, Lang l,
     } else if (dynamic_cast<MicroChoice*>(&k) != nullptr) {
       t.gest = Gest::Choice;
     } else if (auto* st = dynamic_cast<SynapticTrack*>(&k)) {
-      t.gest = st->isDetent() ? Gest::Detent : bool(k.getProperties()["u1Fm"]) ? Gest::List : st->segmented() ? Gest::Segments : Gest::Choice;
+      t.gest = st->isDetent() ? Gest::Detent : (bool(k.getProperties()["u1Fm"]) || bool(k.getProperties()["u1Process"])) ? Gest::List : st->segmented() ? Gest::Segments : Gest::Choice;
     } else if (dynamic_cast<NeuralCell*>(&k) != nullptr) {
       t.gest = Gest::Switch;
     } else if (dynamic_cast<CurveHandle*>(&k) != nullptr) {

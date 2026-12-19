@@ -283,7 +283,7 @@ inline void visit(MainEditor& m, int tab, int sub) {
 }
 
 // Un sélecteur par page. Les effectifs ne sont pas dérivés de numSubContexts.
-constexpr int pages[] = {3,18,37,1,2,1};
+constexpr int pages[] = {3,18,37,10,2,1};
 inline void itinerary(MainEditor& m) {
   constexpr int tabs[] = {1,6,10,1};
   int total = 0;
@@ -298,7 +298,7 @@ inline void itinerary(MainEditor& m) {
       }
     }
   }
-  U1_REQUIRE(total == 80);
+  U1_REQUIRE(total == 89);
 }
 
 struct History {
@@ -434,7 +434,7 @@ inline void visibility() {
       visit(m, tab, k);
       m.refreshNow();
       const auto token = t.observation.command();
-      const unsigned expected = tab==0 && k<2 ? 6u+unsigned(k) : tab==2 && k==36 ? 4u : 0u;
+      const unsigned expected = tab==0 && k<2 ? 6u+unsigned(k) : tab==2 && k==36 ? 4u : tab==3 && k<9 ? 1u+unsigned(k/3) : 0u;
       U1_REQUIRE((token & 255u) == expected);
       if ((previous & 255u)==expected) U1_REQUIRE(token==previous);
       const bool wanted = external || tab == 1; // hôte affiché et réactif pendant le parcours
@@ -1824,6 +1824,262 @@ inline void crossGestures() {
   tk::info("CROSS 35 fonds neutres, clics, dosages, espaces, 105 annulations et quatre cartes");
 }
 
+#define SBD_U1_PROCESS_READERS_ONLY
+#include "ui/u1/Process.inc"
+#undef SBD_U1_PROCESS_READERS_ONLY
+
+inline void processReadings() {
+  ObservationChannel q;
+  q.reserve();
+  processpage::Capture capture;
+  uint64_t date=0;
+  for(int profile=1;profile<=3;++profile)for(int post:{0,1}){
+    capture.select(q,profile);
+    const auto request=q.command();
+    U1_REQUIRE((request&255)==unsigned(profile));
+    ChainFrame frame{};
+    frame.layout.type={4,3,6};
+    frame.layout.post=uint8_t(post);
+    frame.layout.delay=post?std::array<uint16_t,4>{0,32,64,64}:std::array<uint16_t,4>{0,0,32,64};
+    auto fill=[&](int count,float offset) {
+      for(int i=0;i<count;++i) {
+        for(int k=0;k<4;++k){
+          const double value=(int(i)-frame.layout.delay[k])/4096.+k*.125+offset;
+          frame.values[2*k]=value-.125;
+          frame.values[2*k+1]=value+.125;
+        }
+        q.deposit(frame,date++,request,48000,1);
+      }
+    };
+    auto read=[&] {
+      capture.next=0;
+      return capture.update(q,frame.layout,true,375,256,1,0);
+    };
+    fill(512,0);
+    U1_REQUIRE(!read() && !capture.available);
+    fill(576,0);
+    U1_REQUIRE(read() && capture.available && !q.front());
+    for(int k=0;k<4;++k)for(int i=0;i<512;++i)
+      U1_REQUIRE(capture.shown[k][i]==i/4096.f+k*.125f);
+    fill(576,1.f/256);
+    U1_REQUIRE(!read() && capture.available);
+    fill(576,1.f/64);
+    U1_REQUIRE(read() && capture.available);
+    frame.layout.type[0]=1;
+    U1_REQUIRE(read() && !capture.available);
+    fill(576,0);
+    U1_REQUIRE(read() && capture.available);
+    q.beginGeneration();
+    fill(64,0);
+    U1_REQUIRE(read() && !capture.available && q.command()==request);
+    capture.select(q,0);
+    U1_REQUIRE(!(q.command()&255) && !q.front() && !capture.available);
+  }
+  tk::info("PROCESS P3, WT FM GLOBAL, PRE et POST, 12288 points alignes, seuil en pixels et arret");
+}
+
+inline void processNavigation() {
+  Fixture f;
+  auto& m=f.m;
+  History history{*f.p};
+  visit(m,3,0);
+  juce::Component* area=nullptr;
+  for(auto* q:m.visibleControls()) {
+    auto* a=q->asComponent().getParentComponent();
+    if(a && a->getComponentID()=="u1.process")area=a;
+  }
+  U1_REQUIRE(area);
+  auto* tabs=dynamic_cast<ui::TabStrip*>(area->findChildWithID("u1.process.tabs"));
+  auto* views=dynamic_cast<ui::TabStrip*>(area->findChildWithID("u1.process.views"));
+  U1_REQUIRE(tabs && views && tabs->count()==4 && views->count()==3);
+  const char* keys[]={"wt","fm","global","full","wave","harmonics","layers"};
+  auto click=[&](ui::TabStrip& bar,int i) {
+    auto r=bar.tabBox(i);
+    const auto pt=r.getCentre();
+    auto now=juce::Time::getCurrentTime();
+    U1_REQUIRE(bar.isShowing() && std::abs(r.getWidth()-float(bar.getWidth())/bar.count())<.001f);
+    U1_REQUIRE(area->getComponentAt(area->getLocalPoint(&bar,pt).roundToInt())==&bar);
+    auto e=juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),pt,juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,&bar,&bar,now,pt,now,1,false);
+    bar.mouseDown(e);bar.mouseUp(e);m.refreshNow();
+    U1_REQUIRE(bar.current()==i);
+    for(auto lang:{ui::help::Lang::En,ui::help::Lang::Fr}){
+      ui::help::Spot spot;
+      U1_REQUIRE(bar.helpAt(pt.roundToInt(),lang,spot) && spot.ref=="ui.u1.process."+juce::String(keys[i+(&bar==views?4:0)]));
+      U1_REQUIRE(ui::help::compose(spot,lang).isNotEmpty());
+    }
+    U1_REQUIRE(bar.keyPressed(juce::KeyPress(juce::KeyPress::rightKey)) && bar.current()==(i+1)%bar.count());
+    U1_REQUIRE(bar.keyPressed(juce::KeyPress(juce::KeyPress::leftKey)) && bar.current()==i);
+    history.check();
+  };
+  for(int zoom:{75,100,125,150})for(bool inspector:{false,true}){
+    m.setInspectorOpen(inspector);m.setZoomPercent(zoom);m.refreshLayout();
+    for(int chain=0;chain<3;++chain) {
+      click(*tabs,chain);
+      for(int i=0;i<3;++i)click(*views,i);
+      click(*tabs,3);
+      U1_REQUIRE(!views->isShowing());
+      juce::Button* open=nullptr;
+      for(auto* c:area->getChildren()) if(c->isShowing())
+        if(auto* b=dynamic_cast<juce::Button*>(c->findChildWithID("u1.process.open."+juce::String(chain))))open=b;
+      U1_REQUIRE(open && open->isShowing() && open->onClick);
+      U1_REQUIRE(area->getComponentAt(area->getLocalPoint(open,open->getLocalBounds().getCentre()))==open);
+      open->onClick();m.refreshNow();
+      U1_REQUIRE(tabs->current()==chain && views->isShowing() && views->current()==2);
+      history.check();
+    }
+  }
+  tk::info("PROCESS 8 configurations, 120 clics et 240 fleches, 24 retours FULL CHAIN sans ecriture");
+}
+
+inline void processControls() {
+  Fixture f;
+  auto& m=f.m;
+  auto& p=*f.p;
+  const Id types[]={Id::FltWtType,Id::DstWt1Type,Id::DstWt2Type,Id::FltFmType,Id::DstFm1Type,
+                    Id::DstFm2Type,Id::FltGlType,Id::DstGl1Type,Id::DstGl2Type};
+  auto set=[&](Id id,int value){
+    auto* a=p.parameters().param(idx(id));
+    a->setValueNotifyingHost(a->convertTo0to1(float(value)));
+    m.refreshNow();
+  };
+  for(auto id:types)set(id,0);
+  std::set<int> selectors;
+  int choices=0, cases=0;
+  for(auto size:{std::pair{1440,900},std::pair{1920,1200},std::pair{2560,1600}})
+    for(bool inspector:{false,true})for(int zoom:{100,150,75,125}){
+      m.setSize(size.first,size.second);
+      m.setInspectorOpen(inspector);m.setZoomPercent(zoom);
+      std::set<int> ids,more;
+      for(int n=0;n<9;++n){
+        visit(m,3,n);
+        const auto type=types[n];
+        for(int v=0;v<(n%3?9:5);++v) {
+          set(type,v);
+          m.refreshLayout();m.refreshNow();
+          if(size.first==1440 && zoom==100 && !inspector)
+            U1_REQUIRE(!m.viewport().canScrollVertically() && !m.viewport().canScrollHorizontally());
+          ++cases;
+          std::vector<juce::Rectangle<int>> boxes;
+          std::vector<Id> tracks;
+          for(auto* q:m.visibleControls()){
+            auto& c=q->asComponent();
+            auto* a=c.getParentComponent();
+            if(!a || a->getComponentID()!="u1.process")continue;
+            const auto id=q->boundId();
+            const auto box=c.getBounds();
+            auto expect=[&](bool ok,const char* why){
+              if(!ok)tk::info("PROCESS %s %s type %d sous-vue %d, page %dx%d zoom %d Inspector %d, cadre %s",
+                paramSpec(id).stableId,why,v,n,a->getWidth(),a->getHeight(),zoom,int(inspector),box.toString().toRawUTF8());
+              check(ok,paramSpec(id).stableId);
+            };
+            expect(!box.isEmpty() && a->getLocalBounds().contains(box),"bounds");
+            for(auto other:boxes)expect(!other.intersects(box),"overlap");
+            boxes.push_back(box);
+            ids.insert(idx(id));
+            expect(q->textFits() && q->labelShown().isNotEmpty(),"text");
+            expect(a->getComponentAt(box.getCentre())==&c,"hit");
+            for(auto lang:{ui::help::Lang::En,ui::help::Lang::Fr}){
+              ui::help::Spot spot;
+              expect(ui::help::spotFor(m.context(),c,c.getLocalBounds().getCentre(),lang,spot) &&
+                     spot.ref==paramSpec(id).stableId && ui::help::compose(spot,lang).isNotEmpty(),"help");
+            }
+            ui::help::Spot region;
+            auto* provider=dynamic_cast<ui::help::Provider*>(a);
+            if(provider && provider->helpAt(box.getCentre(),ui::help::Lang::En,region) && region.ref=="ui.u1.process.more")more.insert(idx(id));
+            if(dynamic_cast<ui::SynapticTrack*>(&c) && selectors.insert(idx(id)).second)tracks.push_back(id);
+          }
+          static constexpr int filter[]={0,12,13,15,17},dest[]={0,8,7,10,8,9,11,9,10};
+          U1_REQUIRE(int(boxes.size())==3+(n>=6?2:0)+(n%3?dest[v]:filter[v]));
+          std::stable_partition(tracks.begin(),tracks.end(),[&](Id id){return id!=type;});
+          for(auto id:tracks) {
+            auto* t=[&]()->ui::SynapticTrack*{
+              for(auto* q:m.visibleControls())if(q->boundId()==id)return dynamic_cast<ui::SynapticTrack*>(&q->asComponent());
+              return nullptr;
+            }();
+            const int count=paramSpec(id).type==ParamType::Bool?2:choiceCount(id);
+            U1_REQUIRE(t && t->count()==count && count>=2);
+            const auto orig=int(t->shownBase());
+            for(int j=0;j<count;++j) {
+              set(id,j?j-1:1);
+              auto before=p.snapshotState(),after=before;after.params[id]=float(j);
+              U1_REQUIRE(t->keyPressed(juce::KeyPress(j?juce::KeyPress::rightKey:juce::KeyPress::leftKey)));
+              m.refreshNow();
+              check(p.snapshotState()==after && t->shownBase()==j,paramSpec(id).stableId);
+              U1_REQUIRE(p.undo());m.refreshNow();
+              check(p.snapshotState()==before && t->shownBase()==before.params[id],paramSpec(id).stableId);
+              ++choices;
+            }
+            set(id,orig);
+          }
+        }
+        set(type,0);
+      }
+      U1_REQUIRE(ids.size()==425 && more.size()==54);
+    }
+  U1_REQUIRE(cases==24*69 && selectors.size()==100 && choices==296);
+  tk::info("PROCESS 24 x 69 etats, 425 commandes dont 54 MORE, 100 selecteurs, 296 positions clavier et annulations");
+}
+
+inline void processArms() {
+  Fixture f;
+  auto& m=f.m;
+  auto& p=*f.p;
+  auto state=p.snapshotState();
+  const Id types[]={Id::FltWtType,Id::DstWt1Type,Id::DstWt2Type,Id::FltFmType,Id::DstFm1Type,
+                    Id::DstFm2Type,Id::FltGlType,Id::DstGl1Type,Id::DstGl2Type};
+  for(int n=0;n<9;n++)state.params[types[n]]=n%3?6.f:4.f;
+  U1_REQUIRE(p.applyState(state));
+  juce::AudioBuffer<float> audio(2,256);
+  juce::MidiBuffer midi;
+  auto block=[&](bool permit){
+    midi.clear();audio.clear();p.processBlock(audio,midi);m.refreshNow();
+    U1_REQUIRE(p.autonomyAuthorized()==permit);
+    U1_REQUIRE(p.telemetry().autonomyLatched.load()!=permit);
+    if(permit)U1_REQUIRE(p.telemetry().autonomySource.load()==int(AuthSource::Explicit));
+  };
+  auto revoke=[&]{p.requestPanic();block(false);};
+  std::set<int> seen;
+  for(int n=0;n<9;n++) {
+    visit(m,3,n);m.refreshNow();
+    ui::SynapticTrack* t=nullptr;
+    auto id=Id(idx(types[n])+(n%3?int(DstOff::Arm):int(FltOff::Arm)));
+    for(auto* q:m.visibleControls())if(q->boundId()==id)t=dynamic_cast<ui::SynapticTrack*>(&q->asComponent());
+    check(t && t->isDetent() && t->count()==2 && t->isShowing(),paramSpec(id).stableId);
+    U1_REQUIRE(t->optionsShown()[0]=="OFF" && t->optionsShown()[1]=="ON");
+    seen.insert(idx(id));
+    const auto now=juce::Time::getCurrentTime();
+    auto evt=[&](int dy){
+      juce::Point<float> pt(20,40);
+      return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),pt.translated(0,float(dy)),
+        juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,t,t,now,pt,now,1,dy!=0);
+    };
+    revoke();
+    auto* param=p.parameters().param(idx(id));
+    for(float v:{0.f,1.f,0.f}){param->setValueNotifyingHost(v);block(false);U1_REQUIRE(t->shownBase()==v);}
+    t->chooseFromList(0);block(false);
+    t->mouseDown(evt(0));t->mouseDrag(evt(-18));block(false);U1_REQUIRE(t->shownBase()==1);
+    t->mouseDrag(evt(0));t->mouseUp(evt(0));block(false);U1_REQUIRE(t->shownBase()==0);
+    t->mouseDown(evt(0));t->mouseDrag(evt(-18));block(false);
+    visit(m,3,9);t->mouseUp(evt(-18));block(false);
+    visit(m,3,n);t->chooseFromList(1);block(false);
+    t->mouseDown(evt(0));t->mouseDrag(evt(-18));block(false);t->mouseUp(evt(-18));block(true);
+    revoke();t->mouseUp(evt(-18));block(false);t->chooseFromList(2);block(false);
+    U1_REQUIRE(t->keyPressed(juce::KeyPress(juce::KeyPress::rightKey)));block(false);
+    t->chooseFromList(1);block(false);U1_REQUIRE(t->shownBase()==0);
+    t->chooseFromList(2);block(true);revoke();
+    U1_REQUIRE(p.undo());block(false);U1_REQUIRE(t->shownBase()==0);
+    U1_REQUIRE(p.redo());block(false);U1_REQUIRE(t->shownBase()==1);
+    U1_REQUIRE(t->keyPressed(juce::KeyPress(juce::KeyPress::leftKey)));block(false);
+    U1_REQUIRE(t->keyPressed(juce::KeyPress(juce::KeyPress::rightKey)));block(true);
+    revoke();
+    U1_REQUIRE(t->keyPressed(juce::KeyPress(juce::KeyPress::leftKey)));block(false);
+    p.requestPanic();t->chooseFromList(2);block(false);
+    t->chooseFromList(1);block(false);
+  }
+  U1_REQUIRE(seen.size()==9);
+  tk::info("PROCESS ARM : neuf commandes, rotation, interruption, liste, clavier, hote, Undo/Redo et priorite PANIC");
+}
+
 inline void fmLayout(){panelLayout(false);}
 inline void crossLayout(){panelLayout(true);}
 inline void checkFmSelectors(){fmSelectors();}
@@ -1841,12 +2097,12 @@ inline void verify() {
   const auto report=[](const char* id,const std::string& err,const char* description) {
     tk::result(id,err.empty(),"%s",err.empty()?description:err.c_str());
   };
-  const auto geometry=exercise(bounds), shape=exercise(layout)+exercise(fmLayout)+exercise(crossLayout), nav=exercise(wtNavigation)+exercise(fmNavigation)+exercise(crossNavigation);
+  const auto geometry=exercise(bounds), shape=exercise(processControls)+exercise(layout)+exercise(fmLayout)+exercise(crossLayout), nav=exercise(processNavigation)+exercise(wtNavigation)+exercise(fmNavigation)+exercise(crossNavigation);
   const auto grid=exercise(crossGestures);
-  const auto edits=exercise(gestures)+exercise(checkFmSelectors)+exercise(crossSelectors)+grid+exercise(fmStage), tips=exercise(bubbles), dots=exercise(dotted)+exercise(fmDotted);
-  const auto timing=exercise(wtCost)+exercise(fmCost)+exercise(crossCost), model=exercise(projections)+exercise(crossReadings), flow=exercise(sequence);
+  const auto edits=exercise(processArms)+exercise(gestures)+exercise(checkFmSelectors)+exercise(crossSelectors)+grid+exercise(fmStage), tips=exercise(bubbles), dots=exercise(dotted)+exercise(fmDotted);
+  const auto timing=exercise(wtCost)+exercise(fmCost)+exercise(crossCost), model=exercise(projections)+exercise(crossReadings)+exercise(processReadings), flow=exercise(sequence);
   report("U1-GEO-01",geometry+shape,"352 bornages, 72 vues WT, 72 FM, 72 CROSS, barre 1420 x 30 a (10,121), cadres et trois captures");
-  report("U1-INV-01",shape+model,"W001-W032 : banque, 29 commandes, ordre, alerte, 63 options. FM : 90 commandes et 106 options. CROSS : 52 parametres et 14 options");
+  report("U1-INV-01",shape+model,"W001-W032 : banque, 29 commandes, ordre, alerte, 63 options. FM : 90 commandes et 106 options. CROSS : 52 parametres et 14 options. PROCESS : 425 commandes, 54 MORE, 296 positions");
   report("U1-LIS-01",shape,"CROSS 1272 commandes, 336 choix. WT 696 commandes, 1512 choix, 48 paires de legendes");
   report("U1-EN-01",shape+model,"CROSS 52 identifiants, WT 29 noms, 63 options et six titres, ordre et avertissement");
   report("U1-HIT-01",nav+edits,"864 clics, 384 exterieurs, 35 couples CROSS, 16 cases FM et quatre gestes carte");
@@ -1856,7 +2112,7 @@ inline void verify() {
   report("U1-UNDO-01",edits+nav,"Undo et Redo, changement de page, axe verrouille et navigation neutre");
   report("U1-DOT-01",dots,"X Y INTERP, A B ORDER F0 GAIN, PHASE SRC PROFILE, FM TUNE, MOD, COUPL, CHAR, PAN, modulation et retour");
   report("U1-VIE-03",timing+flow,"banque 64 x 16, 1 et 64 liaisons, 72 series, profils 4/6/7 et arret");
-  report("U1-VIE-04",model,"CROSS X2 et X4, 90 projections, 8 combinaisons de domaines et ordre, trois vues");
+  report("U1-VIE-04",model,"PROCESS P3, CROSS X2 et X4, 90 projections, 8 combinaisons de domaines et ordre, trois vues");
   report("U1-VIE-05",flow,"debut, 36 blocs, arret, reprise, masquage et reouverture par profil");
   report("U1-COUT-01",timing,"72 series de 30 et 8 reseau, x1/x2, p95 anime < 33.33 ms, 18 x 60 refresh stables");
 }

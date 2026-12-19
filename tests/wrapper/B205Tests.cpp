@@ -493,7 +493,7 @@ void testB205Accessibility() {
       if (id < kNumSoundParams) ++sound;
       else ++tensor;
     const bool ok = reasons.empty() && seen.size() == kNumParams && seen == passed &&
-                    sound == 735 && tensor == 47 && host == 47 && states == 1790 - 15 * 4 * 18 + 2 + 138 + 300;
+                    sound == 735 && tensor == 47 && host == 47 && states == 850 - 254 + 571 + 300;
     TK_CHECK(ok);
     tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee), %d/47 via l'hote ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
                passed.size(), kNumParams, host, states, checks, kNumParams - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),
@@ -625,22 +625,21 @@ void testB205Accessibility() {
           m.refreshLayout();
           n = firstVisible<NeuralCell>(m, [](NeuralCell& x) { return x.boundId() != ParamId::Count && !isAutonomyArm(x.boundId()); });
         }
-      // R2-M (déclaré au README du lot) : le nouveau SOUND DESIGN montre les interrupteurs du registre en MICRO CHOICE (OFF /
-      // ON, maquette validée) ; il ne reste de NEURAL CELL du registre que les armements autonomes (ARM des modules de
-      // PROCESS, visibles quand un type est chargé). Sans autre NEURAL CELL du registre dans le produit, la famille est
-      // jugée sur un ARM (mêmes touches : Espace bascule, Entrée rebascule).
-      if (n == nullptr) {
-        auto* q = r.p->parameters().param(idx(ParamId::FltWtType));
-        q->setValueNotifyingHost(q->convertTo0to1(1.0f));
-        for (int tb = 0; tb < m.numTabs(1) && n == nullptr; ++tb) {
-          m.showSubContext(1, tb, 0);
-          m.refreshLayout();
-          m.refreshNow();
-          n = firstVisible<NeuralCell>(m, [](NeuralCell& x) { return x.boundId() != ParamId::Count; });
+      if (!n) {
+        auto* q=r.p->parameters().param(idx(ParamId::FltWtType));
+        q->setValueNotifyingHost(q->convertTo0to1(1.f));
+        m.showSubContext(1,3,0);
+        m.refreshLayout();m.refreshNow();
+        auto* t=firstVisible<SynapticTrack>(m,[](SynapticTrack& x){return x.boundId()==ParamId::FltWtArm;});
+        expect("ARM",t && t->isDetent() && t->count()==2,"introuvable");
+        if(t) {
+          const auto start=t->shownBase();
+          t->keyPressed(key(start==0?juce::KeyPress::rightKey:juce::KeyPress::leftKey));
+          expect("ARM",r.p->parameters().values()[t->boundId()]!=start,"fleche aller");
+          t->keyPressed(key(start==0?juce::KeyPress::leftKey:juce::KeyPress::rightKey));
+          expect("ARM",r.p->parameters().values()[t->boundId()]==start,"fleche retour");
         }
-      }
-      if (n == nullptr) expect("NEURAL CELL", false, "introuvable");
-      else {
+      } else {
         const float b0 = n->shownBase();
         n->keyPressed(key(juce::KeyPress::spaceKey));
         const float b1 = r.p->parameters().values()[n->boundId()];
@@ -783,15 +782,13 @@ void testB205Accessibility() {
         trk = firstVisible<SynapticTrack>(m);
       }
       fam.push_back({"SYNAPTIC", trk, 1});
-      NeuralCell* cell = firstVisible<NeuralCell>(m, [](NeuralCell& n) { return n.boundId() != ParamId::Count; });
-      if (cell == nullptr) {  // R2-M : seul l'ARM d'un module chargé reste une NEURAL CELL du registre dans le SOUND DESIGN
-        auto* q = r.p->parameters().param(idx(ParamId::FltWtType));
-        q->setValueNotifyingHost(q->convertTo0to1(1.0f));
-        m.refreshNow();
-        m.refreshLayout();
-        cell = firstVisible<NeuralCell>(m, [](NeuralCell& n) { return n.boundId() != ParamId::Count; });
-      }
-      fam.push_back({"NEURAL CELL", cell, 1});
+      auto* q = r.p->parameters().param(idx(ParamId::FltWtType));
+      q->setValueNotifyingHost(q->convertTo0to1(1.0f));
+      m.showSubContext(1,3,0);
+      m.refreshNow();
+      m.refreshLayout();
+      auto* arm=firstVisible<SynapticTrack>(m,[](SynapticTrack& x){return x.boundId()==ParamId::FltWtArm;});
+      fam.push_back({"ARM",arm,1});
       for (auto& [name, c, space] : fam) {
         ++cases;
         if (c == nullptr) {

@@ -36,7 +36,7 @@ bool differs(const fl::Item& a, const fl::Item& b) {
 
 // Workflow presentation uses the very same ordered Data and stable stage identities.
 // It adds no signal-level estimate: stage markers remain published Effective values.
-fl::Scene workflowScene(juce::Rectangle<float> area, const fl::Data& d, fl::Mode mode) {
+fl::Scene workflowScene(juce::Rectangle<float> area, const fl::Data& d, fl::Mode mode, bool full, int latency, float ceiling, const juce::String& bank) {
   fl::Scene s;
   s.area = area;
   s.mode = mode;
@@ -58,13 +58,103 @@ fl::Scene workflowScene(juce::Rectangle<float> area, const fl::Data& d, fl::Mode
     fl::Item b;
     b.kind = fl::Item::Kind::Box; b.box = r; b.colour = accent; b.stage = stage; b.on = off;
     s.items.push_back(b);
-    text(r.reduced(5.0f, 2.0f), label, em, true);
+    if(label.isNotEmpty()) text(r.reduced(5.0f, 2.0f), label, em, true);
   };
   const auto link = [&](juce::Point<float> from, juce::Point<float> to) {
     fl::Item l;
     l.kind = fl::Item::Kind::Link; l.colour = ink.withAlpha(0.8f); l.pts = {from, to}; s.items.push_back(l);
   };
   const auto next = [&](juce::Rectangle<float> a, juce::Rectangle<float> b) { link({a.getRight() + 2.0f, a.getCentreY()}, {b.getX() - 3.0f, b.getCentreY()}); };
+  if(full) {
+    using S=juce::String;
+    const auto r=[&](float x,float y,float w,float h){
+      return juce::Rectangle<float>(area.getX()+area.getWidth()*x/1400,area.getY()+area.getHeight()*y/700,
+                                    area.getWidth()*w/1400,area.getHeight()*h/700);
+    };
+    const auto dynamic=[&](juce::Rectangle<float> b,S label,const char* src) {
+      text(b,label,12,true,fl::Layer::Activity,src);
+    };
+    const auto wire=[&](juce::Rectangle<float> a,juce::Rectangle<float> b) {
+      const auto mid=(a.getRight()+b.getX())*.5f;
+      fl::Item l;l.kind=fl::Item::Kind::Link;l.colour=ink;
+      l.pts={{a.getRight(),a.getCentreY()},{mid,a.getCentreY()},{mid,b.getCentreY()},{b.getX()-2,b.getCentreY()}};
+      s.items.push_back(l);
+    };
+    text(r(0,0,1400,30),S::fromUTF8("FULL CHAIN — the complete path of the sound, from the note to the output, in the real order"),16,true);
+    text(r(0,35,305,24),S::fromUTF8("1 · FROM THE NOTE TO CROSS AUDIO"),12,true);
+    text(r(48,363,345,24),S::fromUTF8("2 · FROM CROSS AUDIO TO THE OUTPUT"),12,true);
+    const auto voice=r(5,150,149,110),balance=r(353,83,111,238),cross=r(1064,152,230,96);
+    box(voice,"",ink);
+    text(r(9,161,140,51),"VOICE\nAMP: volume of both engines",12,true);
+    if(live)dynamic(r(9,220,140,27),d.note<0?S::fromUTF8("—"):S("note ")+juce::MidiMessage::getMidiNoteName(d.note,true,true,3),"T-03 currentNote");
+    box(balance,"BALANCE\n"+S(d.balance,2)+"  after AMP",ink);
+    const char* modes[]={"MIX","CROSSFADE","RING","AM"};
+    box(cross,"",day::violet);
+    text(r(1070,164,218,30),"CROSS AUDIO",14,true);
+    text(r(1070,197,218,30),S(modes[juce::jlimit(0,3,d.crossMode)])+"   "+S(d.crossAmount,2),13,true);
+    const auto gain=r(606,434,148,82),lim=r(785,434,148,82),out=r(965,419,424,112);
+    box(gain,"GAIN\n"+S(d.outGainDb,1)+" dB",ink);
+    box(lim,S("LIMITER\n")+(d.limiter?S(ceiling,1)+" dB":"OFF"),ink);
+    box(out,"",ink);
+    text(r(976,426,399,24),S::fromUTF8("OUTPUT · output peak, measured"),12,true);
+    next(gain,lim);next(lim,out);
+    if(live) {
+      const auto peak=d.peakHoldDb.value_or(d.peakDb);
+      dynamic(r(980,452,242,29),peak<=-99.95f?S("-inf dBFS"):S(peak,1)+" dBFS","T-17 peak");
+      if(peak>0)s.items.back().colour=tok::alert;
+      if(d.peakHoldDb)dynamic(r(1223,452,132,29),"HOLD","T-17 peak");
+      fl::Item meter;meter.kind=fl::Item::Kind::Bar;meter.layer=fl::Layer::Activity;
+      meter.box=r(982,483,380,4);meter.colour=d.peakDb>0?tok::alert:day::cyan;
+      meter.value=juce::jlimit(0.f,1.f,(d.peakDb+60.f)/60.f);meter.source="T-17 peak";
+      s.items.push_back(meter);
+      dynamic(r(980,490,128,25),d.limHit?"LIM ON":"LIM OFF","T-20 limiterHits");
+      dynamic(r(1109,490,128,25),d.elpHit?"ELP ON":"ELP OFF","T-20 elpHits");
+      dynamic(r(1238,490,128,25),d.clipHit?"CLIP ON":"CLIP OFF","T-20 outputClampHits");
+    } else text(r(980,454,390,35),mode==fl::Mode::Off?"OFF":d.unavailable,12,false,fl::Layer::Source,"B2-06 availability");
+    const juce::Colour colours[]={juce::Colour(0xff5aa9ff),juce::Colour(0xfff2b33d),juce::Colour(0xffff6fa8)};
+    const char* labels[]={"FILTER","DESTRUCT 1","DESTRUCT 2"};
+    const char* chains[]={"WT CHAIN","FM CHAIN","GLOBAL CHAIN"};
+    for(int ch=0;ch<3;ch++) {
+      const auto& stages=ch==0?d.wt:ch==1?d.fm:d.gl;
+      const float x=ch==2?60:500,y=ch==2?434:ch==1?239:89;
+      text(r(x,y-34,220,30),S(chains[ch])+(stages.front().slot=="FLT"?"      PRE":"      POST"),13,true);
+      if(ch<2) {
+        auto src=r(188,y,141,82);
+        box(src,ch?"FM\n4-OP network":"WAVETABLE\n"+bank,ch?day::orange:day::cyan);
+        wire(voice,src);next(src,r(353,y,111,82));next(r(353,y,111,82),r(x,y,150,82));
+        wire(r(x+350,y,150,82),cross);
+      }else {
+        fl::Item l;l.kind=fl::Item::Kind::Link;l.colour=day::violet;
+        l.pts={{cross.getCentreX(),cross.getBottom()},r(1179,354,0,0).getPosition(),r(24,354,0,0).getPosition(),r(24,475,0,0).getPosition(),r(57,475,0,0).getPosition()};
+        s.items.push_back(l);next(r(x+350,y,150,82),gain);
+      }
+      for(int k=0;k<3;k++) {
+        const auto& st=stages[k];
+        const int slot=st.slot=="FLT"?0:st.slot=="DST1"?1:2;
+        const auto b=r(x+k*175,y,150,82);
+        if(k) next(r(x+(k-1)*175,y,150,82),b);
+        box(b,"",colours[slot],3*ch+slot,st.off);
+        text(r(x+k*175+3,y+8,144,24),labels[slot],13,true);
+        text(r(x+k*175+3,y+33,144,31),st.type,12,true);
+        if(live && !st.off && st.eff) {
+          fl::Item bar;bar.kind=fl::Item::Kind::Bar;bar.layer=fl::Layer::Activity;
+          bar.box=b.reduced(8,0).withY(b.getBottom()-11).withHeight(4);bar.colour=colours[slot];
+          bar.value=*st.eff;bar.param=st.effParam;bar.source="T-11 effective";s.items.push_back(bar);
+        }
+      }
+    }
+    text(r(0,549,110,37),"STATUS",12,true);
+    text(r(115,549,110,37),"TRANSPORT",12,false);
+    text(r(225,549,160,37),d.transport,12,true,fl::Layer::States,"T-05 transportState");
+    text(r(390,549,105,37),"AUTONOMY",12,false);
+    text(r(495,549,170,37),d.execution,12,true,fl::Layer::States,"T-05 autonomyAuthorized");
+    text(r(670,549,90,37),"OUTPUT",12,false);
+    text(r(760,549,195,37),d.output,12,true,fl::Layer::States,"T-17 peak");
+    text(r(960,549,435,37),"LATENCY REPORTED TO THE HOST   "+S(latency)+" samples",12,true);
+    text(r(5,604,1390,28),"Click a module to choose its type. Click open tab to edit that chain.",12,false);
+    text(r(5,636,1390,28),"Bars show effective settings. Only the output shows the measured signal level.",12,false,fl::Layer::Source,"source");
+    return s;
+  }
   text(area.withWidth(std::min(460.0f, area.getWidth() * 0.48f)).withHeight(25.0f), juce::String::fromUTF8("SIGNAL FLOW — ORDRE RÉEL"), 17.0f, true);
   text(area.withX(area.getRight() - 400.0f).withWidth(400.0f).withHeight(25.0f), "Clic sur FLT / DST : choix du type", 12.0f, false);
   for (int ch = 0; ch < 3; ++ch) {
@@ -136,6 +226,28 @@ FlowPanel::FlowPanel(UiContext& ctx, juce::String title, juce::String tap) : Opt
   setHud(sbd::r2::Domain::Neutral, naturesOf(mode_));
 }
 
+void FlowPanel::setFullChain(std::function<void(int)> open) {
+  fullChain_=true;
+  for(int n=0;n<3;n++) {
+    auto& button=open_[n];
+    button.setButtonText(juce::String::fromUTF8("open tab ›"));
+    button.setTitle(n==0?"WT CHAIN":n==1?"FM CHAIN":"GLOBAL CHAIN");
+    button.setComponentID("u1.process.open."+juce::String(n));
+    button.onClick=[open,n]{open(n);};
+    help::tag(button,"ui.u1.process.open",help::Gest::Action,help::textCaption());
+    button.setExplicitFocusOrder(1+n*4);
+    addAndMakeVisible(button);
+  }
+  for(int i=0;i<9;i++) {
+    auto& b=type_[i];
+    b.setTitle(open_[i/3].getTitle()+(i%3==0?" FILTER":i%3==1?" DESTRUCT 1":" DESTRUCT 2"));
+    b.setComponentID("u1.process.type."+juce::String(i));
+    b.onClick=[this,i]{if(onStageClick)onStageClick(i);};
+    b.setInterceptsMouseClicks(false,false);
+    addAndMakeVisible(b);
+  }
+}
+
 void FlowPanel::tick() { rebuild(false); }
 
 void FlowPanel::resized() { rebuild(true); }
@@ -145,7 +257,8 @@ void FlowPanel::rebuild(bool force) {
   data_ = reader_.read(ctx_.proc, ctx_.watch);
   if (data_.live && ctx_.peakHold.live) data_.peakHoldDb = ctx_.peakHold.value();  // R2-I (INC-10) : même crête tenue que la barre du haut
   workflow_ = day::workflow(*this) && getHeight() >= 150;
-  auto sc = workflow_ ? workflowScene(getLocalBounds().toFloat().reduced(18.0f, 8.0f), data_, mode) : fl::flowScene(content().toFloat(), data_, mode);
+  auto sc = workflow_ ? workflowScene(getLocalBounds().toFloat().reduced(18.0f, 8.0f), data_, mode, fullChain_,
+      ctx_.proc.getLatencySamples(), ctx_.proc.parameters().base(idx(ParamId::OutCeiling)),fullChain_?juce::String(ctx_.proc.currentBank()):juce::String()) : fl::flowScene(content().toFloat(), data_, mode);
   const auto sig = fl::staticSignature(sc);
   lastZones_.clear();
   if (force || !built_ || sig != staticSig_ || mode != mode_) {  // structure, état, mode ou taille : tout est redessiné
@@ -154,6 +267,19 @@ void FlowPanel::rebuild(bool force) {
     staticSig_ = sig;
     staticKey_ = juce::String::toHexString(static_cast<juce::int64>(sig));
     scene_ = std::move(sc);
+    if(fullChain_ && workflow_) {
+      for(int ch=0;ch<3;ch++) {
+        const auto a=scene_.area;
+        const float y=ch==0?55:ch==1?205:400;
+        open_[ch].setBounds(juce::Rectangle<float>(a.getX()+a.getWidth()*(ch==2?435:875)/1400,
+            a.getY()+a.getHeight()*y/700,a.getWidth()*125/1400,a.getHeight()*28/700).toNearestInt());
+      }
+      int order=0;
+      for(const auto& item:scene_.items) if(item.kind==fl::Item::Kind::Box && item.stage>=0) {
+        auto& b=type_[item.stage];
+        b.setBounds(item.box.toNearestInt()); b.setExplicitFocusOrder(2+order+order/3);++order;
+      }
+    }
     built_ = true;
     ++full_;
     lastZones_.push_back(getLocalBounds());

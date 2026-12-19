@@ -693,7 +693,10 @@ void testFiltersK() {
     const int n = choiceCount(f[k].type);
     const auto shown = sel->optionsShown();
     count += shown.size() == n ? 1 : 0;
-    if (shown == sd[k] && !sd[k].isEmpty()) ++same;
+    // P001–P003. Same indices, full names on PERFORMANCE and the five codes on PROCESS.
+    const juce::StringArray full{"OFF","F1 MULTI","F2 COMB","F3 DRIVE","F4 MODAL"};
+    const juce::StringArray codes{"OFF","F1","F2","F3","F4"};
+    if (shown == full && sd[k] == codes && n == codes.size()) ++same;
     else note("noms differents de SOUND DESIGN : " + sid + " (" + shown.joinIntoString("|").toStdString() + " / " + sd[k].joinIntoString("|").toStdString() + ")");
     if (sel->textFits()) ++fits;
     else note("nom coupe : " + sid);

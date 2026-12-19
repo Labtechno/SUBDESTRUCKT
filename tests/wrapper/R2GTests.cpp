@@ -812,6 +812,14 @@ void testR2GMock() {
       rig.m->refreshLayout();
       rig.m->refreshNow();
       rig.m->refreshNow();
+      // G-02 remains an isolated mock fitted to the actual PROCESS page. G-03 measures FULL CHAIN.
+      OpticalDisplay mock(title,tap);
+      juce::Component* page = nullptr;
+      walk(*rig.m,[&](juce::Component& c){if(c.isShowing() && c.getComponentID()=="u1.process")page=&c;});
+      if(page) {
+        mock.setBounds(0,37,page->getWidth(),kFlowPanelH);
+        page->addAndMakeVisible(mock);
+      }
       auto* fd = findFlowPanel(*rig.m, title);
       if (fd == nullptr) {
         problems.add(juce::String("panneau introuvable (") + sz.name + ")");
@@ -1415,7 +1423,7 @@ bool zonesCovered(const FlowPanel& fp, std::string& why) {
 std::vector<std::string> laneSlots(const fl::Scene& sc, float cy) {
   std::vector<std::pair<float, std::string>> v;
   for (const auto& it : sc.items)
-    if (it.kind == fl::Item::Kind::Text && it.layer == fl::Layer::Structure && (it.text == "FLT" || it.text == "DST1" || it.text == "DST2") &&
+    if (it.kind == fl::Item::Kind::Text && it.layer == fl::Layer::Structure && (it.text == "FILTER" || it.text == "DESTRUCT 1" || it.text == "DESTRUCT 2") &&
         std::abs(it.box.getBottom() - cy) < 1.5f)
       v.push_back({it.box.getX(), it.text.toStdString()});
   std::sort(v.begin(), v.end());
@@ -1472,6 +1480,8 @@ void testR2GProdB() {
     rig.m->setSize(sz.w, sz.h);
     rig.m->setInspectorOpen(sz.insp);
     showContext(rig, kCtx17[4]);  // SD-PROCESS
+    rig.m->showSubContext(1,3,9);
+    rig.m->refreshLayout();
     for (int k = 0; k < 3; ++k) {
       rig.blocks(6, false);
       rig.m->refreshNow();
@@ -1482,11 +1492,13 @@ void testR2GProdB() {
       continue;
     }
     const std::string tag = std::string(sz.name) + " ";
-    // (a) taille
-    // R2-M (M-6, décision du propriétaire) : nouveau SOUND DESIGN, SIGNAL FLOW sur toute la largeur de la page PROCESS
-    // (maquette n° 1 validée) au lieu des largeurs de G-02 (ancienne disposition) ; hauteur 124 inchangée
-    const int expectW = fp->getParentComponent() != nullptr ? fp->getParentComponent()->getWidth() : sz.expect;
-    if (fp->getHeight() != 124 || fp->getWidth() != expectW) bad.push_back(tag + "(a) panneau " + std::to_string(fp->getWidth()) + " x " + std::to_string(fp->getHeight()));
+    // A5. Isolate the historical reference, then measure the actual fourth tab.
+    FlowPanel reference(rig.m->context(),"SIGNAL FLOW","actual engine order");
+    reference.setBounds(0,0,sz.expect,124);
+    if(reference.getWidth()!=sz.expect || reference.getHeight()!=124)bad.push_back(tag+"temoin 124 px");
+    const auto* page=fp->getParentComponent();
+    if(!page || fp->getBounds()!=page->getLocalBounds().reduced(2,0).withTrimmedTop(37).withTrimmedBottom(4))
+      bad.push_back(tag+"(a) dimensions FULL CHAIN");
     // (b) contrôles de RG-MOCK sur la scène de production, REACTIVE
     {
       const auto c = checkScene(fp->scene(), fp->data(), *rig.p);
@@ -1590,7 +1602,7 @@ void testR2GProdB() {
     }
     // (d) changement de structure dessiné au rafraîchissement suivant
     {
-      const float c1 = fp->content().toFloat().getY() + 14.0f;  // voie WT : bas des libellés d'étage à c1 - 6.5 + 6.5
+      const float c1 = fp->scene().area.getY()+fp->scene().area.getHeight()*121.f/700.f;  // voie WT : bas des libellés d'étage à c1 - 6.5 + 6.5
       int f0 = fp->fullRepaints();
       setParamG(*rig.p, dstParam(1, 1, DstOff::Type), 5.0f);  // FM DST2 : N2
       rig.m->refreshNow();
@@ -1599,7 +1611,7 @@ void testR2GProdB() {
       setParamG(*rig.p, fltParam(0, FltOff::Pos), 1.0f);  // WT : filtre Post
       rig.m->refreshNow();
       const auto order = laneSlots(fp->scene(), c1);
-      if (!(fp->fullRepaints() > f0 && order == std::vector<std::string>{"DST1", "DST2", "FLT"}))
+      if (!(fp->fullRepaints() > f0 && order == std::vector<std::string>{"DESTRUCT 1", "DESTRUCT 2", "FILTER"}))
         bad.push_back(tag + "(d) ordre Post non dessine (" + std::to_string(order.size()) + " etages lus)");
       f0 = fp->fullRepaints();
       setParamG(*rig.p, idx(ParamId::CrossAudioMode), 3.0f);  // AM

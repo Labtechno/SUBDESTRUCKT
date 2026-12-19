@@ -810,7 +810,7 @@ static bool checkBubbleFit(bool sourceOnly) {
       }
     return -1;
   };
-  int sourceBubbles = 0, tensorBubbles = 0, enabledBubbles = 0, wtBubbles = 0, fmBubbles = 0, crossBubbles = 0;
+  int sourceBubbles = 0, tensorBubbles = 0, enabledBubbles = 0, wtBubbles = 0, fmBubbles = 0, crossBubbles = 0, processBubbles = 0;
   for (const auto& t : help::texts()) {
     const bool source = juce::String(t.ref) == "ui.mx.source";
     const bool t5 = juce::String(t.ref).startsWith("ui.t5.") || juce::String(t.ref) == "ui.bar.tab.tensor";
@@ -846,6 +846,7 @@ static bool checkBubbleFit(bool sourceOnly) {
         if (juce::String(t.ref).startsWith("ui.u1.wt.")) ++wtBubbles;
         if (juce::String(t.ref).startsWith("ui.u1.fm.")) ++fmBubbles;
         if (juce::String(t.ref).startsWith("ui.u1.cross.")) ++crossBubbles;
+        if (juce::String(t.ref).startsWith("ui.u1.process.")) ++processBubbles;
         if (t5) ++tensorBubbles;
         if (enabled) ++enabledBubbles;
         if (tl.getWidth() > (source || t5 || enabled ? 360.0f : SymbioticLook::kTooltipTextMaxW + 0.5f)) ++wide;
@@ -864,8 +865,8 @@ static bool checkBubbleFit(bool sourceOnly) {
   }
   const bool ok = sourceBubbles == 4 && SymbioticLook::kTooltipTextMaxW == 360.0f &&
                   boundsBad == 0 && cut == 0 && wide == 0 &&
-                  (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles - crossBubbles == 3916 && tensorBubbles == 95 * 4 &&
-                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 136 * 4 && crossBubbles == 17 * 4 && bubbles == 4300 + 34 * 4 + 136 * 4 + 17 * 4));
+                  (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles - crossBubbles - processBubbles == 3916 && tensorBubbles == 95 * 4 &&
+                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 136 * 4 && crossBubbles == 17 * 4 && processBubbles == 14 * 4 && bubbles == 4300 + 34 * 4 + 136 * 4 + 17 * 4 + 14 * 4));
   if (sourceOnly) return ok;
   TK_CHECK(ok);
   tk::result("RP-FIT-01", ok,
@@ -1310,8 +1311,9 @@ void testR2PGestures() {
   } else {
     g.ok("aperçu des structures FM", false, "introuvable");
   }
-  // ---------------------------------------------------------------------------- PROCESS : SIGNAL FLOW
-  rig.go(1, soundTabNamed(*rig.m, "PROCESS"));
+  // PROCESS, FULL CHAIN
+  rig.m->showSubContext(1,soundTabNamed(*rig.m,"PROCESS"),9);
+  rig.m->refreshNow();
   if (auto* fl = firstShowingP<FlowPanel>(*rig.m)) {
     int stage = -1;
     for (int k = 0; k < 8 && stage < 0; ++k)

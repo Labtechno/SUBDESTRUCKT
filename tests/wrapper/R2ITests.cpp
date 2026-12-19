@@ -258,7 +258,7 @@ void testTooltips() {
       if (d.getNumLines() > a.getNumLines()) ++oldCut;  // une ligne de plus que la hauteur calculée : dernière ligne coupée
     }
   }
-  const bool ok1 = contexts == 6 * 80 && tensorContexts == 6 * 4 && legacyTexts.size() > 20 && tensorTexts.size() > 20 &&
+  const bool ok1 = contexts == 6 * 89 && tensorContexts == 6 * 4 && legacyTexts.size() > 20 && tensorTexts.size() > 20 &&
                    cut == 0 && boundsBad == 0 && wide == 0;
   TK_CHECK(ok1);
   tk::result("RI-TIP-01", ok1, "%d bulles distinctes relevees dans %d contextes (3 tailles x Inspector ferme et ouvert, dont %d contextes TENSOR) : texte rendu hors de la bulle %d, bornes differentes de la mise en page %d, TENSOR au-dela de 360 px %d%s",
@@ -629,7 +629,7 @@ void testPeakHold() {
     if (!hr.inspectorText().contains("peak hold " + want + " dBFS")) fail(bad2, f2, std::string(when) + " : Inspector");
     m->setInspectorOpen(false);
     // SIGNAL FLOW
-    rig.go(1, 1);
+    rig.go(1, 1, 9);
     for (int k = 0; k < 2; ++k) m->refreshNow();
     bool flowText = false, flowHold = false;
     for (auto* fp : showing<FlowPanel>(*m)) {
@@ -647,7 +647,7 @@ void testPeakHold() {
   readAll(v35, true, "tenue apres -20 dBFS");
   {  // RI-HOLD-05 : barres rapides
     // R2-J (INC-12, clause remplacée) : le vumètre d'OUTPUT n'existe plus ; reste la barre du SIGNAL FLOW
-    rig.go(1, 1);
+    rig.go(1, 1, 9);
     for (int k = 0; k < 2; ++k) m->refreshNow();
     bool barOk = false;
     for (auto* fp : showing<FlowPanel>(*m)) {

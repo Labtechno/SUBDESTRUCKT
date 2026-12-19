@@ -55,6 +55,10 @@ struct LocalTabs final : TabStrip {
   bool helpAt(juce::Point<int> local,help::Lang,help::Spot& s) const override {
     for (int i=0;i<count();++i) if (tabBox(i).contains(local.toFloat())) {
       s.ref=getComponentID()=="u1.cross.tabs" ? "ui.u1.cross.tab"+S(i+1) : S("ui.u1.wt.views");
+      if (getComponentID().startsWith("u1.process.")) {
+        static constexpr const char* keys[]={"wt","fm","global","full","wave","harmonics","layers"};
+        s.ref="ui.u1.process."+S(keys[i+(modes_?4:0)]);
+      }
       if (!modes_) s.caption=name(i);
       s.gest=modes_?help::Gest::WaveView:help::Gest::Tabs;
       return true;
@@ -88,8 +92,8 @@ struct LocalTabs final : TabStrip {
  private:
   // Un seul partage pour le tracé, la bulle et la sélection héritée de TabStrip.
   juce::Rectangle<float> tabRect(int k) const override {
-    if (!juce::isPositiveAndBelow(k,3)) return {};
-    const float x=float(getWidth()*k)/3.f, end=float(getWidth()*(k+1))/3.f;
+    if (!juce::isPositiveAndBelow(k,count())) return {};
+    const float x=float(getWidth()*k)/count(), end=float(getWidth()*(k+1))/count();
     return {x,0.f,end-x,float(getHeight())};
   }
   const bool modes_,fm_;

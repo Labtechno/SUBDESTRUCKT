@@ -448,8 +448,9 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
   void wavetableStyle(const juce::String& name, bool list);
   bool isDetent() const { return detent_; }
   void finishTurn();
+  bool inTurn() const { return armed_; }
   void mouseDrag(const juce::MouseEvent&) override;
-  void mouseUp(const juce::MouseEvent&) override { finishTurn(); }
+  void mouseUp(const juce::MouseEvent&) override;
   void visibilityChanged() override { if (!isShowing()) finishTurn(); }
   ParamId boundId() const override { return id_; }
   juce::Component& asComponent() override { return *this; }
@@ -497,6 +498,7 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
   std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
  private:
+  void confirmStep(float value);
   sbd::r2::TrackView r1View() const;
   int hover_ = -1;
   juce::Rectangle<float> bodyArea() const;

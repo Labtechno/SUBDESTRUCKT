@@ -412,7 +412,7 @@ void testUiCoherence() {
       main->showSubTab(space, tab);
       main->refreshNow();
     }
-  constexpr int selections[] = {3,18,37,1,2,1};
+  constexpr int selections[] = {3,18,37,10,2,1};
   for (int tab = 0; tab < 6; ++tab) {
     layoutOk &= main->numSubContexts(1,tab) == selections[tab];
     for (int sub = 0; sub < selections[tab]; ++sub) {
@@ -1122,21 +1122,26 @@ void testTransportWrapper() {
           collectComponents(*main2, all);
         }
     }
-    for (auto* c : all)
-      if (auto* b = dynamic_cast<juce::ToggleButton*>(c))
-        if (b->getHelpText() == "dst.gl1.arm" && !armFound) {
-          armFound = true;
-          b->setToggleState(false, juce::sendNotification);
-          runPh(*v, 1);
-          const bool stillSusp = !v->autonomyAuthorized();  // désarmer n'autorise pas
-          b->setToggleState(true, juce::sendNotification);
-          runPh(*v, 1);
-          armClick = stillSusp && v->autonomyAuthorized();
+    if (main2) {
+      main2->showSubContext(1,3,7); // GLOBAL CHAIN, DESTRUCT 1
+      main2->refreshNow();
+      for (auto* c : main2->visibleControls())
+        if (auto* b=dynamic_cast<sbd::ui::SynapticTrack*>(&c->asComponent());
+            b && b->getHelpText()=="dst.gl1.arm" && !armFound) {
+          armFound=b->isDetent() && b->count()==2 && b->shownBase()==1;
+          b->chooseFromList(1);
+          runPh(*v,1);
+          const bool stillSusp=b->shownBase()==0 && !v->autonomyAuthorized();
+          b->chooseFromList(2);
+          runPh(*v,1);
+          armClick=stillSusp && b->shownBase()==1 && v->autonomyAuthorized() &&
+            v->telemetry().autonomySource.load()==static_cast<int>(AuthSource::Explicit);
         }
+    }
   }
   const bool t7 = droneClick && armFound && armClick;
   TK_CHECK(t7);
-  tk::result("TA-07w", t7, "editeur : clic Drone -> autorisation explicite %d ; clic d'armement (dst.gl1.arm) -> autorisation explicite %d (controle trouve %d, desarmer n'autorise pas)",
+  tk::result("TA-07w", t7, "editeur : clic Drone -> autorisation explicite %d ; validation ARM ON (dst.gl1.arm) -> autorisation explicite %d (controle trouve %d, desarmer n'autorise pas)",
              droneClick, armClick, armFound);
   TK_CHECK(gTaWrapAlloc == 0);
   tk::result("TA-20w", gTaWrapAlloc == 0, "processBlock avec playhead (ARRET, LECTURE, INCONNU, hors temps reel, CC120/123) : %lld allocation(s)", gTaWrapAlloc);

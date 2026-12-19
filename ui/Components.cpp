@@ -928,7 +928,8 @@ void ContinuousControl::paint(juce::Graphics& g) {
       const bool moog = bool(getProperties()["u1Moog"]);
       const bool fmMicro = bool(getProperties()["u1FmMicro"]);
       if (moog || fmMicro || (routeLever_ && day::workflow(*this))) v.label.clear();
-      const auto accent = day::componentAccent(*this, v.domain);
+      const auto accent = getProperties().contains("processInk") ? juce::Colour(juce::uint32(int(getProperties()["processInk"])))
+                                                               : day::componentAccent(*this, v.domain);
       const auto dial = dialContentBounds();
       decltype(v.rings) waveRings;
       if (getProperties().contains("u1Moog") && !v.rings.empty() && !v.disabled) {
@@ -1949,7 +1950,7 @@ void SynapticTrack::wavetableStyle(const juce::String& name, bool list) {
   detent_ = !list;
   caption_ = name;
   // KEEP F0 et GAIN CMP ont deux positions sans liste dans le registre.
-  if (detent_ && (id_ == ParamId::WtZFund || id_ == ParamId::WtZGain || (bool(getProperties()["u1Fm"]) && paramSpec(id_).type == ParamType::Bool))) {
+  if (detent_ && (id_ == ParamId::WtZFund || id_ == ParamId::WtZGain || ((bool(getProperties()["u1Fm"]) || bool(getProperties()["u1Process"])) && paramSpec(id_).type == ParamType::Bool))) {
     labels_ = juce::StringArray{"OFF", "ON"};
     count_ = labels_.size();
     return;
@@ -1968,6 +1969,21 @@ void SynapticTrack::mouseDrag(const juce::MouseEvent& e) {
   if (!turning_) { link_.begin(); turning_ = true; }
   link_.during(float(next));
   lastIndex_ = next;
+}
+
+// ARM is also a global authorization. Neither intermediate positions nor
+// closing a gesture on hide, rebuild or destruction express that consent.
+void SynapticTrack::mouseUp(const juce::MouseEvent&) {
+  const bool grant = armed_ && turning_ && isAutonomyArm(id_) && startIndex_ == 0 &&
+                     lastIndex_ == 1 && link_.base() >= .5f;
+  finishTurn();
+  if (grant) ctx_.proc.authorizeAutonomy();
+}
+
+void SynapticTrack::confirmStep(float value) {
+  const bool grant = isAutonomyArm(id_) && value == 1.f && link_.base() < .5f;
+  userSet(value);
+  if (grant && link_.base() >= .5f) ctx_.proc.authorizeAutonomy();
 }
 
 void SynapticTrack::finishTurn() {
@@ -2074,7 +2090,7 @@ bool SynapticTrack::textFits() const {
         juce::GlyphArrangement::getStringWidth(paint.font(12.f, day::Face::bold), caption_) > getWidth())) return false;
     for (const auto& option : labels_)
       if (juce::GlyphArrangement::getStringWidth(paint.font(wtList_ ? 14.f : optionFontSize(*this), day::Face::bold), option)
-          > getWidth() - (wtList_ ? (bool(getProperties()["u1Fm"]) ? 36 : 146) : 52)) return false;
+          > getWidth() - (wtList_ ? ((bool(getProperties()["u1Fm"]) || bool(getProperties()["u1Process"])) ? 36 : 146) : 52)) return false;
     return true;
   }
   if (r1()) return true;  // vérifié au choix du rendu (aucune troncature dans le gabarit R1)
@@ -2094,7 +2110,13 @@ void SynapticTrack::paint(juce::Graphics& g) {
     const auto r = getLocalBounds().toFloat();
     const bool dotted = bool(getProperties()["u1Dotted"]);
     const bool fm = bool(getProperties()["u1Fm"]);
+    const bool process=bool(getProperties()["u1Process"]);
+    const auto colour=process?juce::Colour(juce::uint32(int(getProperties()["processInk"]))):day::cyan;
     if (wtList_) {
+      if(process) {
+        paint.field(g,r.reduced(1),shownLabel(),{},colour,day::state(false,false,isMouseOver(),focusShown(*this,false)));
+        return;
+      }
       const auto domain = index_ == 0 ? "" : index_ == 1 ? "SHAPE" : index_ < 4 ? "PHASE" : "SPECTRAL";
       if (fm) {
         paint.field(g, r.withHeight(32).reduced(1), shownLabel(), {}, day::orange,
@@ -2123,7 +2145,7 @@ void SynapticTrack::paint(juce::Graphics& g) {
           g.setColour(ink);
           g.drawLine({c + u * 4.f, c + u * 15.f}, 2.5f);
         }
-        g.setColour(selected && !dotted ? (bool(getProperties()["u1Cross"]) ? day::violet : fm ? day::orange : day::cyan) : day::titanium);
+        g.setColour(selected && !dotted ? (bool(getProperties()["u1Cross"]) ? day::violet : fm ? day::orange : colour) : day::titanium);
         g.drawLine({c + u * 19.f, c + u * 25.f}, selected ? 2.f : 1.f);
         paint.text(g, {50.f,y-7.5f,r.getWidth()-51.f,15.f}, labels_[i],optionFontSize(*this),selected ? ink : day::smoke,
                    selected ? day::Face::bold : day::Face::label,juce::Justification::centredLeft,0.f);
@@ -2226,18 +2248,18 @@ void SynapticTrack::openList(juce::Rectangle<int> screenArea) {
 }
 
 void SynapticTrack::chooseFromList(int menuResult) {
-  if (menuResult > 0) userSet(static_cast<float>(menuResult - 1));
+  if (menuResult > 0) confirmStep(static_cast<float>(menuResult - 1));
 }
 
 bool SynapticTrack::keyPressed(const juce::KeyPress& k) {
   const int code = k.getKeyCode();
-  if (code == juce::KeyPress::rightKey || code == juce::KeyPress::downKey) return userSet(static_cast<float>(std::min(count_ - 1, index_ + 1))), true;
-  if (code == juce::KeyPress::leftKey || code == juce::KeyPress::upKey) return userSet(static_cast<float>(std::max(0, index_ - 1))), true;
-  if (code == juce::KeyPress::homeKey) return userSet(0.0f), true;
-  if (code == juce::KeyPress::endKey) return userSet(static_cast<float>(count_ - 1)), true;
+  if (code == juce::KeyPress::rightKey || code == juce::KeyPress::downKey) return confirmStep(static_cast<float>(std::min(count_ - 1, index_ + 1))), true;
+  if (code == juce::KeyPress::leftKey || code == juce::KeyPress::upKey) return confirmStep(static_cast<float>(std::max(0, index_ - 1))), true;
+  if (code == juce::KeyPress::homeKey) return confirmStep(0.0f), true;
+  if (code == juce::KeyPress::endKey) return confirmStep(static_cast<float>(count_ - 1)), true;
   if (code == juce::KeyPress::returnKey || code == juce::KeyPress::spaceKey) return openList(), true;
   if (code == juce::KeyPress::F10Key && k.getModifiers().isShiftDown()) return openList(), true;  // AX-MENU : même liste qu'au clic droit
-  if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) return userSet(paramSpec(id_).defaultValue), true;
+  if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) return confirmStep(paramSpec(id_).defaultValue), true;
   return false;
 }
 

@@ -1471,8 +1471,41 @@ void helpTest() {
   const Str en = "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns.";
   // U1 A2 : isoler le supplément, vérifier W019 et restituer les octets A1
   // avant tous les contrôles historiques, y compris tensor.enabled à sa position.
-  const auto crossCsv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
-  const auto crossTable = readBytes(repo / "ui/r2/HelpTexts.inc");
+  const auto processCsv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
+  const auto processTable = readBytes(repo / "ui/r2/HelpTexts.inc");
+  frozen(processCsv,1277,"d7864d307b8103db5db7690d5761b7fd967d96fe2d16895eb9cfffc4898bf02d");
+  frozen(processTable,1278,"9fbfb62b6c9f0ae7d05ee44d071bf5261c3232ee5afc0f6f61867f6096e517af");
+  REQUIRE(prefix(processCsv,1277)==processCsv && prefix(processTable,1278)==processTable);
+  std::istringstream a5(processCsv.substr(prefix(processCsv,1263).size()));
+  Str key;
+  for (int i=0;i<14;++i) {
+    REQUIRE(std::getline(a5,key) && key.rfind("ui.u1.process.",0)==0);
+    const auto* t=help::find(juce::String(key.substr(0,key.find(';'))));
+    REQUIRE(t && *t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
+  }
+  REQUIRE(!std::getline(a5,key));
+  // Restore exactly the nine bilingual ARM edits before comparing A4.
+  auto crossCsv=prefix(processCsv,1263), crossTable=prefix(processTable,1264);
+  const auto restoreNine=[](Str& data,const Str& now,const Str& before) {
+    size_t pos=0;
+    for(int i=0;i<9;++i) {
+      pos=data.find(now,pos);
+      REQUIRE(pos!=Str::npos);
+      data.replace(pos,now.size(),before);
+      pos+=before.size();
+    }
+    REQUIRE(data.find(now)==Str::npos);
+  };
+  restoreNine(crossCsv,". Quand vous passez de OFF à ON ici, les autres modules armés et le Drone peuvent aussi repartir, même après PANIC. OFF",
+              ", une fois autorisé par ce clic ou la lecture ; OFF");
+  restoreNine(crossCsv,". When you switch from OFF to ON here, other armed modules and Drone can also start again, even after PANIC. OFF",
+              ", once allowed by this click or host playback; OFF");
+  restoreNine(crossCsv,"validé par le propriétaire le 2026-12-19 à 9 h 32 (U1 A5 ARM)",
+              "validé par le propriétaire le 2026-12-05 à 00 h 50 (R2-P, page SOUND DESIGN › PROCESS : « Oui, tout valider (Recommandé) »)");
+  restoreNine(crossTable,". Quand vous passez de OFF \\303\\240 ON ici, les autres modules arm\\303\\251s et le Drone peuvent aussi repartir, m\\303\\252me apr\\303\\250s PANIC. OFF",
+              ", une fois autoris\\303\\251 par ce clic ou la lecture ; OFF");
+  restoreNine(crossTable,". When you switch from OFF to ON here, other armed modules and Drone can also start again, even after PANIC. OFF",
+              ", once allowed by this click or host playback; OFF");
   frozen(crossCsv, 1263, "2d3fedb7f7f5c9737973cb8ea46f3e83ac0c1ff5e3dedc1145c300eba670bc1f");
   frozen(crossTable, 1264, "886ef6bdc206236df74a8c52c0c55d910580af936c579df851614bc8cb930205");
   REQUIRE(prefix(crossCsv,1263)==crossCsv && prefix(crossTable,1264)==crossTable);

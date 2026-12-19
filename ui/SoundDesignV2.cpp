@@ -227,6 +227,7 @@ class LocatorFlash : public juce::Component, private juce::Timer {
 #include "ui/u1/Wavetable.inc"
 #include "ui/u1/Fm.inc"
 #include "ui/u1/Cross.inc"
+#include "ui/u1/Process.inc"
 
 class SoundDesignView2 : public SpaceView {
  public:
@@ -235,9 +236,7 @@ class SoundDesignView2 : public SpaceView {
         nav_(tok::cross),
         envPlate_(juce::String::fromUTF8("ENVELOPPES — EVOLUTION DANS LE TEMPS"), tok::mod),
         lfoPlate_("MOUVEMENTS CYCLIQUES", tok::mod),
-        rndPlate_(nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW")), tok::mod),
-        excite_(nomenclatureText("sound.chain.excite", nomen::kOut, "Excitation"), tok::text),
-        capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
+        rndPlate_(nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW")), tok::mod) {
     day::enable(*this);
     getProperties().set("dayWorkflow", true);
     nav_.setTabs({tabName(0), tabName(1), tabName(2), tabName(3), tabName(4)});  // titres validés de la nomenclature (CROSS : nouveau texte)
@@ -260,8 +259,9 @@ class SoundDesignView2 : public SpaceView {
 
   int numTabs() const override { return ctx_.matrixPage ? 6 : 5; }
   // MM-4 : MODULATION a un second contexte, options des LFO montrées (exploration des commandes, UI04-COV / AX-01)
-  int numSubContexts(int tab) const override { return tab == 0 ? 3 : tab == 1 ? 18 : tab == 2 ? 37 : tab == 4 ? 2 : 1; }
+  int numSubContexts(int tab) const override { return tab == 0 ? 3 : tab == 1 ? 18 : tab == 2 ? 37 : tab == 3 ? 10 : tab == 4 ? 2 : 1; }
   juce::String subContextName(int tab, int sub) const override {
+    if (tab == 3) return process_.title(sub);
     if (tab == 2) return cross_.title(sub);
     if (tab == 0) return wavetable_.title(sub);
     if (tab == 1 && sub>=16) return fm_.title(sub-15);
@@ -269,6 +269,7 @@ class SoundDesignView2 : public SpaceView {
     return tab == 4 && sub == 1 ? juce::String("OPTIONS") : juce::String();
   }
   void showSubContext(int tab, int sub) override {
+    if (tab == 3) return process_.show(sub);
     if (tab == 2) return cross_.show(sub);
     if (tab == 0) return wavetable_.select(sub);
     if (tab == 1) {
@@ -302,6 +303,7 @@ class SoundDesignView2 : public SpaceView {
     if (t != tab_) cancelGestures();  // ENV-11 : page masquée = geste refermé
     if (t != 0) wavetable_.close();
     if (t != 2) cross_.close();
+    if (t != 3) process_.close();
     if (t != 1) fm_.close();
     tab_ = t;
     nav_.setCurrent(tab_);
@@ -329,6 +331,7 @@ class SoundDesignView2 : public SpaceView {
   // R2-O (O-2) : commande visible d'une destination dans les quatre pages (page k), nullptr si aucune ; une commande
   // cachée (module d'un autre type, par exemple) ne compte pas (O-2d)
   juce::Component* findControl(ParamId id, int& page) const {
+    if (auto* c = process_.control(id)) { page = 3; return c; }
     if (auto* c = cross_.control(id)) { page = 2; return c; }
     if (auto* c = fm_.control(id)) { page = 1; return c; }
     if (auto* c = wavetable_.control(id)) { page = 0; return c; }
@@ -368,6 +371,7 @@ class SoundDesignView2 : public SpaceView {
     if (ctx_.navigate) ctx_.navigate(1, k);
     else showTab(k);
     if (k == 2) cross_.reveal(id);
+    if (k == 3) process_.reveal(id);
     if (k == 1) fm_.select(fm_.pageFor(id));
     if (k == 0) wavetable_.select(wavetable_.pageFor(id));
     auto* hit = findControl(id, k);  // après la navigation : mise en page à jour
@@ -403,7 +407,7 @@ class SoundDesignView2 : public SpaceView {
     else if (tab_ == 2)
       h = crosspage::Page::required(pw)-1;
     else if (tab_ == 3)
-      h = full(pw) ? std::max(770, self->processHeight(pw)) : self->stackProcess(page);
+      h = processpage::Page::required(pw);
     else if (tab_ == 4)
       h = self->modulationHeight(pw);
     else
@@ -420,24 +424,13 @@ class SoundDesignView2 : public SpaceView {
     if(matrixPage_)matrixPage_->closeGestures();
     fm_.finish();
     cross_.finish();
+    process_.finish();
   }
 
   void refreshState() override {
     const auto pv = ctx_.proc.parameters().values();
     wavetable_.syncBank();
-    // modules de PROCESS : réglages du type actif, dans l'ordre réel de chaque chaîne (filtre avant ou après les
-    // destructions) ; rien ne change dans une chaîne pendant un geste sur une de ses commandes (WS-S02) : différé au tick
-    bool rebuilt = false;
-    for (int ch = 0; ch < 3; ++ch) {
-      if (chainInGesture(ch)) continue;
-      const bool post = pv.choice(static_cast<ParamId>(idx(modules_[static_cast<size_t>(ch * 3)].typeId) + static_cast<int>(FltOff::Pos))) == 1;
-      if (post != post_[static_cast<size_t>(ch)]) post_[static_cast<size_t>(ch)] = post, rebuilt = true;
-      for (int k = 0; k < 3; ++k) {
-        auto& m = modules_[static_cast<size_t>(ch * 3 + k)];
-        const int t = pv.choice(m.typeId);
-        if (t != m.shownType) buildModule(m, t), rebuilt = true;
-      }
-    }
+    process_.refreshState();
     // LFO : courbes Custom
     const auto curves = ctx_.proc.lfoCurves();
     for (int k = 0; k < 4; ++k) {
@@ -447,66 +440,32 @@ class SoundDesignView2 : public SpaceView {
     if (tab_ == 2) cross_.refresh();
     if (tab_ == 1) fm_.refresh();
     if (tab_ == 0) wavetable_.refresh();
-    // texte du SIGNAL FLOW conservé pour l'accessibilité (même texte que le SOUND DESIGN en service)
-    const juce::String text = juce::String::fromUTF8("( WT \xe2\x80\xba balance \xe2\x80\xba [WT chain] )  +  ( FM \xe2\x80\xba balance \xe2\x80\xba [FM chain] )  \xe2\x80\xba  Cross Audio (") +
-                              juce::String(choiceLabel(ParamId::CrossAudioMode, pv.choice(ParamId::CrossAudioMode))) +
-                              juce::String::fromUTF8(")  \xe2\x80\xba  [global chain]  \xe2\x80\xba  output\nWT/FM balance post-Amp before the chains  \xc2\xb7  latency reported to the host ") +
-                              juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" samples");
-    if (text != flowText_) {
-      flowText_ = text;
-      flow_.setDescription(flowText_);
-    }
-    if (rebuilt) {
-      if (full(pages_[2].getWidth())) layoutProcess(pages_[2].getLocalBounds());
-      else {  // en pile, la hauteur de la page dépend des types : la vue est remise à sa nouvelle hauteur (RM-LAY-02)
-        stackProcess({0, 0, pages_[2].getWidth(), 1 << 20});
-        if (tab_ == 3 && ctx_.relayout) ctx_.relayout();
-      }
-    }
   }
   // G-03a (TEL-04) : collecte des captures demandées, éditeur affiché ou masqué
   void background() override {
     wavetable_.background();
     fm_.background();
     cross_.background();
-    if (capturePending_ > 0) {
-      --capturePending_;
-      ctx_.proc.collectCaptures(0x3Fu);
-      const int n = static_cast<int>(ctx_.proc.captures().size());
-      const auto label = nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels");
-      capture_.setButtonText(n > 0 ? label + " (" + juce::String(n) + ")" : label);
-    }
+    process_.background();
   }
   void tick() override {
     syncTabs();                                // R2-O (O-2) : interrupteur de la page MATRIX
     if (tab_ == 5 && matrixPage_ != nullptr) matrixPage_->refresh();
     for (auto* g : grips_) g->syncVisible();  // R2-O (O-1c) : interrupteur du lot
     if (links_ != nullptr) links_->refresh();  // R2-O (O-1e)
-    for (auto& m : modules_)                   // poignée Y2 : seulement pour un DESTRUCT en Y2
-      if (m.grip != nullptr) {
-        const bool v = ctx_.modRings && m.shownType == kDstY2;
-        if (m.grip->isVisible() != v) m.grip->setVisible(v);
-      }
     if (++ticks_ % 6 == 0) refreshState();  // cadence lente : état changé hors de l'hôte (préréglage, Undo, automation)
     if (tab_ == 0 || tab_ == 1) {           // réseau (profondeurs effectives, mode OFF) et ordre Z : repeints seulement s'ils changent
       if (tab_ == 1) fm_.refresh();
       if (tab_ == 0) wavetable_.refresh();
     }
     if (tab_ == 2) cross_.refresh();
-    if (tab_ == 3) flow_.tick();
+    if (tab_ == 3) process_.refresh();
+    else process_.refreshState();
     if (tab_ == 4) {
       for (auto& l : lfoEd_) l->tick();  // repère de phase (repeint seulement s'il bouge)
       for (auto& e : envEd_)
         if (e != nullptr) e->tick();  // Q-7 (ENV-EFF-01) : enveloppe jouée (repeinte seulement si elle change)
     }
-    const auto pv = ctx_.proc.parameters().values();
-    bool stale = false;
-    for (int ch = 0; ch < 3 && !stale; ++ch) {
-      if (chainInGesture(ch)) continue;
-      stale = (pv.choice(static_cast<ParamId>(idx(modules_[static_cast<size_t>(ch * 3)].typeId) + static_cast<int>(FltOff::Pos))) == 1) != post_[static_cast<size_t>(ch)];
-      for (int k = 0; k < 3 && !stale; ++k) stale = pv.choice(modules_[static_cast<size_t>(ch * 3 + k)].typeId) != modules_[static_cast<size_t>(ch * 3 + k)].shownType;
-    }
-    if (stale) refreshState();
   }
 
   void resized() override {
@@ -530,7 +489,7 @@ class SoundDesignView2 : public SpaceView {
       layoutWavetable(page, true);
       layoutFm(page, true);
       layoutCross(page);
-      stackProcess(page);
+      layoutProcess(page);
       layoutModulation(page.withHeight(modulationHeight(page.getWidth())));
     }
   }
@@ -593,255 +552,16 @@ class SoundDesignView2 : public SpaceView {
     if (apply) fm_.setBounds(0,0,r.getWidth(),std::max(minimum,pages_[4].getHeight()));
     return minimum-1;
   }
-  int processHeight(int width) const {
-    const int cw = (width - kSideW - 24) / 3 - 24;
-    int h = 0;
-    for (int ch = 0; ch < 3; ++ch) h = std::max(h, chainHeight(ch, cw));
-    return sg::kFlowRowH + 8 + h;
-  }
   // ------------------------------------------------------------------ CROSS
   void buildCross() { pages_[1].addAndMakeVisible(cross_); }
   void layoutCross(juce::Rectangle<int> r) {
     cross_.setBounds(0,0,r.getWidth(),std::max(crosspage::Page::required(r.getWidth()),pages_[1].getHeight()));
   }
   // ------------------------------------------------------------------ PROCESS
-  struct Module {
-    ParamId typeId = ParamId::Count;
-    ModuleBox* box = nullptr;
-    RowTag* tag = nullptr;
-    std::unique_ptr<SynapticTrack> type;
-    std::unique_ptr<NeuralCell> arm;  // état autonome (ARM) du type actif, dans l'en-tête du module (maquette)
-    Group params;
-    int shownType = -1;
-    int chain = 0;
-    Plate* host = nullptr;
-    ModGrip* grip = nullptr;  // R2-O (O-1c) : poignée de la source Y2 du module (DESTRUCT en Y2, interrupteur du lot)
-  };
-  static constexpr int kDstY2 = 7;  // DstType::Y2 (liste Off, N1, D1, Y1, S1, N2, D2, Y2, S2)
-  void buildProcess() {
-    auto& pg = pages_[2];
-    pg.addAndMakeVisible(flow_);
-    // INC-15 : un clic sur FLT, DST1 ou DST2 du SIGNAL FLOW ouvre la liste du type de ce module, sous le bloc cliqué ; le
-    // choix passe par le sélecteur du module (même commande). Étages numérotés dans l'ordre de modules_.
-    flow_.onStageClick = [this](int st) {
-      if (st < 0 || st >= static_cast<int>(modules_.size())) return;
-      const auto area = flow_.localAreaToGlobal(flow_.stageBox(st).getSmallestIntegerContainer());
-      modules_[static_cast<size_t>(st)].type->openList(area);
-    };
-    flow_.setHelpText(juce::String::fromUTF8("Click FLT, DST1 or DST2 to choose the module type"));
-    help::tag(flow_, "ui.sd.flow", help::Gest::Flow, "SIGNAL FLOW");  // R2-P : SIGNAL FLOW reçoit sa bulle (décision du 2026-12-05)
-    excite_.setTooltip(juce::String::fromUTF8("Manual excitation of the F4 filters (momentary action)"));
-    excite_.onClick = [this] { ctx_.proc.requestManualExcite(); };
-    help::tag(excite_, "ui.sd.excite", help::Gest::Action, help::textCaption());  // R2-P
-    capture_.setTooltip(juce::String::fromUTF8("Captures the Glitch D2 content and the Freeze S2 spectrum of active slots (saved with preset/project)"));
-    capture_.setIcon(ActionCell::Icon::Capture);
-    capture_.setComponentID("action:sound.chain.capture");
-    help::tag(capture_, "ui.sd.capture", help::Gest::Action, help::textCaption());  // R2-P
-    capture_.setTitle(juce::String::fromUTF8(labels::fullName("sound.chain.capture", nomen::kOut)));
-    capture_.onClick = [this] {
-      for (int k = 0; k < 6; ++k) ctx_.proc.requestCapture(k);
-      capturePending_ = 20;  // collecte aux rafraîchissements suivants (un bloc audio est requis)
-    };
-    pg.addAndMakeVisible(excite_);
-    pg.addAndMakeVisible(capture_);
-    // OUTPUT SAFETY : après GLOBAL CHAIN, dans la colonne de droite (écart déclaré, voir l'en-tête du fichier)
-    safetyBox_ = &own<ModuleBox>(pg);
-    safetyTag_ = &own<RowTag>(pg, nomenclatureText("sound.chain.output", nomen::kTitle, "OUTPUT SAFETY"), tok::text, false);
-    fill(pg, safety_, tok::text, {{ParamId::OutLimiter, "LIMITER"}, {ParamId::OutCeiling, "CEILING"}});
-    auto& outputCard = own<WorkflowCard>(pg, "SORTIE & ACTIONS");
-    outputCard.setComponentID("process.output.card");
-    outputCard.toBack();
-    auto& orderCard = own<WorkflowCard>(pg, "ORDRE DES MODULES");
-    orderCard.setComponentID("process.order.card");
-    const auto note = [this, &pg](const char* id, const juce::String& text) {
-      auto& label = own<juce::Label>(pg);
-      label.setComponentID(id);
-      label.setText(text, juce::dontSendNotification);
-      label.setFont(uiFont(13.0f));
-      label.setColour(juce::Label::textColourId, day::graphite);
-      label.setJustificationType(juce::Justification::centred);
-      label.setInterceptsMouseClicks(false, false);
-    };
-    note("process.excite.note", juce::String::fromUTF8("Impulsion pour les filtres\nen excitation manuelle"));
-    note("process.capture.note", juce::String::fromUTF8("Capture des modules\nD2 / S2 actifs"));
-    note("process.order.note", juce::String::fromUTF8("PRE : FILTER → D1 → D2\n\nPOST : D1 → D2 → FILTER"));
-    const juce::String titles[3] = {nomenclatureText("sound.chain.wt", nomen::kTitle, "WT CHAIN"), nomenclatureText("sound.chain.fm", nomen::kTitle, "FM CHAIN"),
-                                    nomenclatureText("sound.chain.gl", nomen::kTitle, "GLOBAL CHAIN")};
-    static const char* notes[3] = {"before Cross Audio", "before Cross Audio", "after Cross Audio"};
-    static const juce::Colour* acc[3] = {&tok::wt, &tok::fm, &tok::text};
-    for (int k = 0; k < 3; ++k) {
-      chains_[static_cast<size_t>(k)] = std::make_unique<Plate>(titles[k], *acc[k]);
-      chains_[static_cast<size_t>(k)]->setTitle2(titles[k], juce::String::fromUTF8(notes[k]));
-      pg.addAndMakeVisible(*chains_[static_cast<size_t>(k)]);
-    }
-    using P = ParamId;
-    const std::tuple<int, ParamId, const char*> mods[9] = {{0, P::FltWtType, "FILTER"}, {0, P::DstWt1Type, "DESTRUCT 1"}, {0, P::DstWt2Type, "DESTRUCT 2"},
-                                                           {1, P::FltFmType, "FILTER"}, {1, P::DstFm1Type, "DESTRUCT 1"}, {1, P::DstFm2Type, "DESTRUCT 2"},
-                                                           {2, P::FltGlType, "FILTER"}, {2, P::DstGl1Type, "DESTRUCT 1"}, {2, P::DstGl2Type, "DESTRUCT 2"}};
-    for (const auto& [ch, id, name] : mods) {
-      Module m;
-      m.chain = ch;
-      m.typeId = id;
-      m.host = chains_[static_cast<size_t>(ch)].get();
-      m.box = &own<ModuleBox>(*m.host);
-      m.tag = &own<RowTag>(*m.host, std::string(name) == "FILTER" ? nomenclatureText("sound.chain.filter", nomen::kTitle, "FILTER") : juce::String(name), *acc[ch], false);
-      m.type = std::make_unique<SynapticTrack>(ctx_, id);
-      m.host->addAndMakeVisible(*m.type);
-      if (std::string(name) != "FILTER") {  // Y2 : sources Y2 WT1 à Y2 GL2, deux par chaîne
-        const int slot = std::string(name) == "DESTRUCT 1" ? 0 : 1;
-        m.grip = &own<ModGrip>(*m.host, ctx_, static_cast<ModSource>(static_cast<int>(ModSource::Y2Wt1) + ch * 2 + slot));
-        m.grip->setVisible(false);
-      }
-      auto& arrow = own<Caption>(*m.host, juce::String::fromUTF8("↓"), 22.0f, true, tok::text, juce::Justification::centred);
-      arrow.setComponentID("process.arrow." + juce::String(static_cast<int>(modules_.size())));
-      auto& through = own<Caption>(*m.host, "Signal traversant", 13.0f, false, tok::textDim, juce::Justification::centred);
-      through.setComponentID("process.through." + juce::String(static_cast<int>(modules_.size())));
-      modules_.push_back(std::move(m));
-    }
-  }
-  static bool isArm(ParamId id) { return juce::String(paramSpec(id).stableId).endsWith(".arm"); }
-  bool chainInGesture(int ch) const {
-    for (int k = 0; k < 3; ++k)
-      for (const auto& c : modules_[static_cast<size_t>(ch * 3 + k)].params)
-        if (auto* cc = dynamic_cast<ContinuousControl*>(c.get()); cc != nullptr && cc->inGesture()) return true;
-    return false;
-  }
-  // sérigraphie courte des réglages d'un module (maquette PROCESS n° 1), par position dans le bloc du module
-  static juce::String moduleCaption(ParamId typeParam, ParamId id, bool filter) {
-    static const char* kFlt[] = {"TYPE", "POS", "STEREO", "MODE", "CUTOFF", "RES", "KEY", "DRIVE", "BIAS", "CHAR", "MODE", "FB", "DAMP",
-                                 "DETUNE", "SPREAD", "MODAL", "MODES", "DECAY", "DAMP", "BRIGHT", "INHARM", "FREEZE", "EXC", "EXC LVL", "MIX",
-                                 "OUT", "ARM"};
-    static const char* kDst[] = {"TYPE", "MIX", "OUT", "ARM", "DRIVE", "FOLD", "BIAS", "SYM", "STAGES", "TONE", "BITS", "RATE", "JITTER", "MODE",
-                                 "HOLD", "THRESH", "RATIO", "ATTACK", "RELEASE", "KNEE", "GATE", "TRANS.", "MAKEUP", "MODE", "FREQ", "SHIFT",
-                                 "CARRIER", "PHASE", "STEREO", "FB", "DELAY", "DAMP", "BIAS", "RES", "SELF OSC", "SIZE", "SPEED", "REPEAT", "POS",
-                                 "FB", "XFADE", "FREEZE", "ATTACK", "RELEASE", "SENS", "CURVE", "DEPTH", "HOLD", "DETECT", "FFT", "FREEZE",
-                                 "DECAY", "BLUR", "TILT", "DRIFT", "SHIFT"};
-    static_assert(std::size(kFlt) == static_cast<size_t>(FltOff::Count), "filter captions");
-    static_assert(std::size(kDst) == static_cast<size_t>(DstOff::Count), "destruction captions");
-    const int off = idx(id) - idx(typeParam);
-    if (filter && off >= 0 && off < static_cast<int>(FltOff::Count)) return kFlt[off];
-    if (!filter && off >= 0 && off < static_cast<int>(DstOff::Count)) return kDst[off];
-    return "FB MODE";  // D2 : mode de Feedback, ajouté hors du bloc
-  }
-  void buildModule(Module& m, int type) {
-    m.params.clear();
-    m.arm.reset();
-    m.shownType = type;
-    const bool filter = m.typeId == ParamId::FltWtType || m.typeId == ParamId::FltFmType || m.typeId == ParamId::FltGlType;
-    const auto ids = filter ? filterParamsFor(m.typeId, type) : destructionParamsFor(m.typeId, type);
-    const auto accent = m.chain == 0 ? tok::wt : m.chain == 1 ? tok::fm : tok::mod;
-    for (const auto id : ids) {
-      if (id == m.typeId) continue;
-      if (isArm(id)) {
-        m.arm = std::make_unique<NeuralCell>(ctx_, id);
-        m.arm->setCaption("ARM");
-        m.host->addAndMakeVisible(*m.arm);
-        continue;
-      }
-      m.params.push_back(make(*m.host, id, moduleCaption(m.typeId, id, filter), accent));
-    }
-  }
-  static constexpr int kHeadH = 36, kBoxPad = 8, kModGap = 16;
-  // OUTPUT SAFETY : boîte de module (étiquette + deux cellules) placée après GLOBAL CHAIN, dernier étage du moteur
-  // (WS-S03 : « GLOBAL CHAIN après, puis OUTPUT SAFETY ») ; actions EXCITE et CAPTURE à côté
-  static constexpr int kSideW = 200;
-  static constexpr int kSafetyH = 128;
-  static int moduleHeadHeight(const Module& m) { return kHeadH + (m.shownType == kDstY2 ? 24 : 0); }
-  void layoutSafety(juce::Rectangle<int> r) {
-    using namespace sg;
-    safetyBox_->setBounds(r);
-    safetyTag_->setBounds(r.getX() + 10, r.getY() + 6, r.getWidth() - 20, 24);
-    const int cellW = (r.getWidth() - 20) / 2;
-    for (size_t k = 0; k < safety_.size(); ++k)
-      safety_[k]->setBounds(r.getX() + 10 + int(k) * cellW, r.getY() + 40, cellW - 4, 76);
-  }
+  void buildProcess() { pages_[2].addAndMakeVisible(process_); }
   void layoutProcess(juce::Rectangle<int> r) {
-    using namespace sg;
-    for (const char* id : {"process.output.card", "process.order.card", "process.excite.note", "process.capture.note", "process.order.note"})
-      if (auto* component = pages_[2].findChildWithID(id)) component->setVisible(true);
-    flow_.setBounds(r.removeFromTop(kFlowRowH));  // SIGNAL FLOW sur toute la largeur (maquette PROCESS n° 1)
-    r.removeFromTop(8);
-    // colonne de droite, après GLOBAL CHAIN : OUTPUT SAFETY à la hauteur des premiers modules, puis les actions
-    auto side = r.removeFromRight(kSideW);
-    r.removeFromRight(8);
-    if (auto* card = pages_[2].findChildWithID("process.output.card")) card->setBounds(side);
-    const bool compactSide = side.getHeight() < 644;
-    side = side.reduced(8, 0).withTrimmedTop(44).withTrimmedBottom(8);
-    layoutSafety(side.removeFromTop(kSafetyH));
-    side.removeFromTop(compactSide ? 12 : 18);
-    excite_.setBounds(side.removeFromTop(compactSide ? 32 : 36).reduced(5, 0));
-    if (auto* note = pages_[2].findChildWithID("process.excite.note")) note->setBounds(side.removeFromTop(compactSide ? 36 : 48));
-    side.removeFromTop(compactSide ? 8 : 12);
-    capture_.setBounds(side.removeFromTop(compactSide ? 32 : 36).reduced(5, 0));
-    if (auto* note = pages_[2].findChildWithID("process.capture.note")) note->setBounds(side.removeFromTop(compactSide ? 36 : 48));
-    side.removeFromTop(compactSide ? 12 : 16);
-    if (auto* card = pages_[2].findChildWithID("process.order.card")) card->setBounds(side.removeFromTop(compactSide ? 120 : 150));
-    if (auto* note = pages_[2].findChildWithID("process.order.note")) {
-      if (auto* card = pages_[2].findChildWithID("process.order.card")) note->setBounds(card->getBounds().reduced(8, 0).withTrimmedTop(42).withTrimmedBottom(10));
-    }
-    const int pw = (r.getWidth() - 16) / 3;
-    for (int k = 0; k < 3; ++k) chains_[static_cast<size_t>(k)]->setBounds(r.getX() + k * (pw + 8), r.getY(), pw, r.getHeight());
-    for (int ch = 0; ch < 3; ++ch) layoutChain(ch);
+    process_.setBounds(0,0,r.getWidth(),std::max(processpage::Page::required(r.getWidth()),pages_[2].getHeight()));
   }
-  static int chainCols(int innerW) { return std::max(1, (innerW - 12) / 82); }
-  // Hauteur réelle des cartes : les états riches restent accessibles par défilement.
-  int chainHeight(int ch, int innerW) const {
-    const int cols = chainCols(innerW);
-    int h = 0;
-    for (int k = 0; k < 3; ++k) {
-      const auto& m = modules_[static_cast<size_t>(ch * 3 + k)];
-      h += moduleHeadHeight(m) + (m.params.empty() ? 42 : rows(m.params, cols) * 58) + kBoxPad + (k < 2 ? kModGap : 0);
-    }
-    return 50 + h;
-  }
-  void layoutChain(int ch) {
-    using namespace sg;
-    {
-      auto c = inner(*chains_[static_cast<size_t>(ch)]);
-      // Quatre commandes par rangée au format cible ; largeur et nombre s'adaptent en pile.
-      const int cols = chainCols(c.getWidth());
-      const int px = (c.getWidth() - 12) / cols;
-      // Commandes compactes lisibles, sans réduire la hauteur sous leur minimum.
-      int nRows = 0, nMods = 0, offHeight = 0, heads = 0;
-      for (const auto& m : modules_)
-        if (m.chain == ch) {
-          nRows += rows(m.params, cols);
-          ++nMods;
-          heads += moduleHeadHeight(m);
-          if (m.params.empty()) offHeight += 42;
-        }
-      const int fixed = heads + nMods * kBoxPad + (nMods - 1) * kModGap + offHeight;
-      const int py = nRows > 0 ? std::clamp((c.getHeight() - fixed) / nRows, 58, 68) : 58;
-      int y = c.getY();
-      const bool post = post_[static_cast<size_t>(ch)];
-      for (const int k : post ? std::array<int, 3>{1, 2, 0} : std::array<int, 3>{0, 1, 2}) {
-        auto& m = modules_[static_cast<size_t>(ch * 3 + k)];
-        const int headH = moduleHeadHeight(m);
-        const int h = headH + (m.params.empty() ? 42 : rows(m.params, cols) * py) + kBoxPad;
-        m.box->setBounds(c.getX(), y, c.getWidth(), h);
-        m.tag->setBounds(c.getX() + 8, y + 7, 112, 22);
-        // place d'ARM réservée même sans ARM : le sélecteur de type ne bouge pas quand le type change (SD-TYPE-K)
-        const int armW = NeuralCell::r1WidthFor("ARM", true);
-        const int typeW = std::max(70, std::min(200, c.getWidth() - 128 - armW - 16));
-        m.type->setBounds(c.getX() + 124, y + 5, typeW, 26);
-        if (m.arm != nullptr) m.arm->setBounds(c.getRight() - armW - 6, y + 6, armW, 24);
-        if (m.grip != nullptr) m.grip->setBounds(c.getRight() - 62, y + kHeadH + 2, 56, 20);
-        for (size_t j = 0; j < m.params.size(); ++j)
-          m.params[j]->setBounds(c.getX() + 6 + int(j % cols) * px, y + headH + int(j / cols) * py, px - 4, py - 2);
-        if (auto* through = m.host->findChildWithID("process.through." + juce::String(ch * 3 + k))) {
-          through->setVisible(m.params.empty());
-          through->setBounds(c.getX() + 8, y + headH, c.getWidth() - 16, 40);
-        }
-        if (auto* arrow = m.host->findChildWithID("process.arrow." + juce::String(ch * 3 + k))) {
-          const bool last = post ? k == 0 : k == 2;
-          arrow->setVisible(!last);
-          arrow->setBounds(c.getCentreX() - 20, y + h, 40, kModGap);
-        }
-        y += h + kModGap;
-      }
-    }
-  }
-
   // ------------------------------------------------------------------ MODULATION
   struct EnvRow {
     ModuleBox* box = nullptr;
@@ -1073,27 +793,6 @@ class SoundDesignView2 : public SpaceView {
     }
     int bottom() const { return y + rowH; }
   };
-  int stackProcess(juce::Rectangle<int> r) {
-    using namespace sg;
-    for (const char* id : {"process.output.card", "process.order.card", "process.excite.note", "process.capture.note", "process.order.note"})
-      if (auto* component = pages_[2].findChildWithID(id)) component->setVisible(false);
-    const int W = r.getWidth(), x0 = r.getX();
-    int y = r.getY();
-    flow_.setBounds(x0, y, W, kFlowRowH);
-    y += kFlowRowH + 8;
-    for (int ch = 0; ch < 3; ++ch) {
-      const int h = chainHeight(ch, W - 24);
-      chains_[static_cast<size_t>(ch)]->setBounds(x0, y, W, h);
-      layoutChain(ch);
-      y += h + 8;
-    }
-    // après GLOBAL CHAIN (ordre du moteur) : OUTPUT SAFETY, actions à côté
-    layoutSafety({x0, y, kSideW, kSafetyH});
-    excite_.setBounds(x0 + kSideW + 8, y + 8, kSideW, 36);
-    capture_.setBounds(x0 + kSideW + 8, y + 52, kSideW, 36);
-    y += kSafetyH;
-    return y - r.getY();
-  }
   int stackModulation(juce::Rectangle<int> r) {
     const int h = modulationHeight(r.getWidth());
     layoutModulation(r.withHeight(h));
@@ -1115,16 +814,8 @@ class SoundDesignView2 : public SpaceView {
   std::vector<Section> rndSecs_;
   std::vector<ModGrip*> grips_;  // R2-O (O-1c) : toutes les poignées de la vue (visibles avec l'interrupteur du lot)
   std::unique_ptr<ModLinksCounter> links_;  // R2-O (O-1e) : « Links n / 64 », en-tête de la plaque LFO
-  Group safety_;
-  ActionCell excite_, capture_;
-  FlowPanel flow_{ctx_, nomenclatureText("sound.flow", nomen::kTitle, "FLUX DU SIGNAL"), juce::String::fromUTF8("actual engine order")};
-  juce::String flowText_;
-  ModuleBox* safetyBox_ = nullptr;
-  RowTag* safetyTag_ = nullptr;
-  std::array<std::unique_ptr<Plate>, 3> chains_;
-  std::vector<Module> modules_;
-  std::array<bool, 3> post_{};  // filtre de chaque chaîne après les destructions (ordre réel du moteur)
-  int capturePending_ = 0, ticks_ = 0;
+  processpage::Page process_{ctx_};
+  int ticks_=0;
   std::array<EnvRow, 5> env_;
   std::array<std::unique_ptr<TimeEnvelopeEditor>, 5> envEd_;
   std::array<LfoRow, 4> lfo_;

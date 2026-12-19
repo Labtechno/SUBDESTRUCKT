@@ -955,7 +955,10 @@ void runSoundFocusV2(Rig& r, const char* id) {
       fail(std::string("page introuvable : ") + kPage[page]);
       continue;
     }
-    r.m->showSubTab(1, tab);
+    if(page==3) {
+      r.hostSet(ParamId::FltWtType,1.0f);
+      r.m->showSubContext(1,tab,0);
+    } else r.m->showSubTab(1, tab);
     r.m->refreshLayout();
     for (int i = 0; i < 4; ++i) r.m->refreshNow();
     // première et dernière commande rotative manipulable de la page (en haut à gauche, en bas à droite)
@@ -997,7 +1000,17 @@ void runSoundFocusV2(Rig& r, const char* id) {
       r.pause();
       r.doubleClick(*knob, pc);
       for (int i = 0; i < 2; ++i) r.m->refreshNow();
-      if (std::abs(r.base(knob->boundId()) - paramSpec(knob->boundId()).defaultValue) > 1.0e-6f) fail("(b) double-clic sans retour a la valeur par defaut (" + where + ")");
+      float expected = paramSpec(knob->boundId()).defaultValue;
+      if (knob->boundId() == ParamId::FltWtCutoff) {
+        auto* param = r.p->parameters().param(idx(knob->boundId()));
+        const float position = param->convertTo0to1(1000.f);
+        if (expected != 1000.f || param->getDefaultValue() != position || param->getValue() != position)
+          fail("(b) defaut ou position normalisee de flt.wt.cutoff");
+        expected = param->convertFrom0to1(position);
+        tk::info("SD-FOCUS flt.wt.cutoff : defaut %.9f Hz, position %.12g, lue %.12g, aller-retour %.9f Hz, ecart au nominal %+.9f Hz",
+                 sp.defaultValue, position, param->getValue(), expected, r.base(knob->boundId()) - 1000.f);
+      }
+      if (std::abs(r.base(knob->boundId()) - expected) > 1.0e-6f) fail("(b) double-clic sans retour a la valeur par defaut (" + where + ")");
       if (layoutNow() != l0) fail("(b) disposition changee par le double-clic (" + where + ")");
       r.pause();
     }
@@ -1017,33 +1030,24 @@ void runSoundResizeV2(Rig& r, const char* id) {
   const auto drag = [&](bool isolated) {
     r.host->setSize(isolated ? 1440 : 1920, isolated ? 900 : 1200);
     r.m->setSize(r.host->getWidth(), r.host->getHeight());
-    r.m->showSubTab(1, sbd::testsupport::soundTab(*r.m, "PROCESS"));
+    r.m->showSubContext(1,sbd::testsupport::soundTab(*r.m,"PROCESS"),0);
     r.m->refreshLayout();
     for (int i = 0; i < 4; ++i) r.m->refreshNow();
-    ContinuousControl* knob = nullptr;
-    Plate* chain[2] = {nullptr, nullptr};
-    {
-      std::vector<juce::Component*> all;
-      collect(*r.m->currentView(), all);
-      for (auto* c : all) {
-        if (auto* pl = dynamic_cast<Plate*>(c); pl != nullptr && pl->isShowing()) {
-          if (pl->title() == "WT CHAIN") chain[0] = pl;
-          if (pl->title() == "FM CHAIN") chain[1] = pl;
-        }
-      }
-      if (chain[0] != nullptr) {
-        std::vector<juce::Component*> in;
-        collect(*chain[0], in);
-        for (auto* c : in)
-          if (auto* cc = dynamic_cast<ContinuousControl*>(c); knob == nullptr && cc != nullptr && cc->isShowing() && cc->form() == Form::Rotary) knob = cc;
-      }
+    ContinuousControl* knob=nullptr;
+    juce::Component* views=nullptr;
+    std::vector<juce::Component*> all;
+    collect(*r.m->currentView(),all);
+    for(auto* c:all) if(c->isShowing()){
+      if(c->getComponentID()=="u1.process.views")views=c;
+      if(auto* cc=dynamic_cast<ContinuousControl*>(c);cc && cc->boundId()==ParamId::FltWtCutoff)knob=cc;
     }
-    if (knob == nullptr || chain[1] == nullptr) return false;
-    const bool sideBySide = chain[1]->getX() > chain[0]->getX();
+    if(!knob || !views || views->getParentComponent()!=knob->getParentComponent())return false;
+    const auto columns=[&]{return views->getX()>knob->getRight() && views->getY()<knob->getY();};
+    const bool sideBySide=columns();
     juce::Component::SafePointer<ContinuousControl> original(knob);
     auto* parent = knob->getParentComponent();
     Probe pb(*r.p);
-    const auto pc = centre(*knob);
+    const auto pc = knob->manipulationBox().getCentre();
     const float v0 = r.base(knob->boundId());
     r.move(*knob, pc);
     r.down(*knob, pc);
@@ -1052,10 +1056,10 @@ void runSoundResizeV2(Rig& r, const char* id) {
     r.host->setSize(isolated ? 1000 : 1440, isolated ? 700 : 900);
     r.m->setSize(r.host->getWidth(), r.host->getHeight());
     r.m->refreshLayout();
-    const bool stackedNow = chain[1]->getY() > chain[0]->getY() && chain[1]->getX() == chain[0]->getX();
+    const bool stackedNow = original && views->getY()>original->getBottom();
     r.at(peerPos, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier));
     const auto same = [&] { return original && original->getParentComponent() == parent && original->isShowing(); };
-    const bool atMinimum = same() && chain[1]->getX() > chain[0]->getX();
+    const bool atMinimum = same() && columns();
     if (!isolated) {
       r.host->setSize(1920, 1200);
       r.m->setSize(1920, 1200);
@@ -1603,7 +1607,7 @@ void runTrackContract() {
   int shown = 0;
   for (const auto& [why, n] : blockedWhy)
     if (shown++ < 10) detail << juce::String::fromUTF8(why.c_str()) << " x" << n << " ; ";
-  const bool geometry = legacy == 12 * 76 && t5Layouts == 48 && t5Bars == 48 && t5LayoutBad == 0;
+  const bool geometry = legacy == 12 * 85 && t5Layouts == 48 && t5Bars == 48 && t5LayoutBad == 0;
   tk::info("TRK-G T5 : %d contextes, %d barres, %d ecarts", t5Layouts, t5Bars, t5LayoutBad);
   const bool okG = geometry && seenTracks > 0 && r1Tracks > 0 && seenTabs > 0 && noReason == 0 && clipped == 0;
   tk::result("TRK-G", okG, "SYNAPTIC : %d pistes visibles (12 configurations, tous contextes), R1 %d ; %d barres d'onglets, R1 %d ; sans raison %d, "

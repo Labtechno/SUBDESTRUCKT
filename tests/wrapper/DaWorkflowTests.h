@@ -242,18 +242,24 @@ static int testDayWorkflow(const char* directory) {
     ParamLink parameter(p,id,nullptr); parameter.complete(value);
   }
   for (auto size : {juce::Point<int>{1536,1024}, juce::Point<int>{1440,1000}, juce::Point<int>{1440,900}}) {
-    m->setSize(size.x,size.y); host.setSize(size.x,size.y); m->showSubTab(1,3);
-    for (int tick=0;tick<3;++tick) m->refreshNow();
+    m->setSize(size.x,size.y); host.setSize(size.x,size.y);
+    for(int sub=0;sub<9;++sub){
+      m->showSubContext(1,3,sub);
+      for (int tick=0;tick<3;++tick) m->refreshNow();
+      m->refreshLayout();
+      if(!sub)save(*m,juce::String(size.x)+"x"+juce::String(size.y)+"-process-reference");
+      bool visible=true;
+      visit([&](juce::Component& c) {
+        if (c.isShowing() && dynamic_cast<BoundControl*>(&c) && !dynamic_cast<CurveHandle*>(&c)) {
+          auto b=m->getLocalArea(&c,c.getLocalBounds());
+          visible &= m->getLocalBounds().contains(b);
+        }
+      });
+      check(visible,"PROCESS reference algorithms fit the editor viewport");
+    }
+    m->showSubContext(1,3,9);
+    for(int tick=0;tick<3;++tick)m->refreshNow();
     m->refreshLayout();
-    save(*m,juce::String(size.x)+"x"+juce::String(size.y)+"-process-reference");
-    bool visible=true;
-    visit([&](juce::Component& c) {
-      if (c.isShowing() && dynamic_cast<BoundControl*>(&c) && !dynamic_cast<CurveHandle*>(&c)) {
-        auto b=m->getLocalArea(&c,c.getLocalBounds());
-        visible &= m->getLocalBounds().contains(b);
-      }
-    });
-    check(visible,"PROCESS reference algorithms fit the editor viewport");
     FlowPanel* flow=nullptr;
     visit([&](juce::Component& c) { if(c.isShowing()) if(auto* f=dynamic_cast<FlowPanel*>(&c)) flow=f; });
     bool hitBoxes=flow!=nullptr;
@@ -279,7 +285,7 @@ static int testDayWorkflow(const char* directory) {
     v.complete(8);
   }
   m->setSize(1440, 1000);
-  m->showSubTab(1, 3);
+  m->showSubContext(1, 3, 7);
   for (int tick = 0; tick < 3; ++tick) m->refreshNow();
   m->refreshLayout();
   save(*m, "process-active");

@@ -714,11 +714,11 @@ void testR2MFlow() {
   std::fprintf(stderr, "[R2-M : SIGNAL FLOW cliquable (RM-FLOW-01)]\n");
   RigM r;
   if (r.m == nullptr) return;
-  r.m->showSubTab(1, 3);  // PROCESS follows the separate WAVETABLE, FM and CROSS pages.
+  r.m->showSubContext(1,3,9);  // PROCESS follows the separate WAVETABLE, FM and CROSS pages.
   r.m->refreshNow();
   r.m->refreshLayout();
   auto flows = r.find<FlowPanel>();
-  auto tracks = r.find<SynapticTrack>();
+
   FlowPanel* flow = nullptr;
   for (auto* f : flows)
     if (f->isShowing()) flow = f;
@@ -728,9 +728,12 @@ void testR2MFlow() {
   static const ParamId kTypes[9] = {ParamId::FltWtType, ParamId::DstWt1Type, ParamId::DstWt2Type, ParamId::FltFmType, ParamId::DstFm1Type,
                                     ParamId::DstFm2Type, ParamId::FltGlType, ParamId::DstGl1Type, ParamId::DstGl2Type};
   std::array<SynapticTrack*, 9> sel{};
-  for (auto* t : tracks)
-    for (size_t k = 0; k < 9; ++k)
-      if (t->boundId() == kTypes[k] && t->isShowing()) sel[k] = t;
+  for (int k=0;k<9;++k) {
+    r.m->showSubContext(1,3,k);
+    for(auto* t:r.find<SynapticTrack>())
+      if(t->boundId()==kTypes[k] && t->isShowing())sel[k]=t;
+  }
+  r.m->showSubContext(1,3,9);
   int missing = 0;
   for (auto* t : sel) missing += t == nullptr ? 1 : 0;
   int clicks = 0, openBad = 0, chooseBad = 0, gestureBad = 0, shownBad = 0;
@@ -765,6 +768,7 @@ void testR2MFlow() {
       if (juce::roundToInt(r.get(kTypes[st])) != 2) ++chooseBad;
       if (g.begins != 1 || g.ends != 1) ++gestureBad;
       r.m->refreshNow();
+      r.m->showSubContext(1,3,st);
       // réglages affichés : ceux du type choisi (même liste que le SOUND DESIGN en service)
       const bool filter = st % 3 == 0;
       const auto ids = filter ? filterParamsFor(kTypes[st], 2) : destructionParamsFor(kTypes[st], 2);
@@ -774,6 +778,7 @@ void testR2MFlow() {
       for (const auto id : ids)
         if (shown.count(idx(id)) == 0) ++shownBad;
       sel[static_cast<size_t>(st)]->chooseFromList(orig + 1);
+      r.m->showSubContext(1,3,9);
       r.m->refreshNow();
     }
   }
@@ -886,13 +891,13 @@ void testR2MLayout() {
   std::string first1;
   for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}})
     for (int tab = 0; tab < 4; ++tab)
-      for (int sub = 0; sub < (tab <= 2 ? 3 : 1); ++sub)
-      for (int worst = 0; worst < (tab == 2 ? 2 : 1); ++worst) {
+      for (int sub = 0; sub < (tab <= 2 ? 3 : 10); ++sub)
+      for (int worst = 0; worst < (tab >= 2 ? 2 : 1); ++worst) {
         worstProcess(r, worst == 1);
         r.host.setBounds(0, 0, sz.x, sz.y);
         r.m->setBounds(0, 0, sz.x, sz.y);
         r.m->showSpace(1);
-        if (tab <= 2) r.m->showSubContext(1, tab, tab == 1 && sub > 0 ? 15 + sub : tab == 2 && sub == 2 ? 36 : sub); else r.m->showSubTab(1, tab);
+        if (tab <= 2) r.m->showSubContext(1, tab, tab == 1 && sub > 0 ? 15 + sub : tab == 2 && sub == 2 ? 36 : sub); else r.m->showSubContext(1,tab,sub);
         r.m->refreshNow();
         r.m->refreshLayout();
         auto& vp = r.m->viewport();
@@ -910,7 +915,7 @@ void testR2MLayout() {
         if (first1.empty() && !lc.first.empty()) first1 = std::string(kPages[tab]) + " " + std::to_string(sz.x) + " : " + lc.first;
       }
   worstProcess(r, false);
-  const bool ok1 = cases1 == 26 && wrongCounts == 0 && scroll1 == 0 && over1 == 0 && cut1 == 0 && plates1 == 0 && minCtl > 0;
+  const bool ok1 = cases1 == 64 && wrongCounts == 0 && scroll1 == 0 && over1 == 0 && cut1 == 0 && plates1 == 0 && minCtl > 0;
   TK_CHECK(ok1);
   tk::result("RM-LAY-01", ok1,
              "%d cas (WAVETABLE x3, FM x3, CROSS x3, PROCESS a 1440 x 900 et 1920 x 1200, rang 2 aussi avec F4 + Y1 + D2) : page qui defile %d, chevauchements %d, commandes coupees %d, "
@@ -920,15 +925,15 @@ void testR2MLayout() {
   wrongCounts = 0;
   int cases2 = 0, over2 = 0, out2 = 0, noScroll2 = 0, wide2 = 0;
   std::string first2;
-  // En A4 WAVETABLE, FM et CROSS ont migré. Les autres pages gardent les cadres injectés de 65164c73-1.
+  // En A5 WAVETABLE, FM, CROSS et PROCESS ont migré. Les autres pages gardent les cadres injectés de 65164c73-1.
   for (const juce::Point<int> oldSize : {juce::Point<int>{1180, 760}, {960, 640}})
     for (int tab = 0; tab < 4; ++tab)
-    for (int sub = 0; sub < (tab <= 2 ? 3 : 1); ++sub) {
-      const auto sz = tab > 2 ? oldSize : oldSize.x == 1180 ? juce::Point<int>{1600, 1000} : juce::Point<int>{1440, 900};
+    for (int sub = 0; sub < (tab <= 2 ? 3 : 10); ++sub) {
+      const auto sz = oldSize.x == 1180 ? juce::Point<int>{1600, 1000} : juce::Point<int>{1440, 900};
       r.host.setBounds(0, 0, sz.x, sz.y);
       r.m->setBounds(0, 0, sz.x, sz.y);
       r.m->showSpace(1);
-      if (tab <= 2) r.m->showSubContext(1, tab, tab == 1 && sub > 0 ? 15 + sub : tab == 2 && sub == 2 ? 36 : sub); else r.m->showSubTab(1, tab);
+      if (tab <= 2) r.m->showSubContext(1, tab, tab == 1 && sub > 0 ? 15 + sub : tab == 2 && sub == 2 ? 36 : sub); else r.m->showSubContext(1,tab,sub);
       r.m->refreshLayout();
       auto& vp = r.m->viewport();
       auto* view = r.m->currentView();
@@ -983,10 +988,10 @@ void testR2MLayout() {
     if (first2.empty() && !lc.first.empty()) first2 = "PROCESS " + std::to_string(sz.x) + " apres changement de type : " + lc.first;
     worstProcess(r, false);
   }
-  const bool ok2 = cases2 == 22 && wrongCounts == 0 && over2 == 0 && out2 == 0 && noScroll2 == 0 && wide2 == 0;
+  const bool ok2 = cases2 == 40 && wrongCounts == 0 && over2 == 0 && out2 == 0 && noScroll2 == 0 && wide2 == 0;
   TK_CHECK(ok2);
   tk::result("RM-LAY-02", ok2,
-             "%d cas (WAVETABLE x3, FM x3 et CROSS x3 a 1600 x 1000 et 1440 x 900, PROCESS a 1180 x 760 et 960 x 640, PROCESS aussi apres changement de type a l'affichage) : vue plus grande que sa fenetre sans defilement %d, "
+             "%d cas (WAVETABLE x3, FM x3 et CROSS x3 a 1600 x 1000 et 1440 x 900, PROCESS x10 aux deux tailles, PROCESS aussi apres changement de type a l'affichage) : vue plus grande que sa fenetre sans defilement %d, "
              "defilement en largeur %d (R2-D : vertical seul), "
              "chevauchements %d, commandes hors de la vue %d%s%s",
              cases2, noScroll2, wide2, over2, out2, first2.empty() ? "" : " ; premier : ", first2.c_str());
@@ -994,7 +999,7 @@ void testR2MLayout() {
   r.host.setBounds(0, 0, 1440, 900);
   r.m->setBounds(0, 0, 1440, 900);
   r.m->refreshLayout();
-  int crossPages=0, crossViews=0;
+  int crossPages=0, crossViews=0, processPages=0, processViews=0;
   int fmPages = 0, fmViews = 0;
   int subTabs = 0, strips = 0, pages = 0, views = 0, general = 0;
   // MM-4 (déclaré, 2026-12-04) : le second contexte de MODULATION (options des LFO montrées par leurs boutons OPTIONS)
@@ -1011,6 +1016,8 @@ void testR2MLayout() {
         ++strips;
         if (strip->getComponentID() == "u1.wt.tabs" && strip->count() == 3) ++pages;
         if (strip->getComponentID() == "u1.wt.views" && strip->count() == 3) ++views;
+        if (strip->getComponentID()=="u1.process.tabs" && strip->count()==4) ++processPages;
+        if (strip->getComponentID()=="u1.process.views" && strip->count()==3) ++processViews;
         if (strip->getComponentID()=="u1.cross.tabs" && strip->count()==3) ++crossPages;
         if (strip->getComponentID()=="u1.cross.views" && strip->count()==3) ++crossViews;
         if (strip->getComponentID() == "u1.fm.tabs" && strip->count() == 3) ++fmPages;
@@ -1027,10 +1034,10 @@ void testR2MLayout() {
   if (auto* view = r.m->currentView()) walk(*view);
   // R2-O (O-2, déclaré) : page MATRIX en service (décision du propriétaire du 2026-12-04, 15 h 57) : cinq pages
   // Decision du 2026-12-07 (onglets WAVETABLE et FM separes) : six pages
-  const bool ok3 = r.m->numTabs(1) == 6 && subTabs == 3 && r.m->numSubContexts(1,2)==37 && fmTab == 1 && r.m->numSubContexts(1, fmTab) == 18 && r.m->numSubContexts(1, 0) == 3 &&
-                   strips == 7 && crossPages==1 && crossViews==1 && fmPages == 1 && fmViews == 1 && general == 1 && pages == 1 && views == 1 && ok1;
+  const bool ok3 = r.m->numTabs(1) == 6 && subTabs == 4 && r.m->numSubContexts(1,3)==10 && r.m->numSubContexts(1,2)==37 && fmTab == 1 && r.m->numSubContexts(1, fmTab) == 18 && r.m->numSubContexts(1, 0) == 3 &&
+                   strips == 9 && processPages==1 && processViews==1 && crossPages==1 && crossViews==1 && fmPages == 1 && fmViews == 1 && general == 1 && pages == 1 && views == 1 && ok1;
   TK_CHECK(ok3);
-  tk::result("RM-TAB-01", ok3, "pages %d (6 attendues : WAVETABLE et FM separes, MATRIX en service), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 generale et 6 locales attendues) ; pages tenues sans defilement : %s",
+  tk::result("RM-TAB-01", ok3, "pages %d (6 attendues : WAVETABLE et FM separes, MATRIX en service), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 generale et 8 locales attendues) ; pages tenues sans defilement : %s",
              r.m->numTabs(1), subTabs, strips, ok1 ? "oui (RM-LAY-01)" : "NON");
 }
 
@@ -1202,17 +1209,17 @@ void testR2MCost() {
       r.m->refreshNow();
     }
   };
-  static const char* kPages[10] = {"TABLE & POSITION", "TRANSFORM", "TUNE & LEVEL", "NETWORK", "TUNING & SOURCE", "PLAY & MIX", "WT→FM","FM→WT","AUDIO", "PROCESS"};
+  static const char* kPages[13] = {"TABLE & POSITION", "TRANSFORM", "TUNE & LEVEL", "NETWORK", "TUNING & SOURCE", "PLAY & MIX", "WT→FM","FM→WT","AUDIO","WT CHAIN","FM CHAIN","GLOBAL CHAIN","FULL CHAIN"};
   juce::StringArray rows{"page;taille;repetitions;mediane_ms;p95_ms;repeints_au_repos_sur_60"};
   int restBad = 0;
-  std::array<int, 10> rest{}, animated{};
-  std::array<Stat2, 10> cost{};
-  for (int tab = 0; tab < 10; ++tab) {
+  std::array<int, 13> rest{}, animated{};
+  std::array<Stat2, 13> cost{};
+  for (int tab = 0; tab < 13; ++tab) {
     r.m->showSpace(1);
     if (tab < 3) r.m->showSubContext(1, 0, tab);
     else if (tab < 6) r.m->showSubContext(1, 1, tab == 3 ? 0 : tab + 12);
     else if(tab<9) r.m->showSubContext(1,2,tab==8?36:tab-6);
-    else r.m->showSubTab(1,3);
+    else r.m->showSubContext(1,3,(tab-9)*3);
     r.m->refreshLayout();
     blocks(40);  // mise en route : dernière mise à jour de tout ce qui suit l'état
     auto* view = r.m->currentView();
@@ -1258,7 +1265,7 @@ void testR2MCost() {
   const bool ok = peer != nullptr && restBad == 0;
   TK_CHECK(ok);
   tk::result("RM-COST-01", ok,
-             "60 rafraichissements au repos : WAVETABLE %d/%d/%d, FM %d/%d/%d, CROSS %d/%d/%d, PROCESS %d (hors %d bandes LFO de 5 px au plus) ; "
+             "60 rafraichissements au repos : WAVETABLE %d/%d/%d, FM %d/%d/%d, CROSS %d/%d/%d, PROCESS %d/%d/%d/%d (hors %d bandes LFO de 5 px au plus) ; "
              "medianes et p95 des 30 dessins par page a 1440 x 900 dans le journal et m5-page-cost.csv",
-             rest[0], rest[1], rest[2], rest[3], rest[4], rest[5], rest[6], rest[7], rest[8], rest[9], animated[9]);
+             rest[0], rest[1], rest[2], rest[3], rest[4], rest[5], rest[6], rest[7], rest[8], rest[9], rest[10], rest[11], rest[12], animated[9]+animated[10]+animated[11]+animated[12]);
 }
