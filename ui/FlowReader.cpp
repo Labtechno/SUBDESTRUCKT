@@ -33,9 +33,10 @@ float normOf(const SubdestrucktProcessor& p, int i, float v) {
 float FlowReader::sceneValue(SubdestrucktProcessor& p, int op, int index, float base, float previous,
                              std::uint64_t revision, bool published) {
   if (!published) return base;
-  if (p.engine().pathRevision()!=revision) return previous;
+  const auto playback=p.scenePlayback();
+  if (playback.revision!=revision) return previous;
   const auto& t=p.telemetry();
-  if (p.engine().activePaths() & (1u << op))
+  if (playback.mask & (1u << op))
     return t.effective[static_cast<size_t>(index)].load(std::memory_order_relaxed);
   return publishedValue(t,index,base,true);
 }

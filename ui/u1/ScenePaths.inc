@@ -111,7 +111,7 @@ class PathStrip final : public juce::Component {
   bool current() const {
     std::uint64_t now;
     ctx.proc.scenePaths(now);
-    return now==revision && (!armed || projectAtStart==ctx.proc.engine().tensorRevision());
+    return now==revision && (!armed || projectAtStart==ctx.proc.sceneProjectRevision());
   }
   void write(const ScenePaths& next,bool preview=false) {
     if(!ctx.proc.editPaths(next,revision,preview)) { refresh(); return; }
@@ -125,7 +125,7 @@ class PathStrip final : public juce::Component {
     if(id==Draw) {
       if(armed) { cancelDrawing();return; }
       armed=true;
-      projectAtStart=ctx.proc.engine().tensorRevision();
+      projectAtStart=ctx.proc.sceneProjectRevision();
       stroke.count=0;
       stroke.cursor=position();
       changed();

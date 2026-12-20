@@ -195,6 +195,12 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   void loadDefaultPreset();
   PluginState snapshotState() const;
   ScenePaths scenePaths(std::uint64_t& revision) const;
+  // Confirmation du bloc publié, distincte de la copie en cours d’édition.
+  struct ScenePlayback { std::uint64_t revision; unsigned mask; };
+  ScenePlayback scenePlayback() const noexcept {
+    return {engine_.pathRevision(), engine_.activePaths()};
+  }
+  std::uint64_t sceneProjectRevision() const noexcept { return engine_.tensorRevision(); }
   bool editPaths(const ScenePaths&, std::uint64_t expectedRevision, bool preview = false);
   std::string encodeCurrentState(StateScope scope = StateScope::Daw) const;
   // Transaction unique sur l'état (Undo/Redo, Randomize...) : fonction appliquée à une copie, validée, appliquée.
