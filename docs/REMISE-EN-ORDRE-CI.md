@@ -1102,3 +1102,7 @@ Décision du propriétaire « Oui, corriger et enchaîner (Recommandé) ». Prem
 ### S1 · 20 décembre 2026 vers 8 h 10 · diagnostic VST3 avant mesure
 
 « Diagnostic, piste lecture d'abord (Recommandé) ». Dans le seul banc tests/surete/Etat.cpp, conserver le premier échec du VST3 historique à chaud. Relever avant assertion la crête et sa trame, les réglages, la latence et le transport. Sur 63bdc55e, comparer d’abord sans transport puis avec la lecture de B à 120 BPM. Même Ring Destroyer, LIMITER OFF, CEILING automatisé à −6 dB, note 60 de vélocité 100 à la trame 17, 15 360 trames à 48 kHz. Ensuite seulement si nécessaire, isoler la préparation puis les tailles des blocs. Si la cause est établie, maintenir le parcours à chaud (automation, isolation, réouverture) et vérifier séparément la surcharge dans les mêmes conditions des deux côtés. Exiger une crête > 1 en référence et l’identité mot à mot avec la courbe indépendante sur S1, borne exacte comprise. Sinon arrêt et rapport.
+
+### S1 · 20 décembre 2026 vers 9 h 08 · correction déclarée avant reconstruction
+
+Décision « Oui, corriger et enchaîner (Recommandé) » du propriétaire, journal 1d2cb479. Rétablir 64 à la seule ligne 272 de tests/surete/Etat.cpp dans la variante autonome. Produits 63bdc55e et 9ddc1955 exportés séparément, même banc corrigé pour chaque produit. Reconstruire sans réemploi, contrôler dates et SHA-256, refaire les preuves autonomes et hébergées. Aucun retrait de critère ni remplacement du passage 9ddc1955-1.

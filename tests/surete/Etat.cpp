@@ -269,7 +269,7 @@ void run(const Str& dir,const Str&) {
     if (save().params[lim]!=bit) REQUIRE(p->transact(change,"limiter"));
     REQUIRE(p->transact(change,"limiter") && save().params[lim]!=bit && p->undo());
     REQUIRE(save().params[lim]==bit && p->redo() && save().params[lim]!=bit && p->undo());
-    p->prepareToPlay(48000,maximum);
+    p->prepareToPlay(48000,64);
     { std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditor()); REQUIRE(editor); }
     REQUIRE(save().params[lim]==bit);
     p->setStateInformation(nullptr,0);

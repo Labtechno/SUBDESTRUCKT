@@ -1,5 +1,51 @@
 # RAPPORT POUR CLAUDE
 
+## Complément du 20 décembre 2026 à 9 h 15 · preuves autonomes refaites
+
+La reconstruction confirme SUR-INIT et SUR-ETAT sur les deux produits d’origine. Le passage 9ddc1955-1 reste celui de S1.
+
+Décision du propriétaire « Oui, corriger et enchaîner (Recommandé) », journal 1d2cb479. Après le rebase demandé, 53e91901 diffère de 9ddc1955 par le seul journal. Déclaration dans les deux registres avant reconstruction. La seule correction du banc, ligne 272 de `tests/surete/Etat.cpp`, remplace `p->prepareToPlay(48000,maximum);` par `p->prepareToPlay(48000,64);`. Le traitement VST3 demeure inchangé. SHA-256 du fichier commun corrigé `38c6a63cf140e1f3e77d30b483e177535484c17dc266ae828b31c4801eb0816c`.
+
+Exports privés indépendants de 63bdc55e et 9ddc1955, répertoires de compilation neufs, Release arm64. Chaque date vérifiée est postérieure à la correction et au début de la reconstruction à 9 h 09 min 16 s, heure du Mac. Même témoin CPU historique t2_cpu des deux côtés. Les quatre exécutables issus d’Etat.cpp sont distincts.
+
+| Produit | Exécutable | 20 décembre | SHA-256 |
+|---|---|---|---|
+| 63bdc55e | surete_Etat | 09 h 10 min 16 s | `4913f1466bb966ca6781d2f3d55739c0cf64f4d025873b9b20488b324aa9e7b2` |
+| 63bdc55e | surete_host | 09 h 09 min 42 s | `7d1624cf2af3a8204804bf305fbed9685da13b960387b101e00fa43f51a71cda` |
+| 63bdc55e | surete_Audio | 09 h 10 min 16 s | `9de4fd42e8d0edbedfd09fec3a2c93fe45fdee8da3db0a3d5b85c31b8d1ca963` |
+| 63bdc55e | surete_TempsReel | 09 h 10 min 16 s | `a4b0b0ec98e100f7e5cf266840547a6905990c8400b83178cb2659f1c362b557` |
+| 63bdc55e | surete_CPU | 09 h 10 min 16 s | `2e061281efa84c428f7ed6e6b6c810520abae02ea090cf586fc94acc0e86a199` |
+| 63bdc55e | t2_render | 09 h 10 min 16 s | `d0e929386267c54358661eab4321adcd85b2431c7c5fd7b4e7d7e2726f607a84` |
+| 63bdc55e | t2_cpu | 09 h 09 min 37 s | `0d8546284f8a440d9454af32e66339111e747984c6467ef6968f3afe64cdf7af` |
+| 63bdc55e | SUBDESTRUCKT | 09 h 10 min 20 s | `281ba1d14aea19d16cdccd7e66c56d9be030431ac51f36f5e80bf897c1fd7b07` |
+| 9ddc1955 | surete_Etat | 09 h 11 min 19 s | `aae6c92e1f7c35f920c3a4d5c571f1cccc3f27d0713d49dce4a0cc837513a976` |
+| 9ddc1955 | surete_host | 09 h 10 min 47 s | `95bf776400bc8717c2549be3ae8a7b724f0b633b2a931e4728396e2ad5e525a7` |
+| 9ddc1955 | surete_Audio | 09 h 11 min 19 s | `33b55cafa17a5dc33ae0a7fae4b516294a269194ba85ba2c59eabb5efeedc9db` |
+| 9ddc1955 | surete_TempsReel | 09 h 11 min 19 s | `a212c6e4c380617874d2a9ea456a31f518fa74bc4e07387e47ad7f4321b00304` |
+| 9ddc1955 | surete_CPU | 09 h 11 min 19 s | `582df271df95f719b86669c04709a0a5cf62b85998ce32d53e4ed0d1d0c5d477` |
+| 9ddc1955 | t2_render | 09 h 11 min 48 s | `4a76f02e588f9a96dad52499837ee8e7bb62f761e332aafea1a00105925a41fe` |
+| 9ddc1955 | t2_cpu | 09 h 10 min 41 s | `0d8546284f8a440d9454af32e66339111e747984c6467ef6968f3afe64cdf7af` |
+| 9ddc1955 | SUBDESTRUCKT | 09 h 11 min 23 s | `92cbb40ff69f2dab7209c99b510792469b93a487f201c548058b4ba20ad65a09` |
+
+**Nouvelle exécution de 9 h 11 min 58 s à 9 h 12 min 22 s.** 33 acceptations et 96 refus par produit. Création et Init d’usine propres. Après Ring Destroyer puis Init direct, identité effacée et état modifié, LIMITER à 0 en référence et à 1 sur S1. Identité intégrale des encodages à réglage égal, SHA-256 `09d09b2eaaf705ff56fe4b9529106a836f908c3445c0b17a8ebf6680770b4488`. Registre hébergé identique `bb10ae04d13e42e3936c62fa3eee6b37f8a325acf205fe75c3ffe3df8128374a`. Les 84 rendus du corpus, 96 cas complémentaires et 8 rendus hébergés reproduisent les 188 lignes de samples.txt à l’octet près, SHA-256 `6a5ebbc848333e229d0d03f9e63ce24e4263c73b2509879509ad250bb69ce560`. SUR-GARDE à zéro écart et SUR-RT à zéro appel interdit sur les 22 056 blocs de chaque version.
+
+**Nouvelle série CPU de 9 h 12 min 30 s à 9 h 15 min 09 s.** 44 essais dont 0 invalides. Les 44 premiers résultats valides sont conformes. Maxima des écarts appariés en points de temps de bloc, par colonne.
+
+| Série | Cas | Médiane | 95e centile |
+|---|---:|---:|---:|
+| OFF à vide | 8 | 0,018750 | 0,025050 |
+| OFF en charge | 8 | 0,007425 | 0,006300 |
+| ON à vide | 8 | 0,012600 | 0,012450 |
+| ON en charge | 8 | 0,018750 | 0,037350 |
+| Surcharge | 8 | 0,006300 | 0,024900 |
+| Démarrage ON contre OFF | 4 | 0,010158 | 0,009375 |
+
+### Historique de l’arrêt avant cette correction
+
+> **Rectificatif du 20 décembre à la reprise de S2.** Le [passage Mac officiel](../TENSOR/PASSAGES-MAC/9ddc1955-1/resultats.txt) est conforme. Je retire la validation autonome de SUR-INIT et SUR-ETAT sur les sources du commit 9ddc1955. J’ai relancé ces contrôles avec les exécutables de 7 h 21 et 7 h 22, antérieurs à ma modification du fichier commun Etat.cpp. Sa variante hors VST3 ne compile plus à la ligne 272. Le résultat du VST3 hébergé, recompilé à 8 h 12, reste distinct. Voir le [rapport d’arrêt S2](SURETE-S2-RAPPORT.md).
+
+## Rapport initial
+
 S1 protège les crêtes en sortie, active LIMITER pour les nouveaux sons et conserve le réglage des sons enregistrés.
 
 ## Livraison locale
