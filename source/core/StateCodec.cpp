@@ -413,7 +413,7 @@ bool readPaths(std::string_view& rest, ScenePaths& paths) {
 }  // namespace
 
 bool validateState(const PluginState& s, std::string& error) {
-  if (!s.paths.valid()) { error = "trajets invalides"; return false; }
+  if (!s.paths.valid()) { error = "Invalid FM paths"; return false; }
   for (int i = 0; i < kNumParams; ++i) {
     const auto& spec = paramSpec(i);
     const float v = s.params.v[static_cast<size_t>(i)];
@@ -562,7 +562,7 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
   int version = 0;
   std::string_view rest = text;
   if (rest.substr(0, 19) == "SUBDESTRUCKT_PATHS " && !readPaths(rest, s.paths)) {
-    error = "enveloppe PATHS inconnue ou invalide";
+    error = "Unknown or invalid PATHS envelope";
     return false;
   }
   std::string line;
