@@ -64,6 +64,13 @@ Règles de travail en vigueur dans le projet :
   code neuf, dans les fichiers de la liste fermée en cours, se corrige sans arrêt, sans modifier aucun critère, seuil, test
   préexistant, témoin ou fichier hors liste ; consigne au rapport le constat, la cause, la correction et la nouvelle mesure
   complète. Fichier supplémentaire, assertion historique incompatible ou critère à changer : arrêt et question.
+- **Comptes historiques et ajouts décidés** (« Oui, règle permanente (Recommandé) », 21 décembre 2026, 0 h 52) : quand
+  un contrôle historique échoue uniquement parce qu'il compte ou parcourt exactement l'existant (paramètres, choix de
+  menu, états, cases, fiches d'aide, dessins) et que la seule différence provient d'ajouts déjà décidés, tu l'adaptes sans
+  arrêt, dans la seule fonction en cause : population historique vérifiée à l'identique, ajouts vérifiés à part et exactement,
+  total = historique + ajouts déclarés, sans masque, tolérance, registre simulé ni témoin remplacé. Tu le déclares avant
+  mesure dans REMISE-EN-ORDRE-CI et le signales au rapport (fichier, fonction, comptes avant et après, preuve) ; Claude
+  vérifie ensuite chaque cas. Tout autre écart, ou une différence non entièrement expliquée par les ajouts : arrêt et question.
 
 
 ## Communication
