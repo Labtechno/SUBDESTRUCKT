@@ -30,7 +30,10 @@ class SceneClock {
     origin_ = known ? h.ppq : expected;
     elapsed_ = 0;
     positioned_ = known;
-    rolling_ = playing || !h.valid;
+    // Seul un départ en A synchronisé attend le premier repère musical.
+    // Une horloge déjà lancée (même en libre) conserve son repli au tempo.
+    const bool waiting = !advanced_ && p.sync() && !p.restart() && !known;
+    rolling_ = !waiting && (playing || !h.valid);
     looping_ = playing && known && h.looping && h.hasLoop && h.loopEnd > h.loopStart &&
                std::isfinite(h.loopEnd) && std::isfinite(h.loopStart);
     left_ = h.loopStart;
@@ -63,6 +66,7 @@ class SceneClock {
   bool advance() noexcept {
     if (rolling_) ++elapsed_;
     if (!started_ || (sync_ && !restart_ && !rolling_)) return false;
+    advanced_ = true;
     if (looping_ && position() >= right_ - step_ * 1.e-7) {
       const auto length = right_ - left_;
       origin_ = left_ + std::fmod(std::max(0., position() - right_), length);
@@ -86,6 +90,7 @@ class SceneClock {
   double phase_ = 0, increment_ = 0, error_ = 0;
   std::uint64_t elapsed_ = 0;
   bool initialized_ = false, started_ = false, restart_ = false, sync_ = false;
+  bool advanced_ = false;
   bool positioned_ = false, playing_ = false, rolling_ = false, looping_ = false;
 };
 

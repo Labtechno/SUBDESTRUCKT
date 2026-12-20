@@ -216,6 +216,142 @@ void drag(Component& c,Pt from,Pt to) {
 void press(Component& c,int code,bool shift=false) {
   VERIFY(c.keyPressed(Key(code,juce::ModifierKeys(shift?juce::ModifierKeys::shiftModifier:0),0)));
 }
+// TRAJETS T3. Partir d'une instance sans historique de transport.
+struct FirstHost final : juce::AudioPlayHead {
+  PositionInfo pos;
+  juce::Optional<PositionInfo> getPosition() const override { return pos; }
+};
+bool startup(const std::string& dir,testsupport::TestHost& host,int mode,bool mute) {
+  FirstHost ph;
+  ph.pos.setBpm(120);
+  ph.pos.setIsPlaying(mode==3);
+  if(mode==2) ph.pos.setPpqPosition(0.);
+  if(mode==4) ph.pos.setPpqPosition(std::numeric_limits<double>::quiet_NaN());
+  auto p=std::make_unique<Processor>(dir);
+  if(mode!=0 && mode!=5) p->setPlayHead(&ph);
+  auto init=p->snapshotState();
+  VERIFY(init.paths.sync() && !init.paths.restart() && !init.paths.mask);
+  for(auto id:{ParamId::Op2Level,ParamId::Op3Level,ParamId::Op4Level}) VERIFY(init.params[id]==0);
+  if(mode!=5) {
+    init.params[ParamId::PerfBalance]=1;
+    init.params[ParamId::Op1Mute]=mute?1:0;
+    VERIFY(p->applyState(init));
+    p->setQuality(Quality::Normal);
+  }
+  p->prepareToPlay(48000,64);
+  std::unique_ptr<juce::AudioProcessorEditor> root(p->createEditor());
+  auto& m=dynamic_cast<Editor&>(*root);
+  host.addAndMakeVisible(m);
+  m.setSize(1440,900);
+  m.setZoomPercent(100);m.setInspectorOpen(false);
+  auto& page=mix(m);
+  auto& stage=*page.findChildWithID("u1.fm.stage");
+  auto& strip=*page.findChildWithID("u1.fm.paths");
+  auto button=[&](int k)->Component&{return *strip.findChildWithID("paths."+juce::String(k));};
+  fm::Stage st{0,0,float(stage.getWidth()),float(stage.getHeight())};
+  const auto from=st.project({.5f,.75f}),to=st.project({-.5f,0});
+  auto spot=[&](juce::Point<int> point,ui::help::Lang lang) {
+    ui::help::Spot s;
+    VERIFY(ui::help::spotFor(m.context(),stage,point,lang,s));
+    return s;
+  };
+  juce::Point<int> background{90,45}, start{juce::roundToInt(from.x),juce::roundToInt(from.y)};
+  bool helpOK=true;
+  auto general=[&](bool locked) {
+    for(auto lang:{ui::help::Lang::Fr,ui::help::Lang::En}) {
+      auto s=spot(background,lang);
+      if(!locked) { VERIFY(s.ref=="ui.u1.fm.stage"); continue; }
+      const char* expected=lang==ui::help::Lang::Fr
+        ?"La boule de l’opérateur sélectionné suit son trajet. Utilisez CLEAR pour la déplacer à la main."
+        :"The selected operator’s ball follows its path. Use CLEAR to move it by hand.";
+      auto t=ui::help::find(s.ref);
+      bool ok=s.ref=="ui.paths.stage" && t &&
+        !std::strcmp(lang==ui::help::Lang::Fr?t->phraseFr:t->phraseEn,expected) &&
+        ui::help::compose(s,lang).contains(juce::String::fromUTF8(expected));
+      if(!ok && mode==0 && !mute) std::cout<<"TR-AIDE "<<s.ref<<" "<<ui::help::compose(s,lang)<<std::endl;
+      helpOK&=ok;
+    }
+  };
+  auto render=[&](int frames,bool note=false) {
+    float peak=0;
+    while(frames>0) {
+      int n=std::min(frames,64);
+      juce::AudioBuffer<float> audio(2,n);
+      audio.clear();
+      juce::MidiBuffer midi;
+      if(note) midi.addEvent(juce::MidiMessage::noteOn(1,60,juce::uint8(110)),0);
+      note=false;
+      p->processBlock(audio,midi);
+      for(int c=0;c<2;++c) for(int j=0;j<n;++j) {
+        auto v=audio.getSample(c,j);
+        VERIFY(std::isfinite(v));peak=std::max(peak,std::abs(v));
+      }
+      frames-=n;
+      if(ph.pos.getIsPlaying() && ph.pos.getPpqPosition())
+        ph.pos.setPpqPosition(*ph.pos.getPpqPosition()+n/24000.);
+    }
+    m.refreshNow();
+    save(stage,1,"");
+    return peak;
+  };
+  // Tester aussi l'ajout après des blocs de silence, avant la première note.
+  if(mode%2) VERIFY(render(512)==0);
+  general(false);
+  click(button(1));
+  drag(stage,{from.x,from.y},{to.x,to.y});
+  m.refreshNow();
+  auto path=p->snapshotState().paths;
+  VERIFY(path.mask==1 && path.loops[0][0].pan==24576 && path.loops[0][0].level==24576);
+  VERIFY(path.loops[0][128].level==0);
+  general(true);
+  click(button(0),40);general(false);
+  click(button(0));general(true);
+  auto actual=[&](ParamId id){return p->engine().testEffective(id);};
+  auto tel=[&](ParamId id){return p->telemetry().effective[idx(id)].load();};
+  auto matches=[&](double pan,double lvl) {
+    return std::abs(actual(ParamId::Op1Pan)-pan)<=1e-6 && std::abs(actual(ParamId::Op1Level)-lvl)<=1e-6 &&
+           std::abs(tel(ParamId::Op1Pan)-pan)<=1e-6 && std::abs(tel(ParamId::Op1Level)-lvl)<=1e-6;
+  };
+  auto placed=[&] {
+    return matches(.5,.75) && spot(start,ui::help::Lang::En).ref=="ui.paths.lock";
+  };
+  VERIFY(render(513)==0);
+  bool ok=placed();
+  VERIFY(render(48001-513)==0);
+  auto pan=actual(ParamId::Op1Pan),lvl=actual(ParamId::Op1Level);
+  auto painted=spot(start,ui::help::Lang::En).ref;
+  ok&=placed();
+  auto peak=render(8192,true);
+  ok&=placed() && (mute?peak==0:peak>.01f);
+  if(ok) hint(m,stage,"lock",start);
+  std::cout<<"TR-AVANT mode="<<mode<<" mute="<<mute<<" frame=48000 PAN="<<pan<<" LVL="<<lvl
+           <<" hit="<<painted<<" notePeak="<<peak<<" endLVL="<<actual(ParamId::Op1Level)
+           <<" position+note="<<ok<<" help="<<helpOK<<std::endl;
+  if(mode==0 || mode==5) p->setPlayHead(&ph);
+  ph.pos.setPpqPosition(1.);
+  ph.pos.setIsPlaying(true);
+  render(1024);
+  // Le segment aller occupe un demi-tour à 120 BPM. Contrôler le calage,
+  // sous-échantillon final compris, indépendamment de l’horloge du produit.
+  double elapsed=1024.-1./p->engine().setup().oversampling;
+  double portion=.5+elapsed/48000.;
+  VERIFY(!placed() && matches(.5-portion,.75*(1-portion)));
+  ph.pos.setIsPlaying(false);
+  render(512);
+  pan=actual(ParamId::Op1Pan);lvl=actual(ParamId::Op1Level);
+  render(1024);
+  VERIFY(matches(pan,lvl) && std::abs(pan-.5)>.1);
+  click(button(2));m.refreshNow();general(false);
+  return ok && helpOK;
+}
+void firstPlayback(const std::string& dir,testsupport::TestHost& host) {
+  ui::DisplayPrefs::setReactive(true);
+  bool pass=startup(dir,host,5,false); // Init neuf, aucun réglage modifié
+  for(int mode=0;mode<5;++mode) for(bool mute:{false,true})
+    pass&=startup(dir,host,mode,mute);
+  VERIFY(pass);
+  std::cout<<"TR-AVANT TR-AIDE PASS"<<std::endl;
+}
 void gestures(Editor& m,Processor& proc,const std::string& dir, testsupport::TestHost& host) {
   m.setSize(1440,900);m.setInspectorOpen(false);m.setZoomPercent(100);
   auto& page=mix(m);
@@ -432,6 +568,7 @@ int main(int argc,char** argv) try {
   sbd::testsupport::TestHost host;
   host.setBounds(-4000,-4000,2560,1600);
   host.addToDesktop(0);host.setVisible(true);
+  firstPlayback(dir,host);
   auto p=std::make_unique<Processor>(dir);
   p->prepareToPlay(48000,64);
   std::unique_ptr<juce::AudioProcessorEditor> root(p->createEditor());

@@ -284,7 +284,8 @@ class MixStage final : public juce::Component, public help::Provider {
       }
     } else if (p.y<30 && p.x>=getWidth()-102) s.ref="ui.u1.wt.values";
     else if (std::abs(p.x-you.x)<25 && p.y>you.y-15) s.ref=ref("you");
-    else s.ref=ref(p.y>=getHeight()-47?"backstage":"stage");
+    else if (p.y>=getHeight()-47) s.ref=ref("backstage");
+    else s.ref=paths.data.has(paths.selected)?"ui.paths.stage":ref("stage");
     return true;
   }
   void paint(G& g) override {
