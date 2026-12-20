@@ -376,3 +376,97 @@ inachevées. L’essai du 20 décembre ne lève aucune de ces réserves.
 Pour les missions suivantes, `git diff 29cea2ad -- source/ plugin/` doit être vide hors changements autorisés du lot
 en cours. Toute modification de `source/` exige une autorisation préalable et un rapport distinct. Toute modification
 de `plugin/` exige une décision explicite du propriétaire.
+
+## 16. Amendement validé le 20 décembre 2026 (trajets de la scène FM)
+
+Le 20 décembre vers 16 h 28, après écoute dans Reason, le propriétaire a répondu
+« Oui, valider, adopter, publier (Recommandé) » dans le [journal des décisions](DA-CYBERNETIC-DAY/DECISIONS.md).
+**La référence du § 16 remplace celle du § 15** (`29cea2ad`, publiée sous `4545e59a`).
+Le propriétaire a publié le travail mesuré sur `447d450ee6b9aca8abfc5ef09939dc66e887fc18`
+sous [145c2eef](https://github.com/Labtechno/SUBDESTRUCKT/commit/145c2eef1bd2eadee7b34f23d03ab5cbabd02c7d).
+Après rebasage, seules des différences documentaires subsistent. Les deux arbres protégés ont été vérifiés
+sur le commit mesuré, le commit publié et le journal `c95d6db4`.
+
+| Arbre | Identifiant Git commun |
+|---|---|
+| `source/` | `51b3b0ef1c7dc941644695d57c31fd6a0377c073` |
+| `plugin/` | `7e71356ada17bbc4703234684ee377751c5c3ceb` |
+
+### Décisions et périmètre
+
+- Vers 10 h 55, le propriétaire a autorisé le [plan](REFONTE-UI/TRAJETS-PLAN.md) par « Oui, enchaîner les 2 livraisons (Recommandé) ».
+  Ses réponses Q1 à Q6 sont « Additionner : +0,70 (Recommandé) », « Elle s'immobilise (Recommandé) »,
+  « Non, pas pour l'instant (Recommandé) », « À vitesse régulière (Recommandé) »,
+  « Oui, dans le preset et le morceau (Recommandé) » et « Oui, il repart (Recommandé) ».
+- Vers 12 h 01, « Oui, corriger et règle permanente (Recommandé) » autorise la correction de TR-MIX.
+  Le moteur publie une dernière fois PAN et LVL avant de retirer l’opérateur du suivi.
+- À 15 h 02, après T2, « Valider, corriger les 2 points après (Recommandé) » et « Après les 2 corrections (Recommandé) »
+  reportent l’adoption au contrôle du départ de la boule et de la bulle d’aide. T3 traite ces deux points.
+  À 16 h 14, « Oui, avec les précautions (Recommandé) » autorise la seule sonde privée. La décision de 16 h 28 clôt le lot.
+
+Les changements protégés depuis le § 15 se limitent à huit fichiers de la liste du § 5 du plan.
+Ils concernent `source/core/ScenePaths.h`, `source/core/StateCodec.h` et `.cpp`, `source/engine/ScenePaths.h`,
+`source/engine/Engine.h` et `.cpp`, `plugin/PluginProcessor.h` et `.cpp`.
+
+T1 ajoute une horloge dédiée, commune à quatre boucles de 256 points. Un trajet fournit PAN et LVL avant
+addition des modulations MATRIX. Les raccords durent 5 ms. SYNC propose 17 divisions de 1/32 à 64 mesures
+ou, en mode libre, une durée de 60 ms à 5 min. En SYNC ON, START A suit la position musicale et se fige à l’arrêt.
+START B repart à chaque attaque acceptée, y compris en legato. T2 ajoute la bande PATHS, l’affichage des positions
+effectives et le verrouillage de la boule jusqu’à CLEAR. T3 adapte l’aide française et anglaise et l’attente du premier repère.
+
+### État et limites de lecture
+
+Les états historiques v1 à v10 restent lisibles. Sans dessin et aux réglages initiaux, l’encodage historique
+est inchangé à l’octet près. Un dessin ou un réglage SPEED, SYNC ou START non initial, même après CLEAR,
+ajoute l’enveloppe `SUBDESTRUCKT_PATHS 1` au preset et au morceau (8 230 octets supplémentaires).
+La phase courante et les esquisses restent privées à l’instance. Les anciens lecteurs ne peuvent pas lire
+cette enveloppe. Une version inconnue, une troncature ou une enveloppe imbriquée entraîne un refus intégral.
+La limite de 64 Mio par fichier de preset reste en vigueur. Les 782 paramètres hôte restent inchangés.
+SPEED, SYNC et START ne sont pas automatisables par l’hôte.
+
+### Preuves sur le Mac
+
+| Livraison et rapport | Commit mesuré | Passage conforme | Durée | TR-CPU |
+|---|---|---|---:|---:|
+| [T1](REFONTE-UI/TRAJETS-T1-RAPPORT.md) | `61546b9c` | [61546b9c-1](TENSOR/PASSAGES-MAC/61546b9c-1/resultats.txt) | 1 271 s | 112/112 |
+| [T2](REFONTE-UI/TRAJETS-T2-RAPPORT.md) | `e1ae0fba` | [e1ae0fba-1](TENSOR/PASSAGES-MAC/e1ae0fba-1/resultats.txt) | 1 281 s | 112/112 |
+| [T3](REFONTE-UI/TRAJETS-T3-RAPPORT.md) | `447d450e` | [447d450e-1](TENSOR/PASSAGES-MAC/447d450e-1/resultats.txt) | 1 282 s | 112/112 |
+
+Chacun retrouve les 705 verdicts de [29cea2ad-1](TENSOR/PASSAGES-MAC/29cea2ad-1/resultats.txt) par identifiant,
+soit 686 PASS et les mêmes 19 FAIL historiques. Le premier refus T2 (`86f3c073-1`, TEL-INV et T2-UI-01)
+reste consigné au rapport T2. La scène passe par le processeur pour lire les positions.
+
+Sur T3, les 216 rendus sans trajet et les 188 rendus protégés sont identiques au bit près à T2 et au § 15.
+Les 55 446 comparaisons de position donnent un écart maximal de 0,0000000297999 pour une limite de 0,000001.
+Les contrôles couvrent 6 528 combinaisons d’état et 34 353 refus. TR-RT n’a détecté aucun appel interdit
+sur 22 056 blocs dans le périmètre intercepté. Il ne couvre ni tous les appels système ni les autres fils.
+
+Face au § 15, les hausses maximales T3 au 95e centile sont de 0,170325 point à vide et 0,225000 point
+en charge, pour des limites de 1 et 5 points du temps de bloc. Quatre tracés contre zéro donnent
+0,224850 et 0,231300 point. Cette dernière mesure isole le mouvement avec MUTE des deux côtés.
+Elle ne prédit pas le coût de tous les sons dans Reason.
+
+### Diagnostic dans Reason et réserves
+
+Le relevé SBDT4Probe du 20 décembre vers 16 h 21 confirme un transport valide dès le premier bloc
+à l’arrêt (PPQ 0, 120 BPM, 4/4). Sur Init, SYNC ON, START A, le tracé d’OP1 commence près de YOU.
+Avant Play, OP1 reste au premier point pendant 6 241 blocs, avec LVL effectif 0,9847 et crête FM OUTPUT 0,9845.
+Après Play puis Stop, la boule se fige loin de YOU, avec LVL 0,2273 et crête 0,2081 sur la même note.
+
+**Aucun défaut démontré.** Un départ au bord de la scène peut donner un niveau nul et placer la boule
+en coulisses. Les premiers dessins n’ont pas été enregistrés, donc leur niveau exact reste inconnu.
+Reason fournissait déjà le repère dans cet essai. La correction T3 reste utile aux hôtes sans position
+musicale exploitable au démarrage, pour maintenir l’opérateur au premier point en SYNC ON et START A.
+La sonde distincte a été retirée. L’exécutable installé a conservé son empreinte SHA-256
+`ec6b78d4d568fb8fed1a4248fbd137676108c0f3208d092c2a24fe6fa1f7cfcd`. Aucun changement du produit après T3.
+
+Parmi les 19 échecs historiques, BL-COST-01 et S-COST-01 restent ouverts. Les médianes de BANK LAB,
+SETUP et TOOLS atteignent respectivement 2,92, 2,92 et 4,25 ms sur T3, au-dessus du seuil de 2 ms.
+Les autres réserves du § 15 demeurent, dont Ableton Live non certifié (R-27),
+les limites de l’export Reason (R-28, § 7) et les écoutes R-29 et R-30 inachevées. Les écarts de Ring Destroyer
+acceptés au § 15 restent acquis. La borne de sortie de −0,01 dBFS concerne les échantillons remis par le plugin.
+Elle ne couvre ni les crêtes entre échantillons ni le mixage ultérieur de l’hôte.
+
+La dérogation TRAJETS est close. Pour les missions suivantes, `git diff 145c2eef -- source/ plugin/` doit être vide
+hors changements autorisés du lot en cours. Toute modification de `source/` exige une autorisation préalable et un
+rapport distinct. Toute modification de `plugin/` exige une décision explicite du propriétaire.

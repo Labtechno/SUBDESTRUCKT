@@ -158,3 +158,28 @@ de 2,099788189 à 0,998754799 (5 490 mots modifiés) et celle de T5b OFF de 2,14
 (5 982 mots modifiés). La scène A reste silencieuse. La borne de −0,01 dBFS concerne les échantillons de sortie
 du plugin. Les crêtes entre échantillons et le mixage de l’hôte restent hors garantie. Les réserves détaillées au
 § 15 sont maintenues.
+
+## Amendement validé le 20 décembre 2026 — trajets de la scène FM, T1 à T3
+
+Le 20 décembre à 15 h 02, le propriétaire a répondu « Valider, corriger les 2 points après (Recommandé) »
+et « Après les 2 corrections (Recommandé) ». Après T3 et le diagnostic dans Reason, il a répondu vers
+16 h 28 « Oui, valider, adopter, publier (Recommandé) » ([journal des décisions](DA-CYBERNETIC-DAY/DECISIONS.md)).
+Le [§ 16 du verrou](V1-DSP-FINAL-LOCK.md#16-amendement-validé-le-20-décembre-2026-trajets-de-la-scène-fm) remplace la référence
+`29cea2ad` par les arbres de `447d450e`, vérifiés identiques dans la version publiée par le propriétaire
+sous `145c2eef` et dans `c95d6db4`.
+
+- `source/` — `51b3b0ef1c7dc941644695d57c31fd6a0377c073`
+- `plugin/` — `7e71356ada17bbc4703234684ee377751c5c3ceb`
+
+[T1](TENSOR/PASSAGES-MAC/61546b9c-1/resultats.txt) (`61546b9c-1`) ajoute l’horloge, les quatre trajets
+PAN/LVL et leur état. [T2](TENSOR/PASSAGES-MAC/e1ae0fba-1/resultats.txt) (`e1ae0fba-1`) ajoute la bande PATHS.
+[T3](TENSOR/PASSAGES-MAC/447d450e-1/resultats.txt) (`447d450e-1`) adapte l’aide et le départ en SYNC ON, START A.
+Les trois passages sont conformes avec 686 PASS et les mêmes 19 FAIL historiques. Les 216 rendus sans trajet
+et les 188 rendus protégés de T3 sont identiques au bit près à ceux du § 15.
+
+SBDT4Probe a relevé dans Reason une position valide dès le premier bloc (PPQ 0, 120 BPM, 4/4).
+Le niveau effectif d’OP1 suit le tracé, de 0,9847 au départ près de YOU à 0,2273 après Stop.
+Aucun défaut démontré. Les premiers dessins restent inconnus. La sonde a été retirée et le VST3 installé
+est intact. T3 conserve l’attente du premier repère pour les hôtes sans position musicale.
+Les anciens lecteurs ne prennent pas en charge l’enveloppe PATHS. Les réserves de coût, de temps réel,
+d’écoute, d’export et de sûreté détaillées au § 16 demeurent. La dérogation est close.
