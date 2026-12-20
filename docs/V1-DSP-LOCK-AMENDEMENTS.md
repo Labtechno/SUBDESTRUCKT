@@ -133,3 +133,28 @@ sous `1dee8ae80ac223d7b2d8329dd97dbb521b4c6051`.
 Les seuls écarts du cœur sont les 52 noms de paramètres et quatre libellés de sources des enveloppes ENV 1 à 4.
 Les identifiants et le son sont conservés. Aucun changement dans `plugin/`. Le [registre Mac](TENSOR/PASSAGES-MAC/REGISTRE.md)
 conserve le refus initial `ebd23023-1` et le passage conforme `65164c73-1` après les deux adaptations de tests autorisées.
+
+## Amendement validé le 20 décembre 2026 — sûreté de sortie, S1 et S2
+
+Après l’essai dans Reason, le propriétaire a répondu « Je valide, je publie » puis « Oui, adopter (Recommandé) »
+le 20 décembre vers 10 h 10 ([journal des décisions](DA-CYBERNETIC-DAY/DECISIONS.md), question à 10 h 11).
+Le [§ 15 du verrou](V1-DSP-FINAL-LOCK.md#15-amendement-validé-le-20-décembre-2026-sûreté-de-sortie-s1-et-s2)
+remplace `1676f801` par les arbres de `29cea2ad`, vérifiés identiques dans la version publiée par le propriétaire
+sous `4545e59a` et dans la branche distante à `a4a0df89`.
+
+- `source/` — `609577dc1010653936b02a39bf0ddfc563efc1e6`
+- `plugin/` — `090959b807457a662eb0247ac22d3f239c0822c9`
+
+[S1](REFONTE-UI/SURETE-S1-RAPPORT.md), mesuré sur `9ddc1955`, active LIMITER à la création et à l’Init explicite,
+conserve le réglage des sons restaurés et protège la sortie même sur OFF. [S2](REFONTE-UI/SURETE-S2-RAPPORT.md),
+mesuré sur `29cea2ad`, ajoute la lecture du gain pour REDUCTION. Les 188 rendus S2 sont identiques à S1 au bit près.
+Les passages [9ddc1955-1](TENSOR/PASSAGES-MAC/9ddc1955-1/resultats.txt) et
+[29cea2ad-1](TENSOR/PASSAGES-MAC/29cea2ad-1/resultats.txt) sont conformes, chacun avec 686 PASS et les mêmes
+19 FAIL historiques.
+
+Le 19 décembre vers 23 h 41, le propriétaire avait choisi « −0,10 dB (Recommandé) » et « Protéger et signaler (Recommandé) ».
+Seul Ring Destroyer dépasse ce seuil dans le corpus historique, en B, C et D. La crête de la série principale passe
+de 2,099788189 à 0,998754799 (5 490 mots modifiés) et celle de T5b OFF de 2,143842936 à 0,998758376
+(5 982 mots modifiés). La scène A reste silencieuse. La borne de −0,01 dBFS concerne les échantillons de sortie
+du plugin. Les crêtes entre échantillons et le mixage de l’hôte restent hors garantie. Les réserves détaillées au
+§ 15 sont maintenues.

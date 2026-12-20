@@ -296,3 +296,83 @@ entre les deux passages. Les réserves antérieures restent en vigueur.
 Pour les missions suivantes, `git diff 1676f801 -- source/ plugin/` doit être vide hors changements autorisés du lot en cours.
 Toute modification de `source/` exige toujours une autorisation préalable et un rapport distinct. Toute modification de
 `plugin/` exige une décision explicite du propriétaire.
+
+## 15. Amendement validé le 20 décembre 2026 (sûreté de sortie, S1 et S2)
+
+**La nouvelle référence protégée est le couple d’arbres `source/` et `plugin/` du commit mesuré
+[`29cea2ad`](https://github.com/Labtechno/SUBDESTRUCKT/commit/29cea2adbab047830204d38a5008d03bddf8e1dc).**
+Elle remplace `1676f801` (§ 14). Le propriétaire a publié la version accompagnée du rapport et des relevés sous
+[`4545e59a`](https://github.com/Labtechno/SUBDESTRUCKT/commit/4545e59a53a1cd6e9c9aa587f68474be688390a3).
+Les deux empreintes Git ont été vérifiées sur ces deux commits et sur la branche distante
+`feature/arch-g4-full-development` à `a4a0df89`.
+
+| Arbre | Empreinte commune à la mesure et à la publication |
+|---|---|
+| `source/` | `609577dc1010653936b02a39bf0ddfc563efc1e6` |
+| `plugin/` | `090959b807457a662eb0247ac22d3f239c0822c9` |
+
+### Décisions et essai dans Reason
+
+Le [journal des décisions](DA-CYBERNETIC-DAY/DECISIONS.md) consigne les réponses du 19 décembre 2026 vers 23 h 41
+sur le seuil, les anciens sons et l’ordre des travaux, « −0,10 dB (Recommandé) », « Protéger et signaler (Recommandé) »
+et « Oui, S1 puis S2 enchaînés (Recommandé) ». Le 20 décembre vers 10 h 10, après l’essai dans Reason, le propriétaire
+a répondu « Je valide, je publie » à la question de validation de l’étape 2 (10 h 11), puis « Oui, adopter (Recommandé) »
+à celle de la nouvelle référence du verrou.
+
+Dans le morceau d’essai, Claude a constaté que l’Init neuf ouvre LIMITER sur ON avec REDUCTION à 0.0 dB et que
+Ring Destroyer restitue OFF avec le témoin grisé. Sur ON, à la vélocité 127, le témoin a indiqué −0.4 dB à l’attaque,
+puis 0.0 dB. UNDO a rétabli OFF. Cette lecture mesure le limiteur musical seul.
+
+### Périmètre et preuves
+
+- **[S1](REFONTE-UI/SURETE-S1-RAPPORT.md)**, commit mesuré `9ddc1955524f5306eaca0cc33d331d5935fdbf86`.
+  Dans `plugin/`, seuls `PluginProcessor.cpp`, `PluginProcessor.h` et le nouveau `OutputSafety.h` changent.
+  LIMITER démarre sur ON à la création et à l’Init explicite. Le défaut déclaré à l’hôte reste OFF et les états
+  restaurés gardent leur réglage. Le garde-fou agit sur les deux canaux en dernière sortie, y compris sur OFF.
+  À réglages égaux, chaque mot fini jusqu’à −0,10 dBFS inclus est conservé. Au-dessus, la sortie suit la courbe
+  vérifiée indépendamment, avec une borne de −0,01 dBFS. L’arbre `source/` est celui du § 14.
+  Après rebase, `53e91901` ne diffère du commit mesuré que par le journal. Le correctif séparé `0758c27d`
+  a rétabli les 64 trames du banc autonome. Les preuves ont été refaites sur des exports propres, dates et
+  empreintes consignées dans le rapport S1.
+- **[S2](REFONTE-UI/SURETE-S2-RAPPORT.md)**, commit mesuré `29cea2adbab047830204d38a5008d03bddf8e1dc`.
+  Dans le périmètre protégé, seuls `source/engine/Engine.cpp`, `Engine.h` et `Telemetry.h` changent.
+  Le moteur publie le minimum du gain stéréo appliqué par LIMITER pour l’affichage en lecture seule de
+  PROCESS › GLOBAL CHAIN. L’arbre `plugin/` reste celui de S1. Les 188 rendus comparés entre S1 et S2 sont
+  identiques au bit près, y compris en surcharge.
+
+| Passage Mac | Durée | Verdicts |
+|---|---:|---|
+| [9ddc1955-1](TENSOR/PASSAGES-MAC/9ddc1955-1/resultats.txt) | 1 277 s | CONFORME, 686 PASS et 19 FAIL historiques |
+| [29cea2ad-1](TENSOR/PASSAGES-MAC/29cea2ad-1/resultats.txt) | 1 279 s | CONFORME, 686 PASS et 19 FAIL historiques |
+
+Les 705 verdicts concordent par identifiant avec `eb719aa5-1`. Aucun nouvel échec ni résultat absent.
+Les 44 cas CPU autonomes de chaque version sont conformes. Les deux archives du [registre Mac](TENSOR/PASSAGES-MAC/REGISTRE.md)
+ont été vérifiées par SHA-256. Leurs quatre relevés de sûreté concordent à l’octet près sur les 927 comparaisons
+T2, T3, T5 et T5b. Les témoins d’origine, les latences, les traces et les contrôles d’inversion d’un bit sont conservés.
+Le signal avant protection est identique aux témoins et chaque mot livré est égal au calcul indépendant.
+
+### Crêtes modifiées et réserves
+
+Sur les sept anciens sons du corpus, seul **Ring Destroyer** dépasse le seuil. Le tableau donne les maxima absolus
+en amplitude linéaire sur les deux canaux et les trois fréquences, avant puis après protection.
+
+| Scène | Série principale | T5b OFF |
+|---|---:|---:|
+| A · silence | 0 → 0 | 0 → 0 |
+| B · lecture | 2,099788189 → 0,998754799 | 2,143842936 → 0,998758376 |
+| C · boucle et PANIC | 2,099788189 → 0,998754799 | 2,143842936 → 0,998758376 |
+| D · export | 2,099788189 → 0,998754799 | 2,143842936 → 0,998758376 |
+
+Le [relevé par fréquence et canal](REFONTE-UI/SURETE-S1-RAPPORT.md#relevé-complet-des-crêtes-concernées)
+dénombre 5 490 mots modifiés dans la série principale et 5 982 sur 5 988 franchissements dans T5b OFF.
+Six mots retrouvent leur valeur par arrondi. Ces écarts de sortie sont acceptés par la décision du 20 décembre.
+
+La borne concerne les échantillons remis par le plugin. Les crêtes entre échantillons et le mixage ultérieur de Reason
+restent hors garantie. Le banc temps réel couvre les appels interceptés, sans instrumentation interne des bibliothèques
+système. Les réserves antérieures restent en vigueur dans leur périmètre, notamment les 19 échecs historiques,
+Ableton Live non certifié (R-27), les limites de l’essai d’export Reason (R-28, § 7) et les écoutes R-29 et R-30
+inachevées. L’essai du 20 décembre ne lève aucune de ces réserves.
+
+Pour les missions suivantes, `git diff 29cea2ad -- source/ plugin/` doit être vide hors changements autorisés du lot
+en cours. Toute modification de `source/` exige une autorisation préalable et un rapport distinct. Toute modification
+de `plugin/` exige une décision explicite du propriétaire.
