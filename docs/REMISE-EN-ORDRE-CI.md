@@ -1110,3 +1110,48 @@ Décision « Oui, corriger et enchaîner (Recommandé) » du propriétaire, jour
 ## Sûreté S2 · 20 décembre 2026 avant mesure
 
 Feu vert du propriétaire « Oui, S1 puis S2 enchaînés (Recommandé) », plan SURETE-PLAN.md §§ 3 à 6. Après S1 9ddc1955 conforme, TEL-INV ajoute exclusivement le champ atomique limiterMinGain et le couple Process.inc / limiterMinGain de classe A. Exiger 57 champs, 109 lectures dans 19 fichiers, 110 lignes avec en-tête, ancienne table intégrale et anciennes empreintes conservées, zéro orphelin et vérification de la nouvelle ligne. Aucun retrait. Exiger SUR-RED, SUR-UI, tous les contrôles S1, les limites CPU inchangées et identité audio binaire S2 contre S1 même sur les crêtes protégées.
+
+## Formant F1 et F2 · 20 décembre 2026 · déclaration avant mesure
+
+« Oui, cette règle, Claude valide (Recommandé) » et « Oui, tout enchaîner (Recommandé) » à 18 h 37.
+« Oui, avec preuves (Recommandé) » à 19 h 42. Claude valide par délégation à 19 h 57
+([journal](DA-CYBERNETIC-DAY/DECISIONS.md), 44cd5265).
+Le [plan § 6](REFONTE-UI/FORMANT-PLAN.md) fixe les critères FO-SON, FO-HZ, FO-GLISSE, FO-STABLE,
+FO-REG, FO-ÉTAT, FO-MATRIX, FO-RT, FO-CPU, FO-UI et FO-MAC. Les lignes, effectifs et exigences
+de [l’inventaire validé](REFONTE-UI/FORMANT-INVENTAIRE.md) (b10a985c, rebasé à l’identique en 55ce9fc3)
+font partie de cette déclaration. Aucun retrait. Témoins originaux, empreintes, perturbations, seuils,
+listes de résultats, lanceur et barrière intacts. Comparer les 705 contrôles à 447d450e-1 sans aggravation,
+en particulier le détail de B204-APPLY et RP-TXT-01. Aucun échec des ajouts admis.
+
+F1 ajoute seulement la banque isolée et ses preuves. Aucun changement de contrôle historique en F1.
+Dans tests/formant, drivers.cmake et run.py séparent les exports et contrôlent les références privées.
+Bandes.cpp éprouve les centres, les largeurs, la somme, les déplacements, les rampes et la stabilité.
+Figement préalable des états, sons, traces et données hôte du § 16 avec les pilotes historiques intacts
+et les nouveaux pilotes privés Registre.cpp et Rendus.cpp. En F2, compléter ces preuves et ajouter
+TempsReel.cpp pour les interceptions et coûts, Interface.cpp pour les gestes et l’affichage.
+Conserver les témoins Reason du § 16 avant installation et appliquer les trois preuves du § 7 de l’inventaire.
+
+### F2 uniquement · changements prévus, chemins relatifs à tests/ sauf mention contraire
+
+Le candidat réel contient S (735), T (47) et N (6), soit 788. Conserver intégralement les jeux historiques
+et tester séparément chaque ajout. TYPE WT/FM/GLOBAL non automatisables conservent 0 à 4, leurs noms et
+défauts, puis reçoivent le choix 5. Comparer les anciens numéros après restauration et leurs conversions.
+
+| Fichiers | Objet exact, en complément des lignes de l’inventaire |
+|---|---|
+| tools/gen_params.py à la racine, core/expected_param_ids.txt, host/expected_vst3_param_ids.txt | Générer les six définitions et trois extensions TYPE après les préfixes inchangés. Ajouter six lignes à chacune des deux listes sans réécrire les anciennes. |
+| core/test_state.cpp, core/test_g4_features.cpp, core/test_engine.cpp | Préserver les tirages, bornes TYPE, refus, versions et populations historiques. Ajouter à part les campagnes v11 et les domaines étendus. |
+| core/test_tensor_project.cpp, core/test_g43_d2.cpp, core/test_g43_z.cpp, core/test_r2t.cpp | Distinguer les bornes T du total. Garder les 47 paramètres de projet, refus v9/v10 et les indices. Contrôler les six paramètres son supplémentaires et v11. |
+| core/test_g41_audit.cpp | Six effets audibles indépendants de plus, neuf exceptions conservées. |
+| tensor-integration/reference.cpp, t5b/Render.cpp | Bornes du candidat uniquement, conservation des migrations et tirages, signaux et latences historiques. |
+| host/HostTests.cpp, wrapper/WrapperTests.cpp | Associations, gestes, allocations, deux allers-retours, contrôle séparé des six automatismes et trois TYPE. |
+| t5b/Editor.cpp | Préfixes et fins de fichiers, hébergement, règles de version, refus, écoute, gestes, nouvelles lignes d’aide bilingue. |
+| wrapper/TensorProjectTests.cpp, t5/History.cpp | Isoler T et les deux plages son, notifications, restauration et annulations complètes. |
+| t5/Controls.cpp, t5/Editor.cpp | Conserver les effectifs T et étendre les vérifications globales à N. t5/Main.cpp conserve ses comparaisons de pixels. |
+| wrapper/Ui04Tests.cpp, wrapper/B205Tests.cpp, wrapper/CoverageTests.cpp | Navigation, accessibilité, liaison et exploration des 54 états supplémentaires, collecte T bornée. |
+| wrapper/R2KTests.cpp, wrapper/U1Tests.h | Sixième choix, disponibilités, noms, géométrie, parcours et annulation de six cadrans de plus. |
+| wrapper/R2B2Tests.cpp, wrapper/B204Tests.cpp | Douze occurrences de plus dont six options, empreintes et groupes historiques intacts, application effective de chaque ajout. |
+| wrapper/R2PTests.cpp | Six aides supplémentaires et 24 compositions, intégralité du CSV historique exigée. |
+
+Les fichiers en lecture seule de l’inventaire restent intacts, notamment u1-moteur1/Render.cpp,
+surete/Etat.cpp et trajets/Rendus.cpp. Toute extension impose arrêt et question.
