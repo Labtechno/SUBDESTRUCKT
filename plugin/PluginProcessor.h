@@ -194,6 +194,8 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   bool applyState(const PluginState& state, bool fromPreset = false);
   void loadDefaultPreset();
   PluginState snapshotState() const;
+  ScenePaths scenePaths(std::uint64_t& revision) const;
+  bool editPaths(const ScenePaths&, std::uint64_t expectedRevision, bool preview = false);
   std::string encodeCurrentState(StateScope scope = StateScope::Daw) const;
   // Transaction unique sur l'état (Undo/Redo, Randomize...) : fonction appliquée à une copie, validée, appliquée.
   bool transact(const std::function<bool(PluginState&)>& edit, const std::string& cause);
@@ -262,6 +264,10 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   } gestures_;
   UndoStack undo_;
   bool applyHistory(bool redo);
+  ScenePaths paths_;
+  std::uint64_t pathRevision_ = 0;
+  bool pathPreview_ = false;
+  void publishPathsLocked(const ScenePaths&);
   TensorState tensorState_;
   TensorClipboard tensorClipboard_;
   std::uint64_t tensorProject_ = 0;

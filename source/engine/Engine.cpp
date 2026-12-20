@@ -175,6 +175,7 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserve
   ++bankGeneration_;
   bankChanged_ = false;
   const bool keepClock = preserveTensor && setup_.supported && setup_.hostRate == hostRate;
+  paths_.prepare(keepClock);
   const int oldFactor = setup_.oversampling;
   setup_ = EngineSetup{};
   setup_.hostRate = hostRate;
@@ -830,6 +831,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     }
     return;
   }
+  paths_.begin(transport_, setup_.engineRate);
   reduction_.block = 1;
   openObservation(numSamples);
   if (auth_.returnedToRealtime() && auth_.authorized()) invalidateObservation();
@@ -848,6 +850,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
   }
   if (numSamples <= setup_.maxBlock) {
     processChunk(outL, outR, numSamples, events, numEvents, preDcTap);
+    paths_.finish();
     closeObservation(numSamples);
     telemetry_.limiterMinGain.store(reduction_.minimum(), std::memory_order_relaxed);
     return;
@@ -875,6 +878,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     processChunk(outL + start, outR + start, len, chunkEvents_.data(), cnt, preDcTap ? preDcTap + start : nullptr);
     transport_ = saved;
   }
+  paths_.finish();
   closeObservation(numSamples);
   telemetry_.limiterMinGain.store(reduction_.minimum(), std::memory_order_relaxed);
 }
@@ -2083,7 +2087,13 @@ void Engine::tick(double& L, double& R) noexcept {
   }
   updateSmoothing();
   updateSources();
-  evaluateModulation();
+  if (paths_.active()) {
+    paths_.install(cur_, eff_);
+    evaluateModulation();
+    paths_.restore(cur_);
+  } else {
+    evaluateModulation();
+  }
   double wt = 0.0, fmL = 0.0, fmR = 0.0;
   evaluateNetwork(wt, fmL, fmR);
   if (netScopeOn_) {  // R2-K, M-K5 : lecture des signaux du réseau, sans effet sur le calcul
@@ -2460,6 +2470,7 @@ void Engine::noteOn(int note, int velocity, Origin origin, int tiedFrom) noexcep
   if (old >= 0) eraseHeld(old);
   if (stackSize_ == static_cast<int>(stack_.size())) return;
   stack_[static_cast<size_t>(stackSize_++)] = {note, velocity, origin};
+  paths_.attack();
   if (tiedFrom >= 0) {
     // Une seule sélection pour le couple lié, après insertion puis retrait. Le Gate ne tombe jamais.
     const int earlier = heldIndex(tiedFrom, Origin::Tensor);
@@ -2535,6 +2546,7 @@ void Engine::resetAfterRender() noexcept {
 }
 
 void Engine::purgeStates() noexcept {
+  paths_.purge();
   reduction_ = {};
   invalidateObservation();
   out_.fill(0.0);
@@ -2612,6 +2624,7 @@ void Engine::publishTelemetry() noexcept {
     t.envStage[k].store(static_cast<std::uint8_t>(envs_[k].stage()), std::memory_order_relaxed);
     t.envStageTime[k].store(static_cast<float>(static_cast<double>(envs_[k].stageSamples()) / setup_.engineRate), std::memory_order_relaxed);
   }
+  paths_.publish(t, eff_);
   t.envBpm.store(static_cast<float>(transport_.bpm > 1.0 ? transport_.bpm : 120.0), std::memory_order_relaxed);
   const auto& view = activeMod();
   for (int k = 0; k < view.numDests; ++k) {

@@ -366,6 +366,7 @@ PluginState SubdestrucktProcessor::snapshotState() const {
     std::copy(publishingTensor_->v.begin() + kNumSoundParams, publishingTensor_->v.end(),
               s.params.v.begin() + kNumSoundParams);
   s.tensor = tensorState_;
+  s.paths = paths_;
   s.routes = routes_.routes();
   s.nextRouteId = routes_.nextRouteId();
   s.bank = bank_;
@@ -473,6 +474,11 @@ bool SubdestrucktProcessor::applyState(const PluginState& state, bool fromPreset
     // Un état générique (hôte, Undo/Redo, transaction) ne prouve pas l'identité d'un fichier de preset.
     presetIdentity_.clear();
     reprepare = state.seed != seed_ || (!fromPreset && state.hasInstance && state.instance.quality != instance_.quality);
+    if (paths_ != state.paths || pathPreview_) {
+      paths_ = state.paths;
+      pathPreview_ = false;
+      publishPathsLocked(paths_);
+    }
     mod_ = state.mod;
     bank_ = state.bank;
     macroNames_ = state.macroNames;
@@ -753,6 +759,44 @@ bool SubdestrucktProcessor::applyTensorChange(const PluginState& before, const P
   return true;
 }
 
+ScenePaths SubdestrucktProcessor::scenePaths(std::uint64_t& revision) const {
+  std::lock_guard<std::mutex> lock(controlMutex_);
+  revision = pathRevision_;
+  return paths_;
+}
+
+void SubdestrucktProcessor::publishPathsLocked(const ScenePaths& next) {
+  auto& exchange = engine_.pathExchange();
+  exchange.collectGarbage();
+  exchange.publish(std::make_unique<SceneImage>(SceneImage{next, ++pathRevision_}));
+}
+
+// Les aperçus SPEED ne modifient ni snapshotState, ni l'historique.
+// Renvoyer le départ en fin de geste annule l'aperçu sans notification.
+bool SubdestrucktProcessor::editPaths(const ScenePaths& next, std::uint64_t expected, bool preview) {
+  if (!next.valid()) return false;
+  PluginState before;
+  if (!preview && !applyingHistory_) before = snapshotState();
+  {
+    std::lock_guard<std::mutex> lock(controlMutex_);
+    if (expected != pathRevision_ || publishingTensor_ || restoringFromHost_) return false;
+    const bool changed = next != paths_;
+    if (!changed && !pathPreview_) return true;
+    publishPathsLocked(next);
+    pathPreview_ = preview && changed;
+    if (preview || !changed) return true;
+    paths_ = next;
+  }
+  if (!applyingHistory_) {
+    auto after = before;
+    after.paths = next;
+    undo_.push(before, after, "PATHS");
+  }
+  dirty_.store(true);
+  notifyState();
+  return true;
+}
+
 bool SubdestrucktProcessor::applyHistory(bool forward) {
   if (applyingHistory_) return false;
   const auto* entry = undo_.next(forward);
@@ -760,6 +804,20 @@ bool SubdestrucktProcessor::applyHistory(bool forward) {
   const auto domain = entry->domain;
   const auto& from = forward ? entry->before : entry->after;
   const auto& to = forward ? entry->after : entry->before;
+  if (domain == HistoryDomain::Sound && from.paths != to.paths) {
+    auto onlyPaths = from;
+    onlyPaths.paths = to.paths;
+    if (onlyPaths == to) {
+      std::uint64_t revision;
+      scenePaths(revision);
+      applyingHistory_ = true;
+      if (forward) undo_.redo(); else undo_.undo();
+      const bool ok = editPaths(to.paths, revision);
+      if (!ok) { if (forward) undo_.undo(); else undo_.redo(); }
+      applyingHistory_ = false;
+      return ok;
+    }
+  }
   const auto current = snapshotState();
   auto target = domain == HistoryDomain::Tensor ? current : to;
   if (domain == HistoryDomain::Tensor) target.tensor = to.tensor;
@@ -1457,6 +1515,7 @@ void SubdestrucktProcessor::serviceMessageThread() {
   {
     std::lock_guard<std::mutex> lock(controlMutex_);
     engine_.collectTensorGarbage();
+    engine_.pathExchange().collectGarbage();
     engine_.exchange().collectGarbage();
     engine_.modExchange().collectGarbage();
     engine_.bankExchange().collectGarbage();

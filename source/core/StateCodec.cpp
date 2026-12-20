@@ -1,4 +1,5 @@
 #include "StateCodec.h"
+#include <type_traits>
 #include "WtAssets.h"
 
 #include <algorithm>
@@ -363,7 +364,56 @@ static std::string captureSha(const CaptureAsset& c) {
   return sha256Hex(c.data.data(), c.data.size() * sizeof(float)).substr(0, 16);
 }
 
+namespace {
+constexpr std::string_view pathsHeader = "SUBDESTRUCKT_PATHS 1\n";
+static_assert(kPathsVersion == 1 && pathsHeader.size() == 21);
+void writePaths(std::string& out, const ScenePaths& paths) {
+  out += pathsHeader;
+  auto write = [&](std::uint32_t value, int digits) {
+    while (digits) out += "0123456789abcdef"[(value >> (4 * --digits)) & 15];
+  };
+  write(paths.mask, 2);
+  write(paths.flags, 2);
+  write(paths.division, 2);
+  write(paths.reserved, 2);
+  write(paths.micros, 8);
+  for (const auto& loop : paths.loops)
+    for (auto p : loop) { write(p.pan, 4); write(p.level, 4); }
+  out += '\n';
+}
+bool readPaths(std::string_view& rest, ScenePaths& paths) {
+  if (rest.substr(0, pathsHeader.size()) != pathsHeader) return false;
+  rest.remove_prefix(pathsHeader.size());
+  if (rest.size() <= 8209 || rest[8208] != '\n') return false;
+  bool valid = true;
+  auto read = [&](auto& value) {
+    std::uint32_t word = 0;
+    for (size_t i = 0; i < 2 * sizeof(value); ++i) {
+      char c = rest.front();
+      rest.remove_prefix(1);
+      word <<= 4;
+      if (c >= '0' && c <= '9') word |= unsigned(c - '0');
+      else if (c >= 'a' && c <= 'f') word |= unsigned(c - 'a') + 10;
+      else valid = false;
+    }
+    value = static_cast<std::remove_reference_t<decltype(value)>>(word);
+  };
+  read(paths.mask);
+  read(paths.flags);
+  read(paths.division);
+  read(paths.reserved);
+  read(paths.micros);
+  for (auto& loop : paths.loops)
+    for (auto& p : loop) { read(p.pan); read(p.level); }
+  rest.remove_prefix(1);
+  return valid && paths != ScenePaths{} && paths.valid() &&
+         rest.substr(0, 19) == "SUBDESTRUCKT_STATE " && rest.size() >= 4 &&
+         rest.substr(rest.size() - 4) == "end\n";
+}
+}  // namespace
+
 bool validateState(const PluginState& s, std::string& error) {
+  if (!s.paths.valid()) { error = "trajets invalides"; return false; }
   for (int i = 0; i < kNumParams; ++i) {
     const auto& spec = paramSpec(i);
     const float v = s.params.v[static_cast<size_t>(i)];
@@ -433,6 +483,10 @@ bool validateState(const PluginState& s, std::string& error) {
 
 std::string encodeState(const PluginState& state, const std::string& writer, StateScope scope) {
   std::string o;
+  if (state.paths != ScenePaths{}) {
+    if (!state.paths.valid()) return {};
+    writePaths(o, state.paths);
+  }
   const bool tensorLink = std::any_of(state.mod.routes.begin(), state.mod.routes.end(), isTensorRoute);
   const bool topologyOff = std::any_of(state.routes.begin(), state.routes.end(), [](const Route& r) { return !r.enabled; });
   // Avec une liaison, un lecteur v8 restitue implicitement ON. Comparer
@@ -507,6 +561,10 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
   bool haveTopology = false, haveEnd = false, haveScope = false, haveInstance = false, haveModNext = false;
   int version = 0;
   std::string_view rest = text;
+  if (rest.substr(0, 19) == "SUBDESTRUCKT_PATHS " && !readPaths(rest, s.paths)) {
+    error = "enveloppe PATHS inconnue ou invalide";
+    return false;
+  }
   std::string line;
   auto nextNonEmpty = [&]() -> const std::string* {
     while (!rest.empty()) {

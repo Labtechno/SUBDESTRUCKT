@@ -34,6 +34,7 @@
 
 #include "ModMatrix.h"
 #include "Parameters.h"
+#include "ScenePaths.h"
 #include "TensorState.h"
 #include "Topology.h"
 
@@ -75,7 +76,9 @@ struct InstanceState {
   }
 };
 
+inline constexpr int kPathsVersion = 1;  // enveloppe indépendante du document interne
 struct PluginState {
+  ScenePaths paths;
   ParamValues params = ParamValues::defaults();
   std::vector<Route> routes;
   std::uint32_t nextRouteId = 1;
@@ -97,7 +100,7 @@ struct PluginState {
   bool tensorSection = false;         // présence physique à la lecture, même si tout est au défaut
   bool hasTensorData() const;         // différence documentaire actuelle, indépendante de la version lue
   bool operator==(const PluginState& o) const noexcept {
-    return params == o.params && routes == o.routes && nextRouteId == o.nextRouteId && bank == o.bank && mod == o.mod &&
+    return paths == o.paths && params == o.params && routes == o.routes && nextRouteId == o.nextRouteId && bank == o.bank && mod == o.mod &&
            bankRaw == o.bankRaw && bankNx == o.bankNx && bankNy == o.bankNy && bankName == o.bankName &&
            macroNames == o.macroNames && lfoCurves == o.lfoCurves && seed == o.seed &&
            streamCounters == o.streamCounters && instance == o.instance && tensor == o.tensor && captures == o.captures;

@@ -36,6 +36,7 @@
 #include "TensorBridge.h"
 #include "AutonomyGate.h"
 #include "TopologyExchange.h"
+#include "ScenePaths.h"
 
 #if defined(SBD_RTSAN) && defined(__clang__)
 #define SBD_NONBLOCKING [[clang::nonblocking]]
@@ -102,6 +103,9 @@ class Engine {
   void setLfoCurves(const std::array<CurvePoints, 4>& curves);  // hors lecture (prepare) ou via exchange
   void setSeed(std::uint64_t seed);                             // hors lecture : réinitialise les flux runtime
   const EngineSetup& setup() const noexcept { return setup_; }
+  auto& pathExchange() noexcept { return paths_.exchange(); }
+  std::uint64_t pathRevision() const noexcept { return paths_.revision(); }
+  unsigned activePaths() const noexcept { return paths_.mask(); }
   TopologyExchange& exchange() noexcept { return exchange_; }
   SpscExchange<CompiledMod>& modExchange() noexcept { return modExchange_; }
   SpscExchange<BankRef>& bankExchange() noexcept { return bankExchange_; }
@@ -276,6 +280,7 @@ class Engine {
   void openObservation(int samples) noexcept;
   void invalidateObservation() noexcept;
   void closeObservation(int samples) noexcept;
+  ScenePlayer paths_;
   TopologyExchange exchange_;
   SpscExchange<CompiledMod> modExchange_;
   SpscExchange<BankRef> bankExchange_;
