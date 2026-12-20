@@ -2664,3 +2664,8 @@ Question : « Quand vous lâchez le crayon, le trajet se referme-t-il tout seul 
 Question : « Où placer les réglages PATHS (DRAW, CLEAR, SPEED, SYNC, START) ? » — Réponse : « Sous la scène (Recommandé) ».
 Question : « Quand un opérateur a un trajet, peut-on encore déplacer sa boule à la main ? » — Réponse : « Non, CLEAR pour reprendre la main (Recommandé) ».
 Décision : maquette des trajets validée dans ses principes ; tracé refermé en boucle au relâchement ; bande PATHS sous la scène, à la place de la phrase d'aide, dans le cadre MIX de PLAY & MIX ; trajet fixe dans la scène, boule non déplaçable à la main tant qu'un trajet existe, CLEAR rend la main ; étape suivante : plan de Codex (documents seulement), puis accord du propriétaire pour toucher au moteur.
+Message du propriétaire (10 h 32) : « je veux plus de choix sur les vitesses lentes ».
+Conseil de Claude : SYNC ON, crans plus nombreux et plus lents avec valeurs intermédiaires ; SYNC OFF, valeur continue en secondes, moitié de la course pour le lent, Maj pour le réglage fin.
+Question : « SPEED avec SYNC sur ON : jusqu'à quelle lenteur, en ajoutant les valeurs intermédiaires (3, 6, 12, 24 mesures…) ? » — Réponse : « Jusqu'à 64 mesures (Recommandé) ».
+Question : « SPEED avec SYNC sur OFF (réglage continu en secondes) : quelle est la boucle la plus lente ? » — Réponse : « 5 minutes (Recommandé) ».
+Décision : SPEED SYNC ON : 1/32, 1/16, 1/8, 1/4, 1/2, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64 mesures ; SYNC OFF : réglage continu de 60 ms à 5 min, échelle donnant la moitié de la course aux vitesses lentes, Maj pour le réglage fin.

@@ -11,8 +11,10 @@ Rédigée par Claude, chef de projet, le 20 décembre 2026. Décisions du propri
 1. Dans FM › PLAY & MIX, pour chacun des 4 opérateurs, un **trajet complet** (PAN et distance, c'est-à-dire LVL)
    **dessiné au crayon dans la scène**. Le tracé se **referme en boucle** au relâchement.
 2. **Horloge dédiée et invisible, commune aux 4 trajets.** Aucun LFO ni aucune liaison MATRIX consommés.
-3. **Un rotatif SPEED commun** avec **SYNC** : ON, divisions du tempo de Reason (repère de la maquette : 4 mesures à
-   1/32) ; OFF, période en secondes (repère : 16 s à 60 ms). Plage et crans exacts à proposer dans le plan.
+3. **Un rotatif SPEED commun** avec **SYNC** (« Jusqu'à 64 mesures (Recommandé) », « 5 minutes (Recommandé) ») :
+   ON, durée d'un tour en divisions du tempo de Reason : 1/32, 1/16, 1/8, 1/4, 1/2, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32,
+   48, 64 mesures ; OFF, durée continue de 60 ms à 5 min, échelle donnant la moitié de la course aux vitesses lentes,
+   Maj pour le réglage fin.
 4. **START commun** : A, en continu (même entre les notes) ; B, repart du début à chaque note.
 5. **Bande PATHS sous la scène**, à la place de la phrase d'aide, dans le cadre MIX : choix de l'opérateur,
    DRAW PATH, CLEAR, SPEED, SYNC, START.
