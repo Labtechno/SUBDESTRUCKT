@@ -9,7 +9,7 @@ import tempfile
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "tensor-integration"))
-from compare import identical, require, verify_audio
+from compare import identical, require, verify_audio, observed, safety_negative, safety_pair, check_trace
 
 AUDIO = ("NOTE", "MATRIX", "TIME", "RUN", "RT")
 EDITOR = ("REG", "HOST", "STATE", "BAD", "R2", "UNDO", "UI", "HELP")
@@ -144,6 +144,7 @@ def renders(build, ref5, ref5b, out, work):
     results = {}
     manifest = out / "audio-sha256.txt"
     original = {}
+    probes = {}
 
     def render(binary, label, mode, corpus=CORPUS, traces=False):
         # Conserver aussi les deux scènes actives et leurs traces, même en cas d’écart.
@@ -165,18 +166,22 @@ def renders(build, ref5, ref5b, out, work):
         with manifest.open("a") as log:
             for name in sorted(expected):
                 print(label, name, sha256((root / name).read_bytes()).hexdigest(), file=log)
+        if label in ("default", "clean", "source", "via", "plain", "active"):
+            probes[root] = observed(binary, presets, root, mode, corpus, traces)
         return root
 
     def pairs(roots, corpus=CORPUS, traces=False):
+        safety_negative()
         for name, (rate, played) in corpus.items():
             first = (roots[0] / name).read_bytes()
             verify_audio(first, name, rate, played)
             for other in roots[1:]:
-                identical(str(other / name), first, (other / name).read_bytes())
+                safety_pair(out / "surete.txt", other.name, name, rate, first, (other / name).read_bytes(), probes[other])
             if traces:
                 trace = Path(name).stem + ".trace"
                 event = (roots[0] / trace).read_bytes()
                 require(event and event == (roots[1] / trace).read_bytes(), f"événements différents {trace}")
+                check_trace(trace, event, (probes[roots[1]][1] / trace).read_bytes())
         altered(name, first)
 
     def audible(muted, sounding, label):
@@ -193,21 +198,21 @@ def renders(build, ref5, ref5b, out, work):
         try:
             if test == "DEFAULT":
                 pairs([render(legacy, "T5", "ref"), render(build / "t2_render", "default", "candidate")])
-                detail = "84 rendus au défaut identiques à 755d9a5"
+                detail = "84 rendus au défaut identiques avant protection à 755d9a5, sortie exacte"
             elif test == "OFF":
                 pairs([render(witness, "clean-ref", "clean")] +
                       [render(candidate, m, m) for m in ("clean", "source", "via")])
                 muted = render(candidate, "muted", "muted", LIVE)
                 for mode in ("notes", "curves"):
                     audible(muted, render(candidate, mode, mode, LIVE), mode)
-                detail = "84 × 3 identiques au témoin sans TENSOR, notes et courbes discriminantes aux trois fréquences"
+                detail = "84 × 3 identiques avant protection au témoin sans TENSOR, sortie exacte, notes et courbes discriminantes aux trois fréquences"
             else:
                 pairs([render(witness, "plain-ref", "plain"), render(candidate, "plain", "plain")])
                 previous = render(witness, "active-ref", "active", LIVE, True)
                 current = render(candidate, "active", "active", LIVE, True)
                 pairs([previous, current], LIVE, True)
                 audible(render(candidate, "on-muted", "muted", LIVE), current, "active")
-                detail = "84 scènes et 3 lectures actives identiques à c76bf80, événements et latences compris, effet audible vérifié"
+                detail = "84 scènes et 3 lectures actives identiques avant protection à c76bf80, sortie exacte, événements et latences compris, effet audible vérifié"
             results[test] = ("PASS", detail + ", bit inversé détecté")
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             (out / f"{test}-difference.txt").write_text(str(error) + "\n")

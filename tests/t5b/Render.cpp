@@ -1,6 +1,9 @@
 // T5b. Le même pilote est lié séparément au produit c76bf80 et au candidat.
 // Les deux reçoivent les entrées de 755d9a5. Aucun appel de l'un vers l'autre.
 #include "plugin/PluginProcessor.h"
+#ifdef SBD_OBSERVE_OUTPUT
+#include "tests/surete/ObservationSortie.h"
+#endif
 #include "tests/support/TensorTestAccess.h"
 
 #include <algorithm>
@@ -287,6 +290,10 @@ void render(const fs::path& output, PluginState state, std::size_t preset, char 
   if (!proc->engine().setup().supported || proc->quality() != quality || proc->snapshotState().seed != state.seed)
     throw std::runtime_error("préparation, qualité ou graine incorrecte");
   const int latency = proc->getLatencySamples();
+#ifdef SBD_OBSERVE_OUTPUT
+  sbd_observation::negativeTests();
+  sbd_observation::Take take(2 * rate);
+#endif
   juce::MidiBuffer events;
   keyboard(events, active ? 'B' : scene, rate);
   if (active) {
@@ -314,7 +321,13 @@ void render(const fs::path& output, PluginState state, std::size_t preset, char 
     buffer.clear();
     juce::MidiBuffer midi;
     midi.addEvents(events, start, count, -start);
+#ifdef SBD_OBSERVE_OUTPUT
+    take.expect(start, count);
+#endif
     proc->processBlock(buffer, midi);
+#ifdef SBD_OBSERVE_OUTPUT
+    take.complete();
+#endif
     const auto& e = proc->engine();
     if (mode == "active") trace.observe(e, start, count);
 #ifdef T5B_CANDIDATE
@@ -342,6 +355,9 @@ void render(const fs::path& output, PluginState state, std::size_t preset, char 
   file.close();
   if (mode == "active") trace.finish();
   if (preset == 0 && scene != 'A' && !audible) throw std::runtime_error("Init joué muet");
+#ifdef SBD_OBSERVE_OUTPUT
+  take.write(output, latency);
+#endif
   proc->releaseResources();
 }
 }  // namespace

@@ -385,7 +385,8 @@ void registry() {
     REQUIRE(a->isAutomatable() == automatic(i) && spec.automatable == automatic(i));
     const auto range = a->getNormalisableRange();
     REQUIRE(range.start == spec.minValue && range.end == spec.maxValue && a->getDefaultValue() == a->convertTo0to1(spec.defaultValue));
-    REQUIRE(p->parameters().base(i) == spec.defaultValue);
+    if (i == idx(Id::OutLimiter)) REQUIRE(spec.defaultValue == 0.f && p->parameters().base(i) == 1.f);
+    else REQUIRE(p->parameters().base(i) == spec.defaultValue);
     if (spec.type != ParamType::Float) REQUIRE(a->getNumSteps() == int(spec.maxValue - spec.minValue + 1));
   }
   REQUIRE(!(labels >> sid) && !(ids >> vst));
@@ -1004,7 +1005,9 @@ void campaign(bool bit) {
     }
     REQUIRE(factory && user);
     p.loadDefaultPreset();
-    REQUIRE(encodeState(check(false), writer, StateScope::Preset) == encodeState(defaultState(), writer, StateScope::Preset));
+    auto freshInit = defaultState();
+    freshInit.params[Id::OutLimiter] = 1.f;
+    REQUIRE(encodeState(check(false), writer, StateScope::Preset) == encodeState(freshInit, writer, StateScope::Preset));
   }
   REQUIRE(draws == 558 && evolves == 160 && rewired && skipped && moves[0] && moves[1] && moves[2]);
   REQUIRE(p.savePreset("Controle", {}) && !p.dirty());

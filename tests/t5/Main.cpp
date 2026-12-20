@@ -24,6 +24,17 @@ bool legacyControls() {
   T5_CHECK(pixels.good());
   SubdestrucktProcessor processor(juce::File::getCurrentWorkingDirectory().getChildFile("legacy-presets")
                                      .getFullPathName().toStdString());
+  // S1. Vérifier la création avant de comparer les dessins au même réglage.
+  const int limiter = idx(ParamId::OutLimiter);
+  auto* key = processor.parameters().param(limiter);
+  T5_CHECK(key && key->getDefaultValue() == 0.f && paramSpec(limiter).defaultValue == 0.f);
+#if defined(T5_PAINT_REFERENCE)
+  T5_CHECK(key->getValue() == 0.f && processor.parameters().base(limiter) == 0.f);
+#else
+  T5_CHECK(key->getValue() == 1.f && processor.parameters().base(limiter) == 1.f);
+  key->setValue(0.f);
+#endif
+  T5_CHECK(key->getValue() == 0.f && processor.parameters().base(limiter) == 0.f);
   UiContext ctx{processor, {}};
   int count = 0;
   std::uint64_t total = 0;

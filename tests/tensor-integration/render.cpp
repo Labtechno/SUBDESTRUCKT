@@ -1,5 +1,8 @@
 // T2-R1-01. Même pilote pour les deux arbres. Seul le binaire de référence écrit les entrées.
 #include "plugin/PluginProcessor.h"
+#ifdef SBD_OBSERVE_OUTPUT
+#include "tests/surete/ObservationSortie.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -180,6 +183,10 @@ void render(const fs::path& output, size_t preset, PluginState state, char scene
   if (!processor->engine().setup().supported || processor->quality() != quality || processor->snapshotState().seed != state.seed)
     throw std::runtime_error("préparation, qualité ou graine incorrecte");
   const int latency = processor->getLatencySamples();
+#ifdef SBD_OBSERVE_OUTPUT
+  sbd_observation::negativeTests();
+  sbd_observation::Take take(2 * rate);
+#endif
   juce::MidiBuffer events;
   keyboard(events, scene, rate);
   std::vector<float> audio;
@@ -194,7 +201,13 @@ void render(const fs::path& output, size_t preset, PluginState state, char scene
     buffer.clear();
     juce::MidiBuffer midi;
     midi.addEvents(events, start, n, -start);
+#ifdef SBD_OBSERVE_OUTPUT
+    take.expect(start, n);
+#endif
     processor->processBlock(buffer, midi);
+#ifdef SBD_OBSERVE_OUTPUT
+    take.complete();
+#endif
 #ifdef T2_CANDIDATE
     if (forced) pass.observe(processor->engine(), processor->isNonRealtime(), start, n, panicEnd, midi);
     else if (TensorTestAccess::bridge(processor->engine()).batches() != 0)
@@ -214,6 +227,9 @@ void render(const fs::path& output, size_t preset, PluginState state, char scene
     std::cout << output.filename().string() << " lots directs " << pass.live.batches
               << ", lots export " << pass.offline.batches << ", segments DSP " << pass.segments << '\n';
   }
+#endif
+#ifdef SBD_OBSERVE_OUTPUT
+  take.write(output, latency);
 #endif
   processor->releaseResources();
   static_assert(sizeof(float) == 4);

@@ -1062,3 +1062,43 @@ C2, premier parcours complet de préparation, avant adaptation et nouveau relev�
 - Règle 5 selon U1-LABEL-ADDITIONS.csv, dst.fm2.type option 5 et les cinq options des trois flt.*.type. Dans R2GTests.cpp, RG-FLOW exige « Feedback Waveshaper » au lieu de N2 au rafraîchissement suivant, aux trois tailles. Dans R2KTests.cpp, RK-FLT-01 exige en PROCESS exactement OFF, Multimode, Comb, Nonlinear et Modal, les noms de PERFORMANCE inchangés et les 30 cas CUTOFF et RES.
 - Règle 6, menus TYPE à réglages réunis. Dans Ui04Tests.cpp et B205Tests.cpp, UI04-COV et AX-01 atteignent les 782 identifiants et les 47 accès hôte, mais ont trouvé 1 655 états au lieu des 1 457 de A7. Le calcul du relevé A5 ci-dessus donne désormais, à chaque sélection, 1 départ + 20 types alternatifs + 32 sous-choix du filtre + 2 × 16 sous-choix des destructions = 85. Ajouter un réglage LIMITER pour GLOBAL. Exiger dans chaque contrôle six fois 85, trois fois 86 et une fois 1 pour FULL CHAIN. PROCESS passe de 571 à 769, tout le reste reste identique, 1 355 + 300 états. Garder les contrôles clavier et annulation de toutes les positions dans U1Tests.h.
 - Retrait V5 de la rangée de vues de sortie, déjà déclaré pour RM-TAB-01. Dans REMISE-EN-ORDRE-COVERAGE-DENOMINATORS.csv, la seule famille Onglets perd 9 × 12 présences de cette rangée. Relevé initial COV-R1 à 4 172 au lieu de 4 280, huit autres familles conformes. Exiger exactement 4 172 sur les mêmes 1 188 visites. CoverageTests.cpp intact.
+
+## Sûreté de sortie S1 · 19 décembre 2026 · avant tout relevé
+
+Plan c269e514, rebasé à 70c42298 sans modification. À 23 h 41, le propriétaire a choisi « −0,10 dB (Recommandé) », « Protéger et signaler (Recommandé) » et « Oui, S1 puis S2 enchaînés (Recommandé) ». Référence produit 63bdc55e. Vérifier d’abord les rendus historiques hors produit neuf. Si un témoin obligatoire impose l’identité d’un mot que la loi modifie, conserver les deux valeurs et arrêter sans modifier le témoin. Relever son, scène, fréquence, canal, nombre de différences, premier écart et crêtes avant et après. Les calculs anticipés sont distingués des rendus effectifs.
+
+Adaptations prévues dans tests/t5b/Editor.cpp seulement pour S1. T5B-REG-01 dans registry conserve le défaut déclaré 0 du LIMITER et les métadonnées des 782 paramètres, attend uniquement le paramètre courant out.limiter à 1 à la création. T5B-R2-01 dans campaign, appelé depuis randomProtection, compare l’Init restaurée intégralement, avec pour seul changement out.limiter à 1. Aucun changement de preset sauvegardé, de témoin audio ou de seuil.
+
+Bancs autonomes de tests/surete/ avant chaque passage Mac, selon les § 4 à 6 de SURETE-PLAN.md. SUR-PERIM, SUR-INIT, SUR-ETAT, SUR-SON (7 × 4 × 3), SUR-GARDE, SUR-CHAINE, SUR-RT et SUR-CPU dès S1. SUR-RED et SUR-UI à S2. G-01 à G-19 et barrière inchangés. Borne −0,01 dBFS, sortie inchangée bit à bit jusqu’à −0,10 dBFS, aucune nouvelle latence et aucun nouvel échec admis.
+
+### S1 · complément avant reprise et avant mesure
+
+Journal 41f91a6c, décision du 19 décembre 2026 vers 23 h 53. « Ring Destroyer monte à +6,6 dB, et 6 anciens tests exigent un son de sortie identique. On adapte ces tests (son avant le garde-fou toujours identique au bit près, son après vérifié valeur par valeur contre la courbe) ? » — Réponse : « Oui, Claude valide cette nuit (Recommandé) ».
+
+Sur cette délégation, Claude a validé vers 23 h 58 le complément fa20ab16 du plan c269e514, désormais 00575cdd. Il lève l’arrêt de la comparaison pour T2-R1-01, T3-R1-01, T5-R1-01, T5B-DEFAULT-01, T5B-ON-01, T5B-OFF-01 uniquement. Conserver les fichiers d’origine, les sept entrées, les identifiants, les latences et les traces. Aucun changement de lanceur, d’inventaire officiel ni de barrière.
+
+Fichiers des bancs concernés par cette adaptation
+- tests/tensor-integration/drivers.cmake
+- tests/tensor-integration/render.cpp
+- tests/t5b/Render.cpp
+- tests/surete/ObservationSortie.h
+- tests/tensor-integration/compare.py
+- tests/t5b/run.py
+
+Exiger les 927 comparaisons du tableau du § 1. Copie privée du processeur réservée aux deux pilotes observés, une inclusion et une prise stéréo après le moteur avant protection. Vérifier la restitution octet pour octet et les deux SHA-256. Aucune possibilité de désactiver la protection. Les mots avant protection doivent égaler le témoin. Les deux sorties protégées doivent être identiques entre elles et égales au calcul indépendant à partir du témoin, mot pour mot. Identité jusqu’au seuil inclus. Au-dessus, appliquer en double la loi du § 4, seuil −0,10 dBFS, borne −0,01 dBFS, arrondi final 32 bits. Aucun écart toléré. Garder les inversions à l’octet 4 et ajouter les refus ciblés du § 4, inventaires, latences, traces et blocs compris. Consigner séparément les crêtes de chaque scène, canal, mode et fréquence, le premier mot, le nombre de franchissements et de mots modifiés. Les nombres du diagnostic restent des projections jusqu’aux rendus.
+
+### S1 · 20 décembre 2026 · T3-R2-01 avant reprise des mesures
+
+Décision du propriétaire dans le [journal](DA-CYBERNETIC-DAY/DECISIONS.md) `25ca0cec` — « Oui, adapter et enchaîner (Recommandé) ». Premier FAIL du parcours préparatoire conservé. Dans `tests/wrapper/TensorProjectTests.cpp`, seule la comparaison d’Init de `historyAndPresets` change. Comparer les encodages de preset complets avec le même auteur « Init ». L’attendu reprend `defaultState()` avec le seul `ParamId::OutLimiter` à 1. Toutes les autres assertions, les tirages, les mémoires et les restaurations restent identiques. Aucun retrait d’identifiant.
+
+### S1 · 20 décembre 2026 · T5-BIND-01 avant mesure
+
+[Journal e53b7c1a](DA-CYBERNETIC-DAY/DECISIONS.md), réponse « Oui, adapter (Recommandé) ». Premier FAIL conservé. Seule préparation de legacyControls() dans tests/t5/Main.cpp. Vérifier OFF déclaré des deux côtés et la valeur courante neuve OFF en référence, ON en S1. Positionner le seul out.limiter du candidat sur OFF. Comparaison intégrale des 735 paramètres, 5 944 dessins et 79 787 040 pixels, tolérance nulle. Aucune autre adaptation couverte par cette ligne. La réponse « Oui, même règle (Recommandé) » impose une déclaration distincte par nouveau cas causé exclusivement par la valeur de création.
+
+### S1 · 20 décembre 2026 vers 7 h 22 · SUR-INIT avant diagnostic et mesure
+
+Décision du propriétaire « Oui, corriger et enchaîner (Recommandé) ». Premier échec conservé. Dans tests/surete/Etat.cpp uniquement, isoler d’abord le réglage de LIMITER et le témoin de modification sur la référence 63bdc55e. Création et Init d’usine propres. Après Ring Destroyer puis loadDefaultPreset() direct, exiger la base de comparaison conservée, le nom conservé, l’identité de fichier effacée et l’état modifié. Vérifier ce comportement des deux côtés avec OFF en référence et ON sur S1. Comparaison des encodages complets à réglage égal. Arrêt si le diagnostic est infirmé.
+
+### S1 · 20 décembre 2026 vers 8 h 10 · diagnostic VST3 avant mesure
+
+« Diagnostic, piste lecture d'abord (Recommandé) ». Dans le seul banc tests/surete/Etat.cpp, conserver le premier échec du VST3 historique à chaud. Relever avant assertion la crête et sa trame, les réglages, la latence et le transport. Sur 63bdc55e, comparer d’abord sans transport puis avec la lecture de B à 120 BPM. Même Ring Destroyer, LIMITER OFF, CEILING automatisé à −6 dB, note 60 de vélocité 100 à la trame 17, 15 360 trames à 48 kHz. Ensuite seulement si nécessaire, isoler la préparation puis les tailles des blocs. Si la cause est établie, maintenir le parcours à chaud (automation, isolation, réouverture) et vérifier séparément la surcharge dans les mêmes conditions des deux côtés. Exiger une crête > 1 en référence et l’identité mot à mot avec la courbe indépendante sur S1, borne exacte comprise. Sinon arrêt et rapport.

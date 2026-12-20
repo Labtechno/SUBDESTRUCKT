@@ -1077,7 +1077,9 @@ static void historyAndPresets(Witness& w) {
   TK_CHECK(factory && user);
   p.loadDefaultPreset();
   const auto init = w.check(false);
-  TK_CHECK(encodeState(init, "Init", StateScope::Preset) == encodeState(defaultState(), "Init", StateScope::Preset));
+  auto expectedInit = defaultState();
+  expectedInit.params[ParamId::OutLimiter] = 1.f;
+  TK_CHECK(encodeState(init, "Init", StateScope::Preset) == encodeState(expectedInit, "Init", StateScope::Preset));
   TK_CHECK(moved(expected, init));
 }
 

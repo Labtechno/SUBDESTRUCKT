@@ -192,7 +192,7 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   void requestPanic() noexcept { panicRequested_.store(true); }
   std::string lastMessage() const;
   bool applyState(const PluginState& state, bool fromPreset = false);
-  void loadDefaultPreset() { applyState(defaultState(), true); }
+  void loadDefaultPreset();
   PluginState snapshotState() const;
   std::string encodeCurrentState(StateScope scope = StateScope::Daw) const;
   // Transaction unique sur l'état (Undo/Redo, Randomize...) : fonction appliquée à une copie, validée, appliquée.

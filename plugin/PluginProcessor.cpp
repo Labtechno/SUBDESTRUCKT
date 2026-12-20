@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "OutputSafety.h"
 
 #include "core/WtLibrary.h"
 
@@ -171,6 +172,8 @@ SubdestrucktProcessor::SubdestrucktProcessor(const std::string& presetDirectory)
   gestures_.owner = this;
   for (int i = 0; i < kNumParams; ++i) {
     auto param = makeParameter(i);
+    // Initial value only. Keep the host default and legacy state migration at zero.
+    if (i == idx(ParamId::OutLimiter)) param->setValue(1.0f);
     bridge_.attach(i, param.get());
     param->addListener(&gestures_);
     addParameter(param.release());
@@ -342,6 +345,7 @@ void SubdestrucktProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     }
   }
   engine_.process(buffer.getWritePointer(0), buffer.getWritePointer(1), n, midi_.data(), count);
+  outputSafety::process(buffer.getWritePointer(0), buffer.getWritePointer(1), n);
   for (int ch = 2; ch < buffer.getNumChannels(); ++ch) buffer.clear(ch, 0, n);
   const double el = juce::Time::highResolutionTicksToSeconds(juce::Time::getHighResolutionTicks() - t0);
   if (sampleRate_ > 0.0) engine_.telemetry().cpuLoad.store(static_cast<float>(el * sampleRate_ / n), std::memory_order_relaxed);
@@ -836,6 +840,12 @@ bool SubdestrucktProcessor::evolveRunning() const { return evolver_.running(); }
 
 std::vector<PresetInfo> SubdestrucktProcessor::presets() const { return library_.list(); }
 
+void SubdestrucktProcessor::loadDefaultPreset() {
+  auto initial = defaultState();
+  initial.params[ParamId::OutLimiter] = 1.0f;
+  applyState(initial, true);
+}
+
 bool SubdestrucktProcessor::loadPreset(const PresetInfo& info) {
   PluginState s;
   std::string err;
@@ -844,6 +854,9 @@ bool SubdestrucktProcessor::loadPreset(const PresetInfo& info) {
     lastMessage_ = "Preset refuse : " + err;
     return false;
   }
+  // Factory Init is a creation action. A user file with that name is a restore.
+  if (info.factory && presetIdentity(info) == "factory:Init (0.1.0-b5)")
+    s.params[ParamId::OutLimiter] = 1.0f;
   if (!applyPresetState(std::move(s), info.name)) return false;
   {
     std::lock_guard<std::mutex> lock(controlMutex_);
