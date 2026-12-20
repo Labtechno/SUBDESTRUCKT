@@ -1106,3 +1106,7 @@ Décision du propriétaire « Oui, corriger et enchaîner (Recommandé) ». Prem
 ### S1 · 20 décembre 2026 vers 9 h 08 · correction déclarée avant reconstruction
 
 Décision « Oui, corriger et enchaîner (Recommandé) » du propriétaire, journal 1d2cb479. Rétablir 64 à la seule ligne 272 de tests/surete/Etat.cpp dans la variante autonome. Produits 63bdc55e et 9ddc1955 exportés séparément, même banc corrigé pour chaque produit. Reconstruire sans réemploi, contrôler dates et SHA-256, refaire les preuves autonomes et hébergées. Aucun retrait de critère ni remplacement du passage 9ddc1955-1.
+
+## Sûreté S2 · 20 décembre 2026 avant mesure
+
+Feu vert du propriétaire « Oui, S1 puis S2 enchaînés (Recommandé) », plan SURETE-PLAN.md §§ 3 à 6. Après S1 9ddc1955 conforme, TEL-INV ajoute exclusivement le champ atomique limiterMinGain et le couple Process.inc / limiterMinGain de classe A. Exiger 57 champs, 109 lectures dans 19 fichiers, 110 lignes avec en-tête, ancienne table intégrale et anciennes empreintes conservées, zéro orphelin et vérification de la nouvelle ligne. Aucun retrait. Exiger SUR-RED, SUR-UI, tous les contrôles S1, les limites CPU inchangées et identité audio binaire S2 contre S1 même sur les crêtes protégées.

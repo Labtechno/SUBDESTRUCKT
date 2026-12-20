@@ -107,3 +107,4 @@ Modulation.inc;sources;T-09;A;MODULATION › Vignettes;Valeurs des sources (last
 Displays.inc;effective;M4;A;MATRIX › DEMO;effective (last block);état;Note témoin privée avec et sans la liaison, par bloc modulé.
 Displays.inc;modulated;M4;A;MATRIX › DEMO;modulated (last block);état;Présence de modulation sur le réglage de la copie privée.
 MatrixPage.cpp;noteHz;M1;A;MATRIX › NETWORK;noteHz (last block);mesure;Condition de présence de note sur les indications REACTIVE.
+Process.inc;limiterMinGain;SUR-RED;A;PROCESS › GLOBAL CHAIN › REDUCTION;Engine::renderSegment limGain_ appliqué aux deux canaux (last block), avant PANIC et protection finale;mesure;Minimum du bloc hôte et des fenêtres courante et précédente de 1/30 s. Unité sur OFF.

@@ -270,6 +270,12 @@ static bool telemetryInventory(bool publish) {
     const bool a2 = sha256Hex(prefix.data(), prefix.size()) == "9795f3354ca0baa9a475632d53bb02e3f223afb108a40e1738cebe0d6aa51114";
     for(int i=0;i<4 && std::getline(input,line);++i) prefix+=line+'\n';
     const bool a3=sha256Hex(prefix.data(),prefix.size())=="71335d7e39177d78055e2ed8f7e9c0727c1648e83d2d3348a34d9b68c58c4d0f";
+    for (int i=0; i<11 && std::getline(input,line); ++i) prefix+=line+'\n';
+    const bool beforeS2 = sha256Hex(prefix.data(),prefix.size()) ==
+        "2a8b88b6df57fa79c603f804c9b47669bdb383ff5c04e2e1c630209309005402";
+    const bool reduction = std::getline(input,line) && line ==
+        "Process.inc;limiterMinGain;SUR-RED;A;PROCESS › GLOBAL CHAIN › REDUCTION;Engine::renderSegment limGain_ appliqué aux deux canaux (last block), avant PANIC et protection finale;mesure;Minimum du bloc hôte et des fenêtres courante et précédente de 1/30 s. Unité sur OFF." &&
+        scanned.count({"Process.inc","limiterMinGain"}) == 1;
     const auto csv = readSemi(kInv);
     std::set<std::pair<std::string, std::string>> inv;
     int badClass = 0, cdRows = 0, emptySrc = 0, measNoTap = 0;
@@ -318,14 +324,14 @@ static bool telemetryInventory(bool publish) {
         if (firstOrphan.empty()) firstOrphan = "inventaire sans lecture " + x.first + ":" + x.second;
       }
     const bool tensor = maskRows == 1 && scanned.count({"MainEditor.cpp", "tensorBipolarMask"}) == 1;
-    const bool ok = legacy && a1 && a2 && tensor && tensorFrame && inspectorPlay && fields.size() == 56 && a3 && scanned.size() == 108 && scanned.count({"Displays.inc","modulated"}) && scanned.count({"Displays.inc","effective"}) && scanned.count({"MatrixPage.cpp","noteHz"}) && filesWithReads == 19 &&
+    const bool ok = legacy && a1 && a2 && tensor && tensorFrame && inspectorPlay && fields.size() == 57 && a3 && beforeS2 && reduction && scanned.size() == 109 && scanned.count({"Displays.inc","modulated"}) && scanned.count({"Displays.inc","effective"}) && scanned.count({"MatrixPage.cpp","noteHz"}) && filesWithReads == 19 &&
                     scanned.count({"Wavetable.inc", "observation"}) && scanned.count({"Displays.inc", "observation"}) &&
                     scanned.count({"Fm.inc", "fmScope"}) && scanned.count({"Fm.inc", "wtScope"}) &&
                     scanned.count({"Fm.inc", "engineRate"}) && scanned.count({"Fm.inc", "noteHz"}) &&
                     scanned.count({"Process.inc","observation"}) && !scanned.count({"Process.inc","noteHz"}) &&
                     scanned.count({"Cross.inc","observation"}) && scanned.count({"Cross.inc","noteHz"}) &&
                     scanned.count({"Displays.inc","netScopeWanted"}) && scanned.count({"Displays.inc","fmScope"}) &&
-                    scanned.count({"Displays.inc","wtScope"}) && scanned.count({"Modulation.inc","observation"}) && scanned.count({"SoundDesignV2.cpp","lfoPhase"}) && scanned.count({"Modulation.inc","sources"}) && csv.size() == 109 && inv.size() == 108 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
+                    scanned.count({"Displays.inc","wtScope"}) && scanned.count({"Modulation.inc","observation"}) && scanned.count({"SoundDesignV2.cpp","lfoPhase"}) && scanned.count({"Modulation.inc","sources"}) && csv.size() == 110 && inv.size() == 109 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
                     emptySrc == 0 && measNoTap == 0 && forbidden == 0;
     if (!publish) return ok;
     TK_CHECK(ok);

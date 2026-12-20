@@ -383,6 +383,8 @@ struct Telemetry {
   std::atomic<std::uint32_t> droppedEvents{0};
   std::atomic<std::uint32_t> panics{0};
   std::atomic<std::uint32_t> limiterHits{0};
+  static_assert(std::atomic<float>::is_always_lock_free);
+  std::atomic<float> limiterMinGain{1.f};  // Musical limiter only, unity when idle.
   std::atomic<std::uint32_t> elpHits{0};  // SPEC-HR-01 : engagements de la protection d'extrême niveau
 
   // topologie, matrice et Effective

@@ -95,7 +95,58 @@ struct Page final : juce::Component,help::Provider {
   ActionCell save{nomenclatureText("sound.chain.capture",nomen::kOut,"Capturer gels"),tok::warn};
   FlowPanel flow;
   int pending=0;
-  R plate,bottom;
+  R plate,bottom,meter;
+  struct Reduction {
+    int tenths=0, pixels=0;
+    float width=0, held=1;
+    bool off=true, waitForChange=false;
+
+    bool update(bool enabled,bool live,float gain,float scale) {
+      // A quick OFF/ON between host blocks must not recall the old reading.
+      if(!enabled) {
+        held=gain;
+        waitForChange=held<1;
+      } else if(!live || gain!=held)waitForChange=false;
+      const float db=enabled && live && !waitForChange && gain>0 && gain<1 ?
+                     -20.f*std::log10(gain) : 0.f;
+      const float extent=190.f*std::min(db,12.f)/12.f;
+      const int next=juce::roundToInt(db*10.f), fill=juce::roundToInt(extent*scale);
+      if(off==!enabled && tenths==next && pixels==fill)return false;
+      off=!enabled;tenths=next;pixels=fill;width=extent;
+      return true;
+    }
+    S label() const {
+      if(off)return "OFF";
+      if(!tenths)return "0.0 dB";
+      return S::fromUTF8("−")+S(tenths/10)+"."+S(tenths%10)+" dB";
+    }
+    void paint(G& g,R r) const {
+      const auto x=r.getX(), y=r.getY();
+      const C edge(0xffa5acb3), orange(0xfff08a3c);
+      text(g,{x,y,190,14},"REDUCTION",8,ink.withAlpha(off?.35f:.55f),true);
+      const R bar(x,y+18,190,12), value(x+202,y+14,64,20);
+      g.setColour(off?C(0xffc9cfd3):C(0xff2f434d));
+      g.fillRoundedRectangle(bar.toFloat(),3);
+      if(width>0) {
+        g.setColour(orange);
+        g.fillRoundedRectangle(bar.toFloat().withWidth(width),3);
+      }
+      g.setColour(C(0xfff3f5f6));g.fillRoundedRectangle(value.toFloat(),3);
+      g.setColour(edge);
+      for(auto b:{bar,value})g.drawRoundedRectangle(b.toFloat(),3,.9f);
+      for(int tick:{0,3,6,12}) {
+        const float tx=x+190.f*tick/12.f;
+        g.setColour(ink.withAlpha(.45f));
+        g.drawLine(tx,float(y+32),tx,float(y+36),.8f);
+        const S caption=tick?S::fromUTF8("−")+S(tick):S("0");
+        const int offset=tick==0?0:tick==12?24:12;
+        g.setFont(day::painter().font(8.f,day::Face::label));
+        g.drawText(caption,juce::roundToInt(tx)-offset,y+37,24,12,
+                   tick==0?juce::Justification::centredLeft:tick==12?juce::Justification::centredRight:juce::Justification::centred,false);
+      }
+      text(g,value,label(),10,off?ink.withAlpha(.45f):tenths?orange:ink,true,true);
+    }
+  } reduction;
   bool manual=false,excOff=false,limOff=false;
   struct Watch final : juce::ComponentMovementWatcher {
     Page& page;
@@ -255,6 +306,9 @@ struct Page final : juce::Component,help::Provider {
     for(int k=0;k<3;k++)layoutNow.type[k]=uint8_t(modules[chain*3+k].active);
     const auto* peer=getPeer();
     const float scale=getApproximateScaleFactorForComponent(this)*(peer?float(peer->getPlatformScaleFactor()):1.f);
+    if(chain==2 && !meter.isEmpty() &&
+       reduction.update(!limOff,ctx.watch.live(),t.limiterMinGain.load(std::memory_order_relaxed),scale))
+      repaint(meter.expanded(1));
     if(capture.update(t.observation,layoutNow,ctx.watch.live(),92,scale)) {
       for(int i=chain*3;i<chain*3+3;++i)if(modules[i].active)repaint(modules[i].mini);
     }
@@ -285,7 +339,11 @@ struct Page final : juce::Component,help::Provider {
   // At narrow widths wrap controls inside their own module.
   static int linesFor(int w) { return w>=1400?1:w>=1050?2:w>=900?3:w>=755?4:5; }
   static int rowHeight(int lines) { return 176+(lines-1)*100; }
-  static int required(int w) { return 774+3*(rowHeight(linesFor(w))-176)+(w<900?54:0); }
+  static int extraHeight(int w) {
+    // The plate and panel remove 32 pixels, with 22 more on the right.
+    return (w<1080+54?54:0)+(w<420+266+54?60:0);
+  }
+  static int required(int w) { return 774+3*(rowHeight(linesFor(w))-176)+extraHeight(w); }
   void resized() override {layout();}
   static int widthFor(juce::Component& c) {
     auto* t=dynamic_cast<SynapticTrack*>(&c);
@@ -369,14 +427,15 @@ struct Page final : juce::Component,help::Provider {
     }
     bottom={};
     if(chain==2) {
-      const bool compact=getWidth()<900;
-      bottom=bars.removeFromTop(compact?138:84);
+      const int extra=extraHeight(getWidth());
+      bottom=bars.removeFromTop(84+extra);
       const int x=bottom.getX(),y=bottom.getY();
       safety[0]->setBounds(x+230,y+4,84,76);
       safety[1]->setBounds(x+330,y+3,68,78);
       for(auto& c:safety)c->setExplicitFocusOrder(focus++);
-      excite.setBounds(x+(compact?22:470),y+(compact?94:27),150,30);
-      save.setBounds(x+(compact?192:640),excite.getY(),150,30);
+      meter={x+(extra>54?22:420),y+(extra>54?86:22),266,50};
+      excite.setBounds(x+(extra?22:760),y+(extra?40+extra:27),150,30);
+      save.setBounds(x+(extra?192:930),excite.getY(),150,30);
       excite.setExplicitFocusOrder(focus++);save.setExplicitFocusOrder(focus++);
     }
   }
@@ -440,6 +499,7 @@ struct Page final : juce::Component,help::Provider {
     }
     if(chain==2) {
       panel(bottom,nomenclatureText("sound.chain.actions",nomen::kTitle,"OUTPUT & ACTIONS"),C(0xff7fa9e8));
+      reduction.paint(g,meter);
       if(!manual)dash(g,excite.getBounds().expanded(2),muted);
       if(limOff)dash(g,safety[1]->getBounds().expanded(0,2),muted);
     }

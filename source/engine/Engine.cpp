@@ -168,6 +168,8 @@ int Engine::chainLatencyFor(const ParamValues& p, double engineRate, int K, Qual
 }
 
 bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserveTensor) {
+  reduction_ = {};
+  telemetry_.limiterMinGain.store(1.f, std::memory_order_relaxed);
   telemetry_.observation.reserve();
   observationDate_ = 0;
   ++bankGeneration_;
@@ -828,6 +830,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     }
     return;
   }
+  reduction_.block = 1;
   openObservation(numSamples);
   if (auth_.returnedToRealtime() && auth_.authorized()) invalidateObservation();
   acceptTensorBlock();
@@ -846,6 +849,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
   if (numSamples <= setup_.maxBlock) {
     processChunk(outL, outR, numSamples, events, numEvents, preDcTap);
     closeObservation(numSamples);
+    telemetry_.limiterMinGain.store(reduction_.minimum(), std::memory_order_relaxed);
     return;
   }
   // bloc hôte plus grand que prévu : découpage, sans allocation
@@ -872,6 +876,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     transport_ = saved;
   }
   closeObservation(numSamples);
+  telemetry_.limiterMinGain.store(reduction_.minimum(), std::memory_order_relaxed);
 }
 
 void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* events, int numEvents,
@@ -1099,6 +1104,7 @@ void Engine::renderSegment(int a, int b, float* outL, float* outR, double* tap) 
   decL_.process(engineL_.data(), hostL_.data(), nh);
   decR_.process(engineR_.data(), hostR_.data(), nh);
   const bool limiter = base_.flag(ParamId::OutLimiter);
+  if (!limiter) reduction_ = {};
   // modulation (control-rate) du gain de sortie et du plafond : correctif ARCH-G4.1 (routes auparavant sans effet,
   // détecté par AUD-01) ; sans modulation, le chemin est inchangé bit à bit.
   const int og = idx(ParamId::OutGain), oc = idx(ParamId::OutCeiling);
@@ -1194,6 +1200,9 @@ void Engine::renderSegment(int a, int b, float* outL, float* outR, double* tap) 
       }
       y[0] *= limGain_;
       y[1] *= limGain_;
+      reduction_.sample(limGain_, setup_.hostRate);
+    } else if (limiter) {
+      reduction_.sample(1, setup_.hostRate);
     }
     if (panicActive_) {
       const double r = static_cast<double>(panicLeft_) / panicLength_;
@@ -2526,6 +2535,7 @@ void Engine::resetAfterRender() noexcept {
 }
 
 void Engine::purgeStates() noexcept {
+  reduction_ = {};
   invalidateObservation();
   out_.fill(0.0);
   modOut_.fill(0.0);

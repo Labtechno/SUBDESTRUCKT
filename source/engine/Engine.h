@@ -472,6 +472,24 @@ class Engine {
   // sortie et sûreté
   std::array<DcGuard, 2> dc_{};
   double limGain_ = 1.0;
+
+  // Audio thread only. Keep the two 30 Hz windows across host blocks.
+  struct Reduction {
+    double current = 1, previous = 1, block = 1, phase = 0;
+    void sample(double gain, double rate) noexcept {
+      if (gain < current) current = gain;
+      if (gain < block) block = gain;
+      phase += 30;
+      if (phase >= rate) {
+        phase -= rate;
+        previous = current;
+        current = 1;
+      }
+    }
+    float minimum() const noexcept {
+      return static_cast<float>(std::min(block, std::min(previous, current)));
+    }
+  } reduction_;
   bool purgeRequested_ = false;
   bool muteRest_ = false;
   bool elpEnabled_ = true;
