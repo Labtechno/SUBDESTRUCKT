@@ -54,6 +54,10 @@ Règles de travail en vigueur dans le projet :
 - JUCE en licence Starter ; les constructions locales ne sont jamais publiées. Ne saisis jamais de mot de passe à la
   place du propriétaire.
 - Chaque décision du propriétaire est recopiée mot pour mot et datée dans `DECISIONS.md`.
+- **Défauts du code neuf** (« Oui, corriger et règle permanente (Recommandé) », 20 décembre 2026) : un défaut de ton propre
+  code neuf, dans les fichiers de la liste fermée en cours, se corrige sans arrêt, sans modifier aucun critère, seuil, test
+  préexistant, témoin ou fichier hors liste ; consigne au rapport le constat, la cause, la correction et la nouvelle mesure
+  complète. Fichier supplémentaire, assertion historique incompatible ou critère à changer : arrêt et question.
 
 
 ## Communication
