@@ -57,7 +57,9 @@ Règles de travail en vigueur dans le projet :
 - **Registre étendu** (« Oui, cette règle, Claude valide (Recommandé) », 20 décembre 2026, 18 h 37) : les contrôles
   historiques vérifient les 782 paramètres d'origine à l'identique ; les ajouts (Formant, Ladder, Morph, Diode) sont en
   fin de registre et vérifiés à part ; total attendu = 782 + ajouts déclarés ; jamais de registre simulé ; inventaire des
-  contrôles touchés validé par Claude avant mesure.
+  contrôles touchés validé par Claude avant mesure. Exception (« Oui, avec preuves (Recommandé) ») : un choix non
+  automatisable peut recevoir de nouveaux choix en fin de liste, numéros, noms et défauts existants inchangés, avec
+  preuve que les anciens états, presets et morceaux relisent le même choix.
 - **Défauts du code neuf** (« Oui, corriger et règle permanente (Recommandé) », 20 décembre 2026) : un défaut de ton propre
   code neuf, dans les fichiers de la liste fermée en cours, se corrige sans arrêt, sans modifier aucun critère, seuil, test
   préexistant, témoin ou fichier hors liste ; consigne au rapport le constat, la cause, la correction et la nouvelle mesure
