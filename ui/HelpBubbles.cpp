@@ -428,7 +428,10 @@ const std::vector<Text>& texts() {
   return t;
 }
 
+#include "ui/u1/ScenePathsHelp.inc"
 const Text* find(const juce::String& ref) {
+  if (ref.startsWith("ui.paths."))
+    for (const auto& t : pathTexts) if (ref == t.ref) return &t;
   static const std::unordered_map<std::string, const Text*> byRef = [] {
     std::unordered_map<std::string, const Text*> m;
     for (const auto& t : texts()) m.emplace(t.ref, &t);

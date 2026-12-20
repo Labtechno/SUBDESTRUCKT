@@ -185,7 +185,11 @@ def scope(src, stage):
 
 if __name__ == '__main__':
     args=list(map(Path,sys.argv[2:]))
-    if sys.argv[1]=="cpu":
+    if sys.argv[1]=="ui":
+        build, dest = args
+        dest.mkdir()
+        subprocess.run([build/"trajets_Interface", dest.resolve()], check=True)
+    elif sys.argv[1]=="cpu":
         args[0].mkdir()
         cpu(*args)
     else:

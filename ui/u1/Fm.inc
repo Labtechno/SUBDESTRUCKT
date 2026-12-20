@@ -168,10 +168,13 @@ inline void badges(G& g,R r) {
   }
 }
 
+#include "ui/u1/ScenePaths.inc"
+
 // Les deux paramètres sont ouverts ensemble avant la première écriture.
 // Le déplacement ne pilote jamais l'activation ni la sourdine.
 class MixStage final : public juce::Component, public help::Provider {
   UiContext& ctx;
+  PathStrip& paths;
   int held=-1;
   bool dragging=false;
   Stage::Position pointer{};
@@ -187,7 +190,8 @@ class MixStage final : public juce::Component, public help::Provider {
       auto read=[&](P id) {
         const auto base=ctx.proc.parameters().base(idx(id));
         if(dragging && held==i) return base;
-        return FlowReader::publishedValue(ctx.proc.telemetry(),idx(id),base,live);
+        const auto previous=hasImage?(id==panIds[i]?requested[i].pan:requested[i].level):base;
+        return FlowReader::sceneValue(ctx.proc,i,idx(id),base,previous,paths.revision,live);
       };
       values[i]={read(panIds[i]),read(levels[i])};
     }
@@ -197,9 +201,15 @@ class MixStage final : public juce::Component, public help::Provider {
   // An audio block may have arrived after the last actual paint.
   Stage::Layout hitLayout() const { return hasImage?painted:layout(); }
  public:
-  explicit MixStage(UiContext& c):ctx(c) { setComponentID("u1.fm.stage"); setTitle("STAGE"); }
+  MixStage(UiContext& c,PathStrip& strip):ctx(c),paths(strip) {
+    setComponentID("u1.fm.stage"); setTitle("STAGE");
+    paths.geometry=[this]{return geometry();};
+    paths.position=[this]{return positions()[paths.selected];};
+    paths.invalidate=[this]{repaint();};
+  }
   ~MixStage() override { finish(); }
   void refresh() {
+    if(held>=0 && paths.data.has(held)) finish();
     const auto now=positions();
     for(int i=0;i<4;++i)
       if(now[i].level!=requested[i].level || now[i].pan!=requested[i].pan) {
@@ -218,10 +228,18 @@ class MixStage final : public juce::Component, public help::Provider {
   void visibilityChanged() override { if(!isShowing()) { finish(); hasImage=false; } }
   void mouseDown(const juce::MouseEvent& e) override {
     finish();
-    if(e.mods.isLeftButtonDown()&&!e.mods.isPopupMenu())
+    paths.refresh();
+    if(e.mods.isLeftButtonDown()&&!e.mods.isPopupMenu()) {
+      if(paths.armed) { paths.begin({e.position.x,e.position.y}); return; }
       held=Stage::hit(hitLayout(),{e.position.x,e.position.y});
+      if(held>=0 && paths.data.has(held)) held=-1;
+    }
   }
   void mouseDrag(const juce::MouseEvent& e) override {
+    if(paths.penDown) {
+      if(getLocalBounds().contains(e.getPosition())) paths.sample({e.position.x,e.position.y});
+      return;
+    }
     if(held<0 || (!dragging && e.getDistanceFromDragStart()<3)) return;
     auto geom=geometry();
     const float prior=ctx.proc.parameters().base(idx(panIds[held]));
@@ -239,10 +257,19 @@ class MixStage final : public juce::Component, public help::Provider {
     if(level && level->base()!=m.level) level->during(m.level);
     repaint();
   }
-  void mouseUp(const juce::MouseEvent&) override { finish(); repaint(); }
+  void mouseUp(const juce::MouseEvent& e) override {
+    if(paths.penDown) {
+      if(getLocalBounds().contains(e.getPosition())) paths.sample({e.position.x,e.position.y});
+      paths.close();
+    }
+    finish(); repaint();
+  }
+  bool keyPressed(const juce::KeyPress& k) override { return paths.penKey(k); }
   bool helpAt(juce::Point<int> p,help::Lang lang,help::Spot& s) const override {
     auto balls=hitLayout();
     int n=Stage::hit(balls,{float(p.x),float(p.y)});
+    if(paths.armed) { s.ref="ui.paths.pen";return true; }
+    if(n>=0 && paths.data.has(n)) { s.ref="ui.paths.lock";return true; }
     auto you=geometry().listener();
     if(n>=0) {
       auto b=balls[n];
@@ -285,6 +312,7 @@ class MixStage final : public juce::Component, public help::Provider {
     text(g,{int(c.x+radius)-12,int(c.y),12,19},"R",10,silver,true);
     text(g,{14,getHeight()-46,94,15},"BACKSTAGE",9,silver,true);
     drawListener(g,st);
+    paths.render(g,st);
     painted=layout();
     hasImage=true;
     const auto& balls=painted;
@@ -501,6 +529,7 @@ struct Role {
 class Page final : public OpticalDisplay, public help::Provider {
   UiContext& ctx;
   wtpage::LocalTabs tabs{false,true},views{true,true};
+  PathStrip paths;
   MixStage stage;
   Capture capture;
   Group controls;
@@ -528,10 +557,13 @@ class Page final : public OpticalDisplay, public help::Provider {
     void componentMovedOrResized(bool,bool) override {}
   } visibility{*this};
  public:
-  explicit Page(UiContext& c) : OpticalDisplay("FM","Telemetry.fmScope, noteHz and engineRate"),ctx(c),stage(c),network(c) {
+  explicit Page(UiContext& c) : OpticalDisplay("FM","Telemetry.fmScope, noteHz and engineRate"),ctx(c),paths(c),stage(c,paths),network(c) {
     setComponentID("u1.fm"); setTitle("FM");
     addAndMakeVisible(tabs); addAndMakeVisible(views); addAndMakeVisible(network);
     addChildComponent(stage);
+    addChildComponent(paths);
+    paths.setExplicitFocusOrder(4);
+    stage.setMouseClickGrabsKeyboardFocus(false);
     network.neural().fmLayer=[this](G& g,bool front){ drawGraph(g,front); };
     tabs.onChange=[this](int n){ select(n); };
     views.onChange=[this](int n){modes[sub]=n; repaint(wave);};
@@ -587,6 +619,7 @@ class Page final : public OpticalDisplay, public help::Provider {
     addChildComponent(c); c.setVisible(sub==page);
   }
   void finish() {
+    paths.cancel();
     stage.finish();
     network.cancelGestures();
     for(auto& c:controls) {
@@ -612,7 +645,7 @@ class Page final : public OpticalDisplay, public help::Provider {
     finish();
     sub=n; dirty=true;
     tabs.setCurrent(n); views.setCurrent(modes[n]);
-    network.setVisible(!sub); stage.setVisible(sub==2);
+    network.setVisible(!sub); stage.setVisible(sub==2); paths.setVisible(sub==2);
     for(auto& c:controls) c->setVisible(pageFor(asBound(c.get())->boundId())==sub);
     if(ctx.relayout) ctx.relayout();
     resized(); refresh(); repaint();
@@ -670,6 +703,7 @@ class Page final : public OpticalDisplay, public help::Provider {
   }
   void refresh() {
     if(!isShowing()) return;
+    paths.refresh();
     if(sub==2) stage.refresh();
     const auto damage=capture.update(ctx,wave,modes[sub]);
     if(!damage.isEmpty()) repaint(damage);
@@ -679,14 +713,27 @@ class Page final : public OpticalDisplay, public help::Provider {
     const auto mod=ctx.proc.currentMod();
     const float note=ctx.watch.live()?ctx.proc.telemetry().noteHz.load():0.f;
     if(note!=pitchHz) { pitchHz=note; if(sub==1)repaint(pitches); }
-    if(!dirty && params==state.params && routes==state.routes && mod==state.mod && bankId==state.bank) {
+    if(!dirty && paths.data==state.paths && params==state.params && routes==state.routes && mod==state.mod && bankId==state.bank) {
       if(!sub) network.refresh();
       return;
     }
     dirty=false;
     state.params=params; state.routes=routes; state.bank=bankId; state.mod=mod;
     bank=resolveBank(bankId);
-    useful=computeRandomContext(state);
+    state.paths=paths.data;
+    auto presentation=state;
+    for(int i=0;i<4;++i) {
+      const bool locked=state.paths.has(i);
+      if(locked)
+        for(auto point:state.paths.loops[i])
+          presentation.params[levels[i]]=std::max(presentation.params[levels[i]],point.level/32768.f);
+      for(auto id:{levels[i],panIds[i]}) {
+        auto& props=control(id)->getProperties();
+        if(locked) props.set("u1FmHelp","ui.paths.base");
+        else props.remove("u1FmHelp");
+      }
+    }
+    useful=computeRandomContext(presentation);
     if(!sub) {
       for(int i=1;i<=4;++i) for(int j=1;j<=4;++j) {
         const int slot=routeSlot(i,j);
@@ -723,17 +770,18 @@ class Page final : public OpticalDisplay, public help::Provider {
   int required(int w) const {
     const bool stack=w<1330;
     if(!sub) return 775+(stack?740:0)+(w<706?220:0);
-    return 401+(stack?364:0)+374*((4+columns(w)-1)/columns(w));
+    return 401+(stack?364:0)+374*((4+columns(w)-1)/columns(w))+(sub==2 && w<600?32:0);
   }
   void resized() override {
-    if(getWidth()<600 || getHeight()<500) return;
+    if(getWidth()<(sub==2?572:600) || getHeight()<500) return;
     auto r=getLocalBounds().reduced(2,0);
     tabs.setBounds(r.removeFromTop(30)); r.removeFromTop(7); r.removeFromBottom(4);
     const bool stack=getWidth()<1330;
     const int extra=std::max(0,getHeight()-required(getWidth()));
     const int topHeight=(sub?358:734)+(stack?extra/2:extra);
     const int width=stack?r.getWidth():std::min(r.getWidth()-708,(r.getWidth()-6)*700/1414);
-    left=r.withWidth(width).withHeight(topHeight);
+    const int stripExtra=sub==2?18+(width<596?32:0):0;
+    left=r.withWidth(width).withHeight(topHeight+stripExtra);
     right=stack?r.withY(left.getBottom()+6).withHeight(topHeight+(!sub && getWidth()<706?220:0))
                :r.withLeft(left.getRight()+6).withHeight(topHeight);
     wave=right.reduced(18,0).withTrimmedTop(52).withHeight((sub?284:296)+topHeight-(sub?358:734));
@@ -754,11 +802,14 @@ class Page final : public OpticalDisplay, public help::Provider {
       const auto widthStage=std::min(466,left.getWidth()-208);
       stage.setBounds(left.getX()+std::min(36,left.getWidth()-widthStage-198),left.getY()+52,widthStage,284);
       grain={stage.getRight()+12,stage.getY(),170,284};
+      paths.setBounds(left.getX()+12,stage.getBottom()+4,left.getWidth()-24,stripExtra+14);
       control(P::FmCharMaster)->setBounds(grain.getX()+14,grain.getY()+18,142,176);
     }
     const int cols=columns(getWidth()),cell=(r.getWidth()+4)/cols;
     for(int i=0;i<4;i++) {
-      const auto b=card[i]=R(r.getX()+(i%cols)*cell,right.getBottom()+6+(i/cols)*374,cell-4,370);
+      const bool compact=sub==2 && i<cols;
+      const int y=right.getBottom()+6+(i/cols)*374+(stack?0:stripExtra)-(sub==2&&!compact?18:0);
+      const auto b=card[i]=R(r.getX()+(i%cols)*cell,y,cell-4,compact?352:370);
       auto set=[&](P p,int x,int y,int w=64,int h=74) {
         control(op(i,p))->setBounds(b.getX()+(b.getWidth()-352)/2+x,b.getY()+y,w,h);
       };
@@ -769,6 +820,12 @@ class Page final : public OpticalDisplay, public help::Provider {
         set(P::Op1Coarse,140,156); set(P::Op1Fine,206,156); set(P::Op1Offset,272,156);
         set(P::Op1Wave,16,276,170,52); set(P::Op1WtX,200,266); set(P::Op1WtY,272,266);
       } else {
+        if(compact) {
+          set(P::Op1Mode,8,54,160,84); set(P::Op1Ac,168,54,100,84); set(P::Op1Char,276,65);
+          set(P::Op1PhaseMode,8,157,122,82); set(P::Op1Sync,132,157,96,82); set(P::Op1Enable,236,157,100,82);
+          set(P::Op1Level,16,270); set(P::Op1Pan,96,270); set(P::Op1Mute,182,258,100,84);
+          continue;
+        }
         set(P::Op1Mode,8,64,160,84); set(P::Op1Ac,168,64,100,84); set(P::Op1Char,276,78);
         set(P::Op1PhaseMode,8,168,122,82); set(P::Op1Sync,132,168,96,82); set(P::Op1Enable,236,168,100,82);
         set(P::Op1Level,16,280); set(P::Op1Pan,96,280); set(P::Op1Mute,182,268,100,84);
@@ -1003,14 +1060,21 @@ class Page final : public OpticalDisplay, public help::Provider {
       text(g,grain.withTrimmedTop(217).withHeight(18),"All at 0: no grain added.",10,muted,false,true);
     }
     auto note=left.reduced(12,0).withTrimmedTop(337).withHeight(18);
-    text(g,note,sub==1?"On a line: harmonic. Between lines: metallic. Dotted: no effect here.":
-         "Drag an operator closer for more level, left or right to pan. Drag from backstage to bring it in.",10,muted,false,true);
+    if(sub==1) text(g,note,"On a line: harmonic. Between lines: metallic. Dotted: no effect here.",10,muted,false,true);
+    else {
+      text(g,grain.withTrimmedTop(242).withHeight(16),"A path can raise LVL",10,ink,true,true);
+      text(g,grain.withTrimmedTop(258).withHeight(16),"even from zero.",10,ink,true,true);
+    }
     for(int i=0;i<4;i++) {
       const auto b=card[i];
       plate(b,name(i),roles[i].caption);
-      section(b,47,sub==1?"TUNING":"INTERACTIONS");
+      const bool compact=b.getHeight()==352;
+      section(b,compact?36:47,sub==1?"TUNING":"INTERACTIONS");
       if(sub==1) section(b,239,"SOURCE");
-      else {section(b,149,"START");section(b,249,"TO THE MIX");}
+      else {
+        section(b,compact?139:149,"START");
+        section(b,compact?240:249,state.paths.has(i)?"TO THE MIX  /  PATH  /  PAN + LVL BASE STORED":"TO THE MIX");
+      }
     }
   }
 };
