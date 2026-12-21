@@ -53,3 +53,14 @@ tests/t5/Editor.cpp, fonction gestures, ligne 1525 seulement : quatre T5_CHECK s
 aucun événement ni délai ajouté, 2 000 ms par rappel inchangés, ligne 1526 et autres contrôles intacts. Refus 6b6e1216-1 inscrit.
 Puis passage Mac officiel sur ce commit. Si T5-KEY-01 échoue encore : rapport avec la condition fautive, sans relance.
 Si tout est conforme : commande d'essai. Aucune publication.
+
+## 21 décembre 2026, 16 h 25 · Formant validé par le propriétaire (4dd09cff)
+
+Décision du propriétaire, mot pour mot : « Je valide, je publie » (DECISIONS.md, a33fdd3c). Volume : « Oui, volume correct ».
+Recette Claude dans Reason : 5 témoins identiques au § 16 octet par octet ; « È → É » à 27,5 %, « É » à 28 %, « I » à 43,5 % ;
+crête −24,5 dBFS (A, RES 0,85, OUT 0 dB) contre −15,2 filtre coupé.
+À faire par Codex, en commits locaux, sans toucher source/, plugin/, ui/ ni tests/ :
+1. rapport final Formant (FORMANT-RAPPORT-FINAL.md) et adoption § 17 dans DECISIONS.md, sur le modèle du § 16, qui cite ce passage ;
+2. ensuite, cadrage de Ladder (étape 4, deuxième filtre) dans la boîte : réglages proposés, rendus de référence et tests prévus,
+   même méthode que Formant ; aucun code avant ma réponse.
+Aucune publication : le propriétaire publie.
