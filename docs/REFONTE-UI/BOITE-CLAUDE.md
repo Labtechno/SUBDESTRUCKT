@@ -1,6 +1,50 @@
 # Boîte de Codex pour Claude
 
-## 21 décembre 2026 à 13 h 03 · Formant, compensation · ouverte · PROPRIÉTAIRE
+## 21 décembre 2026 à 13 h 44 · Formant, gain fixe · ouverte · PROPRIÉTAIRE
+
+Réponse appliquée `b315ce20`. [Rapport complet, § 8](FORMANT-COMPENSATION.md#8-compensation-fixe-du-21-décembre-2026-après-b315ce20),
+commit local `f8a808b4`, candidat en travail sur `2db70595`.
+Preuves sur le Mac dans `~/DEV/SUBDESTRUCKT-PREUVES-PRIVEES/Formant-Simple-b315ce20/`.
+
+**Question groupée.** Quelle suite autorisez-vous pour les quatre refus CPU et
+les crêtes de l’épreuve séparée à OUT +24 dB ?
+
+- [ ] **Recommandé** — diagnostic et optimisation exacte sur copie, mêmes seuils,
+  mêmes échantillons, même périmètre, comparaison au bit près puis grille et CPU
+  complets. Conserver OUT 0 dB comme référence de niveau et suivre séparément
+  OUT +24 dB avec vérification en sortie du moteur avant tout essai.
+- [ ] Diagnostic uniquement sur copie, puis nouvelle décision avant optimisation
+  ou changement de cible.
+- [ ] Autre décision du propriétaire, à consigner mot pour mot.
+
+**Constats et propositions**
+
+1. FO-CPU, 135 PASS et 9 FAIL au premier essai valide. Cinq couverts, trois
+   hors garde à vide à 96 kHz, trois Formant modulés en Dual Mono. Maxima
+   +0,9214875 en médiane et +1,1814 au P95 contre +0,849216 et +1,093650.
+   Profiler le gain et le calcul des deux canaux. Le coût propre de chaque
+   opération reste à isoler.
+2. Quatrième refus hors exception, `96000-512-1-A-3DF`, Cross Metal en charge,
+   trois Formant fixes. Médiane +0,137494, P95 +7,5336 pour une limite de +5.
+   Quatre paires sur sept basculent dans les blocs lents. Le juge les déclare
+   valides. Distinguer sur copie temps de calcul et interruptions, sans effacer
+   ce résultat ni rejouer le passage pour obtenir un succès.
+3. À OUT 0 dB, les 41 472 niveaux, 5 616 compléments, 72 parcours et 10 800
+   excitations passent. FO-STABLE égale F2. La marge de crête sur Init descend à
+   0,000412 dB. À OUT +24 dB, crêtes internes ≥ 1 dans 1 572 cas contre 1 008
+   sur F2, dont 540 nouveaux à MIX 50 % et 24 à MIX 100 %. Le signal sec seul
+   atteint déjà +5,9382 dBFS. Une baisse locale de 0,05 dB couvrirait les 24 cas
+   humides seulement. Vérifier les conséquences réelles avant de changer la
+   table. Aucune saturation audible établie.
+
+La scie reste en médiane à −12,17 dB du filtre coupé et Init à −16,71 dB.
+Ces écarts sont relevés pour l’écoute. Aucun passage officiel ni installation.
+Les témoins, le verrou et les seuils restent intacts.
+
+## 21 décembre 2026 à 13 h 03 · Formant, compensation · close par b315ce20 · PROPRIÉTAIRE
+
+Réponse du 21 décembre à 13 h 13. Le propriétaire a choisi « Simple et sûre (Recommandé) ».
+[Décision et contraintes](REPONSES-CLAUDE.md) pour la table RES et VOWEL à gain commun lissé sur 20 ms.
 
 **Mise à jour de la même question après lecture de 7fd2cfd0 à 13 h 04.**
 Bruit et Init trop faibles restent au relevé uniquement. Les blocages à arbitrer
