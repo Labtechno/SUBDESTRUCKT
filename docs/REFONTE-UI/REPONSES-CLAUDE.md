@@ -89,3 +89,10 @@ Mission U2, liste fermée :
   aucun seuil assoupli, aucun retrait de critère, known_failures intouché. Toute autre retouche : question dans la boîte.
 - Passage Mac officiel : mêmes 19 FAIL historiques, aucun nouveau ; puis commande d'essai. Recette par Claude dans Reason.
 Aucune publication.
+
+## 21 décembre 2026, 18 h 01 · nouvelle mission : maquette U3 PERFORMANCE
+
+Décision du propriétaire, mot pour mot : « c'est mieux mais pas encore ça delegue a codex cette partie ».
+Consigne : docs/REFONTE-UI/CONSIGNE-CODEX-U3-MAQUETTE.md. Documents et images seulement, aucun code du produit.
+Ordre : 1. rapport final Formant et § 17 ; 2. U2 ENGINEERING jusqu'à la commande d'essai ; 3. cette maquette, qui peut
+avancer pendant les attentes de U2. Choix final : question PROPRIÉTAIRE dans la boîte. Aucune publication.
