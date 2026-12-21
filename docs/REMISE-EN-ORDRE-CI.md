@@ -1406,3 +1406,15 @@ optimisation, sans approximation ni changement de table, sur les deux canaux
 et les parcours de modulation. Refaire grille, témoins et 144 cas FO-CPU
 intégraux, mêmes seuils et garde 0d9a4751. OUT 0 dB reste la référence,
 OUT +24 dB en relevé séparé. Aucun changement de protocole ou de témoin.
+
+### Formant · T5-KEY-01 · déclaration avant le passage de diagnostic
+
+Le 21 décembre 2026 à 15 h 16, décision du propriétaire « Oui, couper en 4 (Recommandé) »
+(journal `2bba9213`). Dans `tests/t5/Editor.cpp`, fonction `gestures`, seule
+la ligne 1525 de `6b6e1216` est décomposée. Sous le même identifiant T5-KEY-01,
+quatre appels successifs à T5_CHECK distinguent la présence du menu, le traitement
+d’Échap, le premier rappel et le second. Même ordre et arrêt au premier faux.
+Aucun événement supplémentaire. Chaque rappel garde son délai de 2 000 ms.
+La vérification suivante de la fermeture du menu, du focus et de l’état reste
+intacte. Aucun retrait de critère. Le refus 6b6e1216-1 reste au registre.
+Un seul passage officiel sur le commit de diagnostic.

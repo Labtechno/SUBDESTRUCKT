@@ -1522,7 +1522,10 @@ bool gestures(Fixture& f, Pointer& mouse) {
   const auto beforeList = f.p.snapshotState();
   mouse.start(rate, rate.getLocalBounds().toFloat().getCentre());
   mouse.press();
-  T5_CHECK(Comp::getCurrentlyModalComponent() && key(f, Key::escapeKey) && flushEvents() && flushEvents());
+  T5_CHECK(Comp::getCurrentlyModalComponent());
+  T5_CHECK(key(f, Key::escapeKey));
+  T5_CHECK(flushEvents());
+  T5_CHECK(flushEvents());
   T5_CHECK(!Comp::getCurrentlyModalComponent() && rate.hasKeyboardFocus(false) && f.p.snapshotState() == beforeList);
   T5_CHECK(cancelList(f, rate, Key::returnKey) && cancelList(f, rate, Key::spaceKey));
   T5_CHECK(key(f, Key::rightKey) && f.p.parameters().base(idx(Id::TensorTimingDivision)) == 4.f);
