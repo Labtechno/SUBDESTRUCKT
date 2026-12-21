@@ -1350,3 +1350,14 @@ Consigner les sorties au-delà de ±3 dB et les crêtes séparément de la grill
 Pour VOWEL, SHIFT et RES, variations isolées puis simultanées par changement de
 paramètres et MATRIX, imposer mouvement réel, référence indépendante, pente et
 bornes FO-GLISSE. Contre-épreuves en mémoire sur la copie des échantillons.
+
+### Compensation Formant · décision 7fd2cfd0 avant reclassement
+
+Décision de Claude par délégation le 21 décembre 2026 à 12 h 44, récupérée à 13 h 04
+après la grille. Pour bruit blanc et Init complet, « la borne basse devient un relevé
+sans arrêt ». Conserver les résultats initiaux. Reclasser chaque ligne de la campagne
+déjà terminée sans réexécuter le produit. Dans Bandes.cpp et Rendus.cpp, garder les
+écarts au filtre coupé et à Multimode, marquer les observations basses. Bloquants
+inchangés pour la crête, le plafond +6 dB, le modèle et la dent de scie à ±3 dB.
+Archiver les deux écarts pour tous les identifiants et leurs extrêmes. Aucune
+modification du produit ni du verdict FO-STABLE ou FO-CPU.

@@ -2,17 +2,22 @@
 
 ## 21 décembre 2026 à 13 h 03 · Formant, compensation · ouverte · PROPRIÉTAIRE
 
-Rapport local `b93b1704`, [§ 6 et relevé des dix FAIL CPU](FORMANT-COMPENSATION.md#6-grille-complète-du-21-décembre-2026-après-de336750).
-Base `0d9951ae`, décisions `425871b7` et `892b4f3e`. Candidat non livré, fichiers en travail.
+**Mise à jour de la même question après lecture de 7fd2cfd0 à 13 h 04.**
+Bruit et Init trop faibles restent au relevé uniquement. Les blocages à arbitrer
+sont les crêtes, FO-STABLE et le coût CPU. Voir le § 7 du rapport pour les deux
+distributions. Les 3 594 FAIL sur 41 472 mesures de niveau sont tous des crêtes Init.
+
+Rapport local `b93b1704` (devenu `1cf136ac` après rebasage), [§ 6 et relevé des dix FAIL CPU](FORMANT-COMPENSATION.md#6-grille-complète-du-21-décembre-2026-après-de336750).
+Base `0d9951ae`, décisions `425871b7`, `892b4f3e` et `7fd2cfd0`. Candidat non livré, fichiers en travail.
 Empreintes et détail des 41 472 comparaisons sur le Mac dans
 `~/DEV/SUBDESTRUCKT-PREUVES-PRIVEES/Formant-Compensation-de336750/`.
 
 **Question groupée à transmettre au propriétaire.** Quelle suite autorisez-vous pour
-la compensation de Formant, sachant que le même gain ne peut satisfaire les trois
-entrées et que les crêtes et le coût doivent aussi être corrigés ?
+la compensation de Formant afin de maîtriser les crêtes et le coût, en gardant
+la dent de scie dans sa cible et les écarts bas en observation ?
 
-- [ ] Étudier sur copie une compensation tenant compte du signal et des crêtes,
-  avec profilage CPU, puis soumettre la méthode avant tout changement du produit (recommandé).
+- [ ] Étudier sur copie la marge de gain disponible avant les crêtes et profiler
+  le CPU, puis soumettre la méthode avant tout changement du produit (recommandé).
 - [ ] Conserver le réglage actuel de F2 sans compensation et suspendre ce chantier.
 - [ ] Définir d’autres priorités avant une nouvelle étude.
 
@@ -23,8 +28,8 @@ entrées et que les crêtes et le coût doivent aussi être corrigés ?
    RES 0,85, Dual Mono, SPREAD 0,5, 96 kHz High, il faudrait relever le bruit de
    9,40 dB, mais il reste seulement 4,00 dB de marge sur la dent de scie. Les plages
    de gain sont disjointes dans 501 paires bruit / scie et 1 806 paires Init / scie.
-   Étudier un facteur commun aux deux canaux qui tienne compte de l’entrée réelle,
-   en vérifiant le timbre, les silences, la pente et les attaques.
+   Ces observations restent à l’appréciation de Claude et du propriétaire à l’écoute.
+   Ne pas chercher à les corriger automatiquement.
 2. Crêtes et stabilité. 3 594 crêtes Init ≥ 0 dBFS, jusqu’à +4,895 dBFS au module.
    Même constat sur 52 des 72 parcours de notes malgré des transitions conformes.
    Le gain amplifie également les excitations. Les 12 FO-STABLE moteur dépassent

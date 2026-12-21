@@ -386,3 +386,61 @@ restent suspendus. Aucun résultat de la version précédente ne valide ce candi
 La [question groupée](BOITE-CLAUDE.md) porte sur les incompatibilités de niveau,
 les crêtes, la stabilité moteur et le coût CPU. Les vérifications indépendantes
 peuvent se poursuivre pendant la relecture.
+
+## 7. Verdict en vigueur après réception de 7fd2cfd0 · 21 décembre 2026 à 13 h 04
+
+**37 878 PASS et 3 594 FAIL sur les 41 472 comparaisons de la grille.**
+Le § 6 décrit le premier classement. La décision de 12 h 44 a été récupérée après
+la campagne, lors du relevé de la boîte de Claude. Elle retire uniquement le caractère
+bloquant des niveaux bas du bruit et d’Init. La question groupée du 21 décembre à 13 h 03
+reste ouverte pour les crêtes, la stabilité moteur et le CPU.
+
+Après déclaration dans les deux registres, recalcul ligne par ligne sur les mêmes
+échantillons déjà mesurés. Pas de nouvelle tentative. Les cinq fichiers en travail
+avaient les mêmes empreintes après le pull. Les contrôles de niveau de Bandes.cpp
+et Rendus.cpp ont ensuite été alignés sur cette lecture et vérifiés à la compilation.
+Aucun changement des deux fichiers DSP.
+
+| Entrée | PASS | Dont sous Multimode −6 dB, pour information | FAIL |
+|---|---:|---:|---:|
+| Dent de scie | 13 824 | Sans objet | 0 |
+| Bruit blanc | 13 824 | 1 101 | 0 |
+| Init complet | 10 230 | 6 666 | 3 594 |
+
+Aucun dépassement du plafond RMS. Les 3 594 FAIL sont des dépassements de la
+borne de crête au module. Les douze échecs de stabilité moteur et les six échecs CPU
+hors garde sont distincts et restent bloquants. Les incompatibilités du § 6.2
+expliquent les relevés. Elles ne constituent plus des refus à elles seules.
+
+### Distribution des niveaux
+
+Écarts en dB, RMS Formant compensé moins RMS de la référence. Chaque ligne vaut
+pour les trois emplacements WT, FM et GLOBAL. L/D0 signifie Linked et Dual Mono
+à SPREAD nul. D0,5 et D1 désignent Dual Mono à SPREAD 0,5 et 1.
+
+| Entrée | Référence | Extrême | Écart | kHz et qualité | Voyelle, MIDI, RES, stéréo |
+|---|---|---|---:|---|---|
+| Bruit | Coupé | Min | −26,689452 | 96 High | È, 72, 0,85, L/D0 |
+| Bruit | Coupé | Max | +1,298422 | 48 Eco et Normal | O, 72, 0,85, L/D0 |
+| Bruit | Multimode | Min | −16,059270 | 48 Eco et Normal | È, 72, 0,85, L/D0 |
+| Bruit | Multimode | Max | +11,205977 | 96 High | A, 36, 0,20, D1 |
+| Init | Coupé | Min | −12,637989 | 44,1 et 88,2 High | OU, 72, 0,85, L/D0 |
+| Init | Coupé | Max | +0,780418 | 48 Eco et Normal | OU, 60, 0,85, D0,5 |
+| Init | Multimode | Min | −15,605078 | 44,1 et 88,2 High | OU, 72, 0,85, L/D0 |
+| Init | Multimode | Max | +0,573275 | 96 High | OU, 60, 0,20, D0,5 |
+
+Toutes les lignes sont disponibles sur le Mac dans
+`~/DEV/SUBDESTRUCKT-PREUVES-PRIVEES/Formant-Compensation-de336750/grille-7fd2cfd0.csv`,
+SHA-256 `2f2ab71aa672b4081d9a15b31a949a6e7ba276f4d92e6fa2617ff888a09bbd91`.
+Colonnes offDelta et vsMulti pour les deux écarts, verdict892b4f3e et verdict7fd2cfd0
+pour les deux lectures. Qualité 0/1/2 = Eco/Normal/High, voyelle 0 à 7 = A, È, É, I, U, EU, O, OU.
+Le relevé ne préjuge pas de l’écoute du propriétaire.
+
+### Contrôle indépendant pendant la relecture
+
+Le banc historique a terminé sur une construction privée sans installation. La série
+de référence (433 fichiers), le dossier audio (201 fichiers) et les quatre variantes
+(433 fichiers chacune) sont conformes aux comparaisons historiques de F2. Le manifeste
+du § 16 reste identique avant et après. Les empreintes avant et après reclassement
+sont dans le sous-dossier privé `controles/`. Seuls les deux bancs de niveau ont
+changé entre ces deux relevés. Le produit reste en travail sans commit de livraison.
