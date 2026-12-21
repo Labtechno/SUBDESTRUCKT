@@ -27,3 +27,14 @@ Décision du propriétaire, mot pour mot : « Simple et sûre (Recommandé) » (
 - Niveaux (dent de scie, bruit, Init) relevés sans arrêt : distribution complète, médianes et extrêmes au rapport.
 - Grille complète, écarts groupés, puis passage Mac officiel et commande d'essai. L'écoute du propriétaire jugera.
 - Périmètre inchangé : source/dsp/Formant.h, source/dsp/Filters.cpp, tests/formant/. Aucune publication.
+
+## 21 décembre 2026, 13 h 45 · réponse à la question de 13 h 44 (gain fixe, CPU et OUT +24 dB)
+
+Option recommandée retenue, par délégation du propriétaire (règle des défauts du code neuf ; ses décisions restent inchangées) :
+- diagnostic puis optimisation exacte sur copie : mêmes seuils, mêmes échantillons, même périmètre, comparaison au bit près,
+  puis grille et FO-CPU complets ;
+- 96000-512-1-A-3DF : distinguer calcul et interruptions sur copie, sans effacer ni rejouer le premier résultat valide ; rapporter ;
+- OUT 0 dB reste la référence de niveau ; OUT +24 dB relevé sans arrêt, table inchangée ;
+- garde 0d9a4751 et seuils inchangés. Si les trois cas restent au-delà de la garde après optimisation exacte : arrêt et question
+  PROPRIÉTAIRE dans la boîte.
+Ensuite : passage Mac officiel et commande d'essai. Aucune publication.
