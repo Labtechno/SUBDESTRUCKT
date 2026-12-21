@@ -71,6 +71,21 @@ Règles de travail en vigueur dans le projet :
   total = historique + ajouts déclarés, sans masque, tolérance, registre simulé ni témoin remplacé. Tu le déclares avant
   mesure dans REMISE-EN-ORDRE-CI et le signales au rapport (fichier, fonction, comptes avant et après, preuve) ; Claude
   vérifie ensuite chaque cas. Tout autre écart, ou une différence non entièrement expliquée par les ajouts : arrêt et question.
+- **Rythme de travail : boîte aux lettres, rapport groupé, travail continu** (« Les 3 règles (Recommandé) »,
+  21 décembre 2026, 12 h 33) :
+  1. Boîte aux lettres. Toute question pour Claude s'écrit dans `docs/REFONTE-UI/BOITE-CLAUDE.md` (date, heure, lot,
+     commit, question, proposition, cases à cocher), commitée localement sans publication. Claude lit ce fichier sur le
+     Mac environ toutes les 30 minutes et répond dans `docs/REFONTE-UI/REPONSES-CLAUDE.md` et dans `DECISIONS.md`,
+     publiés sur la branche. Tu fais `git pull --rebase --autostash` au moins toutes les 15 minutes tant qu'une question
+     est ouverte, et tu reprends dès que la réponse est là. Une question qui relève du propriétaire (goût, écoute,
+     produit, fichier hors liste, publication, exception) porte la mention PROPRIÉTAIRE : Claude la lui pose et recopie sa
+     réponse mot pour mot. Claude n'invente jamais une réponse du propriétaire. Le propriétaire n'a plus à relayer que
+     ses propres décisions ; s'il te dit « Claude a répondu », fais le pull.
+  2. Rapport groupé. Avant toute question, tu exécutes la batterie complète concernée et tu listes tous les écarts
+     d'un coup, chacun avec constat, cause et proposition ; une seule question groupée par arrêt.
+  3. Travail continu. Pendant l'attente, tu avances sur les parties du lot qui ne dépendent pas de la réponse
+     (preuves, bancs, documents, autres contrôles), sans rien mesurer ni livrer qui en dépende, sans publication.
+  Les autres règles restent entières : liste fermée, verrou, DECISIONS mot pour mot, aucune validation inventée.
 
 
 ## Communication
