@@ -97,13 +97,27 @@ juce::MouseEvent eventAt(juce::Component& c,juce::Point<float> pt,juce::Point<fl
           juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,&c,&c,now,start,now,1,dragged};
 }
 
+// 4dfe1b00: retain the 8 centres and 7 midpoints. Probe each side of all
+// 14 internal boundaries with adjacent floats, both at rest and over MATRIX.
 void caption(Rig& r,P type,juce::Component& area) {
   const char* names[]={"A","È","É","I","U","EU","O","OU"};
+  const auto id=vowelFor(type);
+  const auto saved=r.base(id), macro=r.base(P::Macro1);
   auto box=r.control(type).asComponent().getBounds().translated(228,0).withWidth(152);
-  for(int n=0;n<15;++n) {
-    r.set(vowelFor(type),n/14.f);
+  int count=0;
+  auto check=[&](float position,int n,bool effective) {
+    if(effective) {
+      r.set(P::Macro1,position);
+      // Let the 20 ms parameter ramp finish, then read the actual published value.
+      for(int i=0;i<6;++i) r.refresh();
+      VERIFY(r.base(id)==0.f && r.knob(id).shownEffective()==position);
+    } else {
+      r.set(id,position);
+      VERIFY(r.knob(id).shownEffective()<0);
+    }
     auto want=juce::String::fromUTF8(names[n/2]);
     if(n%2) want+=juce::String::fromUTF8(" → ")+juce::String::fromUTF8(names[n/2+1]);
+    if(effective) want="EFF  "+want;
     juce::Image actual(juce::Image::ARGB,152,42,true),expected(actual.createCopy());
     {
       juce::Graphics g(actual);
@@ -113,7 +127,7 @@ void caption(Rig& r,P type,juce::Component& area) {
     {
       juce::Graphics g(expected);
       g.fillAll(juce::Colour(0xffe6eaec));
-      g.setColour(juce::Colour(0xffb6c1ca));
+      g.setColour(juce::Colour(effective?0xff5aa9ff:0xffb6c1ca));
       g.setFont(day::painter().font(14,day::Face::bold,0.f));
       g.drawText(want,expected.getBounds(),juce::Justification::centred,false);
     }
@@ -123,7 +137,43 @@ void caption(Rig& r,P type,juce::Component& area) {
                  <<actual.getPixelAt(x,y).toString()<<" expected "<<expected.getPixelAt(x,y).toString()<<std::endl;
       VERIFY(actual.getPixelAt(x,y)==expected.getPixelAt(x,y));
     }
-  }
+    ++count;
+  };
+  auto sweep=[&](bool effective) {
+    for(int n=0;n<15;++n) check(n/14.f,n,effective);
+    for(int i=0;i<7;++i) {
+      // The exact cutoffs (20*i+1)/140 and (20*i+19)/140 are not binary floats.
+      for(int edge:{1,19}) {
+        const double cut=(20*i+edge)/140.;
+        const float rounded=float(cut);
+        const float left=rounded<cut?rounded:std::nextafter(rounded,0.f);
+        const float right=std::nextafter(left,1.f);
+        VERIFY(left<cut && cut<right);
+        const int before=2*i+(edge==19?1:0);
+        check(left,before,effective);
+        check(right,before+1,effective);
+      }
+    }
+    check(.00714f,0,effective);
+    check(.99286f,14,effective);
+    check(float(14.2857/100.),2,effective);
+    check(float(14.28571429/100.),2,effective);
+  };
+  sweep(false);
+  r.set(id,0);
+  ModRoute route;
+  route.dest=id;
+  route.source=ModSource::Macro1;
+  route.rate=ModRate::Audio;
+  route.depth=1.f;
+  VERIFY(r.p->currentMod().routes.empty() && r.p->modAdd(route).ok);
+  const auto routes=r.p->currentMod().routes;
+  VERIFY(routes.size()==1);
+  sweep(true);
+  VERIFY(r.p->modRemove(routes.front().id).ok);
+  r.set(P::Macro1,macro);
+  r.set(id,saved);
+  VERIFY(count==94 && r.knob(id).shownEffective()<0);
 }
 
 void controls(Rig& r,P id) {
@@ -253,7 +303,7 @@ void processPage(Rig& r) {
     }
   }
   VERIFY(layouts==72);
-  std::cout<<"FO-UI 72 layouts and FULL returns, 45 captions, 18 grips, 4320 idle ticks"<<std::endl;
+  std::cout<<"FO-UI 72 layouts and FULL returns, 282 captions (141 base, 141 EFF), 18 grips, 4320 idle ticks"<<std::endl;
 }
 void performance(Rig& r) {
   const P types[]{P::FltWtType,P::FltFmType,P::FltGlType};

@@ -94,9 +94,13 @@ struct Page final : juce::Component,help::Provider {
   static R vowelBox(R b) { return {b.getX()+357,b.getY()+5,152,42}; }
   static S vowelAt(float position) {
     constexpr const char* names[]={"A","È","É","I","U","EU","O","OU"};
-    const float p=juce::jlimit(0.f,1.f,position)*7.f;
+    // Within 1/140 of the full travel, show only the nearest vowel.
+    // Scale in double to distinguish adjacent floats on either side of a boundary.
+    const double p=double(juce::jlimit(0.f,1.f,position))*7.0;
     const int n=int(p);
-    if(p==float(n))return S::fromUTF8(names[n]);
+    const double fraction=p-n;
+    if(fraction<0.05)return S::fromUTF8(names[n]);
+    if(fraction>0.95)return S::fromUTF8(names[n+1]);
     return S::fromUTF8(names[n])+S::fromUTF8(" → ")+S::fromUTF8(names[n+1]);
   }
   Capture capture;
