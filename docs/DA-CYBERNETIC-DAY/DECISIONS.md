@@ -2875,3 +2875,11 @@ Conséquence appliquée par Claude, selon l'ordre déjà validé (étape 5 aprè
 des quatre filtres sont reportés, sans date ; Formant reste adopté. Le travail passe à l'étape 5, lot U2 ENGINEERING, selon la
 méthode du cadrage du 17 décembre (inventaire, puis maquette validée par le propriétaire, puis code). La consigne de cadrage
 de Ladder donnée à Codex est annulée.
+
+### 21 décembre 2026, 16 h 34 · lot U2 ENGINEERING réduit à l'ordre des pages
+Décision du propriétaire, mot pour mot : « ok parlons de l'onglet ENGINEERING , je veux juste que tool soit le premier onglet de cette catégorie . »
+Question de Claude : « Je reformule. Exemple : vous ouvrez SUBDESTRUCKT et vous cliquez sur le gros onglet ENGINEERING. Aujourd'hui, vous tombez directement sur la page FM NETWORK. Après le changement, TOOLS sera tout à gauche dans la rangée. Sur quelle page voulez-vous tomber quand vous cliquez sur ENGINEERING ? »
+Réponse du propriétaire : « Sur TOOLS (Recommandé) ».
+Conséquence : U2 se limite à ce changement ; l'inventaire et la maquette d'ENGINEERING demandés à 16 h 29 sont annulés.
+Rangée : TOOLS · FM NETWORK · CROSS NETWORK · BANK LAB · SETUP. Ouverture par défaut d'ENGINEERING : TOOLS.
+Adresses d'outils 0 à 9, paramètres, presets, morceaux et automatisation inchangés.

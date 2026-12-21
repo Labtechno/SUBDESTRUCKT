@@ -73,3 +73,19 @@ Ensuite, lot U2 ENGINEERING, étape 1 du cadrage du 17 décembre seulement : inv
 (chaque cadre, commande, paramètre, action, choix multiple avec son nombre d'options, place actuelle), sur le modèle
 de l'inventaire U1, dans docs/REFONTE-UI/. Documents seulement : aucun changement dans source/, plugin/, ui/ ni tests/.
 Puis question dans la boîte pour la maquette. Aucune publication.
+
+## 21 décembre 2026, 16 h 34 · U2 ENGINEERING réduit : TOOLS en premier et ouvert par défaut
+
+Décisions du propriétaire, mot pour mot (DECISIONS.md, même heure) : « je veux juste que tool soit le premier onglet de cette
+catégorie » ; page ouverte en cliquant ENGINEERING : « Sur TOOLS (Recommandé) ».
+L'inventaire U2 demandé à 16 h 29 est annulé. Le rapport final Formant et l'adoption § 17 restent à faire en premier.
+Mission U2, liste fermée :
+- ui/EngineeringView.cpp : rangée des pages dans l'ordre TOOLS, FM NETWORK, CROSS NETWORK, BANK LAB, SETUP ; à l'ouverture
+  d'ENGINEERING sur une nouvelle instance, page TOOLS (section RANDOMIZE en haut, comme aujourd'hui quand on ouvre TOOLS).
+  Si une page ouverte est déjà rétablie depuis un morceau ou une préférence, ce rétablissement reste tel quel.
+- Rien d'autre ne bouge : adresses d'outils 0 à 9 et kPageOf, noms, contenu et disposition des pages, zones de clic,
+  raccourcis, aides, paramètres, presets, morceaux, automatisation. Aucun son modifié.
+- tests/ : seulement les attentes qui fixent l'ordre des pages ou la page d'ouverture, mises à jour en citant cette décision ;
+  aucun seuil assoupli, aucun retrait de critère, known_failures intouché. Toute autre retouche : question dans la boîte.
+- Passage Mac officiel : mêmes 19 FAIL historiques, aucun nouveau ; puis commande d'essai. Recette par Claude dans Reason.
+Aucune publication.
