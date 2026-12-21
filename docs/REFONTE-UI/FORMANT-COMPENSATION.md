@@ -775,3 +775,49 @@ Seules les copies documentaires sont débarrassées des chemins personnels et
 espaces finaux. Aucun second passage, aucune modification du contrôle T5, du
 verrou ou de la barrière. Aucune publication, installation ou commande d’essai.
 Les cinq réexports dans Reason restent à faire après un passage conforme.
+
+## 10. Rapport pour Claude · 21 décembre 2026 · passage Mac conforme
+
+**4dd09cff-1 CONFORME en 1 329 s.** Un seul passage, sur le commit local
+`4dd09cff088f2a42ff0360ff2f6a0ab7adc8e8f7`. Les [705 verdicts](../TENSOR/PASSAGES-MAC/4dd09cff-1/resultats.txt)
+sont identiques à ceux de 447d450e-1, 625f6c5d-1 et 999f8cfd-1.
+686 PASS, les 19 FAIL historiques, aucun absent. Les quatre fichiers de sûreté
+de l’archive sont identiques au § 16, soit 927 comparaisons.
+
+### T5-KEY-01
+
+Décision du propriétaire le 21 décembre à 15 h 16, « Oui, couper en 4 (Recommandé) »
+(journal `2bba9213`). Après le [diagnostic privé](BOITE-CLAUDE.md), seule
+l’ancienne ligne 1525 de `gestures` a changé dans les tests. Les quatre appels
+à T5_CHECK vérifient dans le même ordre la présence du menu, le traitement
+d’Échap puis chacun des deux rappels. Arrêt au premier refus, 2 000 ms par
+rappel, aucun événement ajouté. La vérification suivante du focus et de l’état
+est inchangée. Les 24 contrôles de t5_ui passent, dont T5-KEY-01.
+
+C’est le seul verdict différent de 6b6e1216-1. Le [premier refus](../TENSOR/PASSAGES-MAC/6b6e1216-1/resultats.txt)
+reste inscrit. Sa cause reste inconnue. Le découpage améliore le diagnostic.
+Les arbres source, plugin et ui sont identiques à ceux de 6b6e1216.
+Les résultats privés de niveau et de CPU du § 9 restent applicables, y compris
+les huit FAIL sous garde. SETUP et TOOLS restent au-dessus de la limite
+historique de 2 ms, avec des médianes de 2,87 et 4,21 ms contre 2,92 et
+4,25 ms au § 16.
+
+Empreinte SHA-256 vérifiée de l’archive originale
+`01dc75807cc60380698d4027ca499b02519474800d8b04a047ebd73338401724`.
+Seules les copies documentaires sont nettoyées des chemins personnels et des
+espaces finaux. Aucune publication, installation ou modification du verrou.
+
+### Essai du propriétaire dans Reason
+
+Fermer Reason avant de lancer cette commande dans Terminal.
+
+```sh
+cd ~/DEV/SUBDESTRUCKT && bash tools/local-build/try_workflow_macos.sh --juce-licence=starter --commit=4dd09cff088f2a42ff0360ff2f6a0ab7adc8e8f7
+```
+
+Pour l’écoute, remettre OUT du filtre à 0 dB et MIX à 100 %. Les médianes
+de la scie et d’Init restent respectivement 12,17 et 16,71 dB sous le filtre
+coupé. Le niveau perçu et les raccords entre voyelles restent à juger à
+l’oreille. Il reste à comparer les cinq réexports de Reason au § 16 sur des
+copies de 012, 123, 234, 340 et 401, à 88 200 Hz, tampon 512, 24 bits sans
+dithering. Aucun résultat de recette du nouveau VST3 n’est présumé.
