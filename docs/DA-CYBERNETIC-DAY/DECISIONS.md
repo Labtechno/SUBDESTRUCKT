@@ -2804,3 +2804,16 @@ Constat à soumettre : le nom seul d'une voyelle intermédiaire (È, É, I, U, E
 Question de Claude : « J'ai trouvé un petit défaut d'affichage. Quand vous tournez VOWEL, l'écran du filtre affiche presque toujours un passage, par exemple « A → È » ou « È → É ». Le nom seul d'une voyelle, comme « É », n'apparaît qu'à la valeur exacte, impossible à attraper au bouton. Seuls A (tout à gauche) et OU (tout à droite) s'affichent seuls. Je propose d'afficher le nom seul dès que vous êtes tout près d'une voyelle : par exemple « É » sur une petite zone de chaque côté, puis « É → I » ensuite. Le son ne change pas, seul l'affichage change. Que décidez-vous ? » (option recommandée : « Zone de 5 % de chaque côté de chaque voyelle. Exemple : « É » entre 27,9 % et 29,3 %, puis « É → I ». Petite correction d'affichage, son inchangé. »)
 Réponse du propriétaire : « Nom seul tout près (Recommandé) ».
 Mise en œuvre : pour chaque voyelle k (position k/7 de la course), le nom seul s'affiche quand la position est à moins de 5 % d'un intervalle (1/140 de la course, environ 0,714 %) de k/7 ; A de 0 à 0,714 %, OU de 99,286 à 100 % ; ailleurs « X → Y » sans pourcentage. Affichage seulement : aucun changement du son, de la valeur, de la saisie ni des crans.
+
+### 21 décembre 2026, 9 h 28 · étape 4, écoute du propriétaire guidée par Claude (F2, 625f6c5d)
+Demande du propriétaire : « pour l'ecoute je vais avoir besoin de toi car je travail et je ne peux pas manipuler subdestruckt [...] je peux mettre mon casque [...] prepare moi subdestruckt et a chaque fois que tu as besoind'une validation pose moi une question via questionnaire a coche ». Consigne : « Pense a couper le click (métronome) à chaque ecoute ».
+Réglage d'écoute préparé par Claude : Init, note C2 tenue en boucle, filtre WT Formant, puis BALANCE vers WT seul, RES 0,85, LFO1 vers VOWEL dans MATRIX.
+Réponses du propriétaire :
+- son de départ, voyelle A : « A oui j'entends bien » ;
+- alternance A / I par modulation (demandée par le propriétaire : « alterne entre a et I avec une modulation pour que je fasse la différence ») : « on entend A puis I, mais c'est vraiment lointain c'est peu etre normal » ; après retrait de FM et RES 0,85 : « Plus net, mais trop faible » ;
+- constat de Claude au mesureur de sortie : crête −15,2 dB filtre coupé, −9,7 dB Multimode à RES 0,85, −40,3 dB Formant à RES 0,85, soit environ 25 dB sous le son non filtré ;
+- avec OUT à +24 dB : « Bien : A et I clairs » ;
+- balayage des 8 voyelles par LFO triangle lent : « Oui, ça parle bien » ;
+- SHIFT +12 : « Oui, voix plus petite » ; SHIFT −12 : « Trop sourd ».
+Question de Claude : « À −12, c'est trop sourd. [...] On peut garder ±12 comme décidé [...] Ou on réduit la descente, par exemple de −6 à +12. Que préférez-vous ? » Réponse : « Garder −12 à +12 ».
+Question de Claude : « Le volume : sans compensation, Formant sort environ 25 dB plus bas que le son sans filtre. [...] Je conseille que Formant corrige lui-même son volume pour sonner à peu près aussi fort que les autres filtres. Les voyelles resteraient identiques, seul le niveau monterait. Vous validez ? » Réponse : « Oui, compenser (Recommandé) ».
