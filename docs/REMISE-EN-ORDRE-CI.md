@@ -1265,3 +1265,88 @@ marquent la transaction, applyHistory conserve ce drapeau. Exiger aussi ce compo
 pour une transaction historique puis pour les six ajouts. Propre à la création et au
 chargement du preset, modifié après transaction et annulation, chaque état rétabli
 à l’octet près. Aucune modification du produit ni d’un contrôle historique.
+
+### Formant · compensation, déclaration avant mesure du 21 décembre 2026
+
+Décision « Oui, compenser (Recommandé) » (397a63a4), validation de Claude par délégation
+à 10 h 35 (425871b7). [Règle et grille](REFONTE-UI/FORMANT-COMPENSATION.md) de 6310dd15.
+Avant toute mesure, figer le produit de 20be8e1f, arbre source 21b12fa3500c5198296a26a5c538a0eee950fd4f,
+identique à 625f6c5d et 999f8cfd. Références § 16 et témoins conservés.
+
+- Produit limité à source/dsp/Formant.h et source/dsp/Filters.cpp. Dans tests/formant/run.py,
+  calcul hors ligne des 5 475 entrées et exécution privée. Dans tests/formant/Bandes.cpp,
+  FO-HZ garde les bandes brutes à 0 ±0,1 dB, contributions compensées à G ±0,1 dB et somme
+  multipliée par le seul gain indépendant déclaré. Mêmes bornes sur réponse, glissement et stabilité.
+  Comparer chaque paire filtre coupé / candidat, conserver aussi F2 et Multimode. Trois secondes,
+  RMS stéréo sur les deux dernières, crêtes sur les trois. Dent de scie et bruit blanc déterministe
+  à −18 dBFS crête, dans cet ordre pour chaque configuration, WT puis FM puis GLOBAL.
+  Seuils inclusifs ±3 dB et ±6 dB respectivement, sans écrêtage. Première série à 44 100 Hz Eco,
+  A, MIDI 36, RES 0,20, Linked. Vérifier aussi les limites de gain et la concordance du modèle.
+- Dans tests/formant/Rendus.cpp, prévoir Init WT + FM sur les trois emplacements, ±6 dB,
+  zéro écrêtage, relevés, notes liées et doubles croches à 120 BPM (125 ms), sans clic.
+  Exiger le respect de 1 dB/ms et du lissage de 20 ms, maintien de la dernière hauteur valide
+  pour DRONE et sans note, aucune montée dans les silences. Garder FO-SON, FO-RT, les cinq
+  témoins, FO-UI, FO-CPU et la garde 0d9a4751. Aucun retrait ni remplacement de témoin.
+  Premier cas hors cible, arrêt et rapport avant toute suite ou changement de règle.
+
+### Formant · correction de la borne basse avant reprise de la grille
+
+Le 21 décembre 2026 à 12 h 27, Claude par délégation du propriétaire (journal
+`892b4f3e`) remplace uniquement la référence basse de niveau pour le bruit blanc
+et Init complet WT + FM. Dans `tests/formant/Bandes.cpp` (level) et pour Init dans
+`tests/formant/Rendus.cpp`, exiger simultanément Formant − Multimode ≥ −6 dB,
+Formant − filtre coupé ≤ +6 dB et zéro écrêtage. Multimode part de ses réglages
+d’usine avec seulement le type et RES imposés, sur les mêmes échantillons, même note
+et même fenêtre. Il conserve donc aussi son mode Linked par défaut quand Formant
+est en Dual Mono. Consigner les deux écarts. Dent de scie toujours à ±3 dB du filtre coupé.
+Même ordre de parcours, mêmes signaux et même candidat. Conserver le premier FAIL
+du § 4 du rapport et reprendre la grille au début dans un répertoire distinct.
+Aucun autre changement de critère. Arrêt au premier écart.
+
+### Compensation Formant · grille groupée après de336750, avant mesure
+
+21 décembre 2026. Décision « Les 3 règles (Recommandé) ». Même candidat, mêmes seuils
+425871b7 et 892b4f3e. Dans tests/formant/Bandes.cpp et run.py, garder chaque comparaison
+et chaque verdict, parcourir toutes les configurations même après un FAIL, retourner
+un échec global dès qu'au moins un cas échoue. Toute mesure manquante invalide le bilan.
+12 couples fréquence / qualité, 3 emplacements, 8 voyelles, 4 hauteurs (36 à 72),
+3 RES, Linked et Dual Mono à 3 SPREAD, soit 13 824 cas par entrée. Préserver séparément
+les deux campagnes interrompues. Inclure Init complet, changements de note et maintien
+du gain conformément à 425871b7. Aucune modification du gain, des seuils ni des témoins.
+
+Précision avant Init. Rendus.cpp, FO_INIT, relève la somme stéréo WT + FM du preset
+d’usine par la télémétrie CROSS avant GLOBAL, sans normaliser, note tenue vélocité 100.
+Vérifier à chaque trame les deux contributions, leur somme, le nombre de trames et
+l’absence de perte. Rejouer la même entrée complète à travers chacun des trois
+emplacements isolés. Même fenêtre et même grille que pour le bruit. Contrôle distinct
+des changements de note et de l’absence de note dans le moteur.
+
+FO-GLISSE et FO-HZ, précision avant mesure groupée. Dans Bandes.cpp, ajouter le
+facteur de gain analytique indépendant à la référence brute, y compris le lissage aux
+raccords. Conserver les épreuves brutes. Vérifier les changements liés et toutes
+les 125 ms, la dernière hauteur sous DRONE et la tenue du gain au repos, sur les
+12 couples fréquence / qualité. Comparer les échantillons et leurs différences
+successives aux limites FO-GLISSE, ainsi que la pente à 1 dB/ms. Le constat auditif
+reste réservé au propriétaire. Les crêtes internes ≥ 0 dBFS restent en échec
+même sans preuve d’écrêtage au rendu final.
+
+FO-STABLE, complément de diagnostic groupé. Les douze engineStress ont rencontré
+la borne moteur de −0,01 dBFS avant la fin. Conserver ces FAIL. Dans Bandes.cpp,
+compter tous les dépassements sur les 61 secondes avant de renvoyer le FAIL.
+Examiner séparément une copie passée dans la fonction de sûreté du § 15, sans
+substituer sa sortie à la mesure moteur. Exécuter indépendamment les épreuves module.
+
+FO-CPU, avant campagne sur ce même candidat. Dans tests/formant/run.py, conserver
+cpu_exception et son rejet au-delà des deux maxima sans arrondi. Pour grouper
+la batterie, enregistrer tout rejet de la garde dans failed et le journal brut,
+continuer les autres cas et rendre le verdict global en échec. Aucun essai valide
+rejoué, aucune extension de la liste des exceptions ni changement du chronométrage.
+
+Relevés complémentaires du § 2 sur le même produit. Bandes.cpp, essai distinct
+des sept milieux à SHIFT et KEY nuls et des huit voyelles à SHIFT ±12 et KEY 0,5/1.
+Dent de scie mono dupliquée, mêmes trois secondes, même fenêtre et niveau, RES 0,85,
+Linked, quatre hauteurs et douze couples fréquence / qualité, chaque emplacement.
+Consigner les sorties au-delà de ±3 dB et les crêtes séparément de la grille nominale.
+Pour VOWEL, SHIFT et RES, variations isolées puis simultanées par changement de
+paramètres et MATRIX, imposer mouvement réel, référence indépendante, pente et
+bornes FO-GLISSE. Contre-épreuves en mémoire sur la copie des échantillons.

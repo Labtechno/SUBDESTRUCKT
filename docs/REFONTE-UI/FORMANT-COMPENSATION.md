@@ -136,3 +136,253 @@ adaptation de gain de crête F1 décrite ci-dessus avant le début des travaux ?
 
 - [ ] Oui, valider la règle et le protocole.
 - [ ] Revoir la proposition avant code et mesure.
+
+## 4. Rapport d’arrêt du 21 décembre 2026 · premier écart de niveau
+
+**25 PASS et 1 FAIL sur 26 comparaisons effectuées.** La série s’est arrêtée sur le
+bruit blanc à **−7,341695 dB** du filtre coupé. La borne basse de −6 dB est franchie
+de **1,341695 dB**. Aucune reprise. Aucune autre règle appliquée.
+
+Claude a validé le document initial `6310dd15` (devenu `20be8e1f`) par délégation.
+Le journal `425871b7` ajoute le contrôle ±6 dB et zéro écrêtage sur bruit blanc et Init complet,
+les changements de note et le maintien du gain sans note. Déclaration avant mesure dans
+[le registre](../REMISE-EN-ORDRE-CI.md). Les arbres source de la référence locale,
+de `999f8cfd` et de `625f6c5d` sont identiques. Copie exportée avant modification et
+compilée séparément pour comparer les deux versions sur la même entrée.
+
+### Cas exact
+
+WT, A, MIDI 48 (130,812783 Hz), RES 0,20, Linked, SHIFT, KEY et SPREAD à zéro.
+MIX 100 %, OUT 0 dB, EXCITE coupé. Hôte 44 100 Hz, Eco, module à 88 200 Hz.
+Entrée mono dupliquée, crête −18 dBFS, bruit xorshift32 initialisé à 0x425871b7.
+Trois secondes par entrée. Niveaux efficaces en dBFS sur les deux dernières secondes
+et crête du candidat sur les trois, directement au module avant les protections.
+
+| Entrée | Coupé | Multimode | Formant F2 | Compensé | Crête compensée | Écart au coupé | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Dent de scie | −24,183142 | −24,328307 | −45,830530 | −25,189403 | −14,645070 | −1,006260 | PASS ±3 |
+| Bruit blanc | −22,780838 | −37,688315 | −50,763661 | −30,122534 | −16,460614 | −7,341695 | FAIL ±6 |
+
+Le modèle demande **+20,641127 dB** pour ces deux entrées, loin du plafond de +36 dB.
+Le banc indépendant retrouve le signal F2 multiplié par ce gain, avec une erreur maximale
+de 1,71 × 10⁻¹⁶ en amplitude sur la fenêtre stable. Aucune saturation observée sur cette paire.
+Le filtre brut atténue le bruit de 27,982823 dB et la dent de scie de 21,647388 dB.
+La répartition d’énergie entre les bandes diffère selon la source. À réglages et note fixes,
+la table calibrée sur la dent de scie applique le même gain aux deux. Le modèle respecte donc
+la règle de calcul mais manque la cible sur le bruit. Cette seule paire ne permet pas de
+conclure pour les autres réglages.
+
+### Étendue du relevé privé
+
+Les 24 premiers contrôles couvrent A, MIDI 36, les trois RES, Linked et Dual Mono
+(SPREAD 0,5 / 0 / 1), les deux entrées. La dent de scie passe ensuite à MIDI 48,
+puis le bruit échoue. Le relevé du banc est conservé sous `level-44100-0.txt`.
+SHA-256 `d1ea918a4545cae5df11f3a6ee256641bec60a3076e9529108169aa7bfcdbfeb`.
+
+Candidat local non livré. Modifications du produit dans `Formant.h` et `Filters.cpp`,
+premier banc de niveau dans `Bandes.cpp` et `run.py`. `Rendus.cpp` intact.
+Le reste de la grille, Init complet, changements de note, DRONE, silences, contrôles F1
+et F2 complets, témoins, CPU et passage Mac officiel restent à faire après décision.
+Aucune commande d’essai pour ce candidat. Aucun changement de seuil, de verrou ou de témoin.
+
+## 5. Reprise du 21 décembre 2026 après 892b4f3e · arrêt au cas 92
+
+**91 PASS, 1 FAIL.** Sur bruit blanc, Formant est à **−6,206857 dB de Multimode**.
+L’écart dépasse de 0,206857 dB la limite de 6 dB. Arrêt à la première violation,
+sans autre mesure. Le § 4 et son relevé d’origine restent intacts.
+
+Avant reprise, déclaration dans [le registre](../REMISE-EN-ORDRE-CI.md) et
+[les retraits](../REMISE-EN-ORDRE-RETIRED-CRITERIA.csv). Selon la décision de Claude
+par délégation du propriétaire à 12 h 27, pour le bruit et Init complet, la borne basse
+devient Multimode moins 6 dB, la borne haute reste le filtre coupé plus 6 dB.
+Le banc initialise Multimode aux valeurs d’usine, dont Linked et CUTOFF 1 000 Hz,
+puis impose le type et le même RES que Formant. Chaque filtre reçoit les mêmes échantillons.
+La dent de scie garde ±3 dB du filtre coupé. Les empreintes de Formant.h et Filters.cpp
+sont inchangées depuis le § 4. Le banc a repris au premier cas sur un nouvel export
+de la même référence, sans modifier la règle de gain.
+
+Le précédent cas WT / A / MIDI 48 / RES 0,20 / Linked est repassé à la comparaison 26.
+Sur bruit blanc, Formant à −30,122534 dBFS dépasse Multimode à −37,688315 dBFS de
+7,565781 dB et reste 7,341695 dB sous le filtre coupé. Les deux bornes sont respectées.
+
+### Premier écart de la reprise
+
+WT, A, **MIDI 72** (523,251131 Hz, octave complémentaire prévue au § 2), RES 0,85,
+Formant Dual Mono, SPREAD 0,5. Même préparation et mêmes fenêtres qu’au § 4.
+Hôte 44 100 Hz, Eco, module 88 200 Hz. Les valeurs sont en dBFS, les écarts en dB.
+
+| Entrée | RMS coupé | RMS Multimode | RMS Formant F2 | RMS compensé | Crête compensée | Écart au coupé | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Dent de scie | −24,146971 | −18,356844 | −42,981009 | −25,127963 | −15,086948 | −0,980992 | PASS |
+| Bruit blanc | −22,780838 | −30,574021 | −54,633925 | −36,780878 | −18,832094 | −14,000040 | FAIL |
+
+Pour le bruit blanc, l’intervalle admis est [−36,574021, −16,780838] dBFS.
+Le signal brut se situe 24,059903 dB sous Multimode. Le gain prévu et appliqué est
++17,853046 dB, commun aux deux entrées. Le plafond de +36 dB n’est pas atteint.
+Sur le bruit, écart maximal au calcul indépendant de 1,98 × 10⁻¹⁶ en amplitude.
+Le gain calibré pour la dent de scie laisse donc cette entrée sous la borne basse.
+
+**Portée.** 46 dents de scie conformes (écarts de −1,015281 à −0,980652 dB),
+45 bruits conformes et un bruit hors cible. Aucune crête compensée au-dessus de
+−11,921905 dBFS sur les 92 comparaisons. Relevé privé de la reprise
+`comp892b4f3e/level-44100-0.txt`, SHA-256
+`fffe81dfa91b333af648de15c38b227ae3db1a286acc66ee874a213019314fd0`.
+
+Pas de suite de grille, d’Init complet, de changements de note, de DRONE, de silences,
+de validation F1/F2 complète, de témoins, de CPU ni de passage Mac officiel pour ce candidat.
+Travail local conservé sans livraison, installation ou publication. Nouvelle décision attendue.
+
+## 6. Grille complète du 21 décembre 2026 après de336750
+
+**Le candidat échoue.** La dent de scie atteint la cible sur toute la grille.
+La même règle de gain ne permet pas de respecter toutes les exigences sur le bruit
+et Init. Les §§ 4 et 5 conservent les deux arrêts précédents. Ils ne sont pas
+ajoutés aux effectifs de cette troisième campagne.
+
+Le produit a les mêmes empreintes qu’aux deux premiers essais. Référence avant
+compensation exportée de `0d9951ae`, arbre source identique à F2. Registre de tests
+complété avant mesure. Aucune publication, aucune installation, aucun changement de verrou.
+Les preuves détaillées sont conservées sur le Mac dans
+`~/DEV/SUBDESTRUCKT-PREUVES-PRIVEES/Formant-Compensation-de336750/`.
+Le fichier `grille.csv` donne chaque identifiant, les trois niveaux efficaces,
+la crête du candidat et le verdict. SHA-256
+`b19681e9c0d9db595f08d78d416ea544217aff033d28c6fb15aa229e638c1027`.
+Les journaux de `niveaux/` donnent aussi les deux canaux, le gain et le témoin F2
+pour les signaux synthétiques. Le champ modelError du CSV n’est mesuré que
+sur ces deux signaux. Pour Init, se reporter aux mesures de niveau.
+
+### 6.1 Les 41 472 comparaisons de niveau
+
+Pour chaque signal, quatre fréquences × trois qualités × trois emplacements ×
+huit voyelles × quatre notes × trois RES × quatre configurations stéréo.
+Le bruit et la dent de scie ont la même crête d’entrée, −18 dBFS.
+Pour Init, on enregistre dans le moteur le signal stéréo WT + FM sans normalisation,
+juste avant GLOBAL, avec la vélocité 100. On vérifie les deux composantes et leur somme
+à chaque trame, puis on présente cette même somme aux trois emplacements séparément.
+Cette comparaison de modules diffère d’une écoute dans Reason où WT et FM
+reçoivent chacun leur branche. Le niveau du module est mesuré avant les protections.
+
+| Entrée | PASS | Sous la borne basse | Au-dessus de la borne haute RMS | Crête ≥ 0 dBFS | Total |
+|---|---:|---:|---:|---:|---:|
+| Dent de scie | 13 824 | 0 | 0 | 0 | 13 824 |
+| Bruit blanc | 12 723 | 1 101 | 0 | 0 | 13 824 |
+| Init complet | 3 564 | 6 666 | 0 | 3 594 | 13 824 |
+| Ensemble | 30 111 | 7 767 | 0 | 3 594 | 41 472 |
+
+Vérification indépendante des 41 472 clés et des verdicts à partir des RMS et crêtes.
+Aucun double compte. Chaque emplacement a 367 bruits trop faibles, 2 222 Init trop
+faibles et 1 198 crêtes Init hors cible. Les écarts ne se limitent pas à l’octave complémentaire.
+
+| MIDI | Bruit sous Multimode −6 | Init sous Multimode −6 | Init crête ≥ 0 |
+|---|---:|---:|---:|
+| 36 | 0 | 3 240 | 0 |
+| 48 | 201 | 2 196 | 0 |
+| 60 | 468 | 576 | 1 944 |
+| 72 | 432 | 654 | 1 650 |
+
+- Dent de scie de −1,044669 à −0,952542 dB du filtre coupé. Crête maximale −10,573614 dBFS.
+  Le calcul indépendant retrouve le signal F2 multiplié par le gain sur les deux entrées
+  synthétiques à moins de 1,08 × 10⁻¹⁵ en amplitude sur la fenêtre stable.
+- Bruit au minimum à −16,059270 dB de Multimode sur È, MIDI 72, RES 0,85, Linked,
+  48 kHz Eco. Valeur maximale par rapport au filtre coupé +1,298422 dB.
+- Init au minimum à −15,605078 dB de Multimode sur OU, MIDI 72, RES 0,85, Linked,
+  44,1 kHz High. Valeur maximale par rapport au filtre coupé +0,780418 dB.
+  Crête maximale **+4,895127 dBFS** sur O, MIDI 72, RES 0,85, Dual Mono, SPREAD 0,5,
+  48 kHz Eco. Sur ce cas, Multimode culmine aussi au-dessus de zéro (+3,215206 dBFS).
+  Une crête flottante interne hors cible ne démontre pas à elle seule une coupure
+  du signal dans le fichier livré.
+
+### 6.2 Pourquoi une autre table fixe ne suffirait pas
+
+À configuration identique, la variation de gain encore permise par la dent de scie
+est au plus 3 dB moins son écart actuel au filtre coupé. Le rattrapage minimal d’une
+autre entrée vaut −6 dB moins son écart actuel à Multimode. Si le second excède
+le premier, les deux plages sont disjointes, même avant le contrôle des crêtes.
+
+Cela arrive pour **501 couples dent de scie / bruit** et **1 806 couples dent de scie / Init**,
+dont 249 et 1 530 respectivement sur les seules notes MIDI 36, 48 et 60.
+Ces effectifs sont des comparaisons par paire. Ne pas les additionner entre eux.
+
+- OU, MIDI 60, RES 0,85, Dual Mono, SPREAD 0,5, 96 kHz High. Le bruit est à −15,400090 dB
+  de Multimode. Il exige +9,400090 dB supplémentaires. La dent de scie est à −1,001976 dB
+  du filtre coupé et autorise au plus +4,001976 dB.
+- È, MIDI 60, RES 0,85, Linked, 44,1 kHz Eco. Init exige +6,932583 dB supplémentaires.
+  La dent de scie autorise au plus +3,995418 dB.
+
+L’énergie réellement présente dans les trois bandes dépend de l’entrée. Le gain actuel
+s’appuie sur la répartition des harmoniques de la dent de scie. Augmenter le gain
+uniformément aggraverait aussi les dépassements de crête. Proposition soumise à décision
+dans la boîte de Claude, sans nouvelle loi appliquée.
+
+### 6.3 Mouvement et stabilité
+
+Les 72 parcours de notes (12 couples fréquence / qualité, trois emplacements, notes liées
+ou doubles croches à 120 BPM) satisfont les contrôles de mouvement. DRONE conserve la
+hauteur de la dernière note et le gain reste fixe au repos. Pente maximale 0,163232 dB/ms.
+Écarts au calcul indépendant sous 2,54 × 10⁻¹³ en amplitude et 1,13 × 10⁻¹⁴ en différence
+successive. Ces résultats ne remplacent pas une écoute. La crête de gauche mesurée à la
+sortie du filtre dépasse aussi 0 dBFS dans 52 parcours, hors décompte de la grille statique.
+
+Douze séries FO-HZ, FO-GLISSE et stabilité de la banque isolée conformes. Erreur de gain
+≤ 0,000061 dB. Les trois emplacements intégrés passent la réponse complexe, les transitions,
+les sauts, les queues et les 648 combinaisons par couple fréquence / qualité.
+
+**FO-STABLE moteur en échec sur les 12 séries.** Les douze premiers refus sont conservés.
+Le relevé intégral des mêmes scènes de 61 s compte 11 931 784 valeurs de canal au-delà
+de −0,01 dBFS avant la protection finale du plugin. Trois filtres simultanés, RES maximal,
+64 liaisons et excitations. La crête atteint 5,30735 en amplitude, soit +14,50 dBFS.
+Aucun passage dans le limiteur du moteur dans cette configuration. Le retour après PANIC
+est silencieux. Appliquée à une copie, la fonction de sûreté du § 15 ramène le maximum
+à 0,998825 environ, sous la borne exacte. Ce diagnostic laisse les 12 FAIL intacts.
+La compensation augmente le signal avant les protections, y compris les excitations.
+Conserver ce témoin de surcharge pour toute étude de correction.
+
+### 6.4 Contrôles indépendants
+
+- FO-RT, 22 056 blocs sans allocation, libération, verrou, attente ni entrée-sortie interceptés.
+- FO-UI, 9 contrôles sans échec, dont 282 légendes (141 directes et 141 modulées),
+  18 prises, 72 dispositions et 4 320 cycles au repos.
+- FO-SON, 16 séries de 792 scènes à 44,1 / 48 / 88,2 / 96 kHz, blocs 64 et 257,
+  commandes fixes ou en mouvement. Identité à l’octet près avec le § 16, y compris
+  les 125 triplets historiques. Inversion d’un bit et décalage d’une latence rejetés.
+  Références vérifiées avant et après. Les cinq paires de WAV d’archives
+  447d450e et 625f6c5d restent identiques. Aucun nouveau rendu Reason du candidat.
+- Complément de niveau, 5 616 PASS sur dent de scie à RES 0,85, Linked. Les sept milieux
+  et les huit voyelles à SHIFT ±12 et KEY 0,5 ou 1 donnent de −1,237797 à −0,952985 dB
+  du filtre coupé. Crête maximale −12,509164 dBFS.
+- Modulations, 288 PASS. VOWEL, SHIFT et RES séparés et ensemble, mouvement des
+  paramètres et MATRIX. Pente maximale 0,732513 dB/ms. Le contrôle distingue une
+  suppression de gain, un saut et une variation de la première bande sur copies en mémoire.
+
+### 6.5 FO-CPU · échec de la campagne complète
+
+144 cas distincts, un essai par cas, aucune reprise. 134 PASS, 10 FAIL bruts,
+dont 4 couverts par la garde `0d9a4751` et **6 bloquants**. Les 72 cas en charge
+passent. Tous les FAIL concernent trois Formant avec VOWEL modulé, TENSOR coupé.
+Hausses en points de temps de bloc, calculées sur les valeurs brutes des sept paires.
+0 désigne Init et 1 Cross Metal. L désigne Linked et D Dual Mono.
+
+| Cas | Médiane | p95 | Décision |
+|---|---:|---:|---|
+| 48000-64-1-V-3DM | 0,531225 | 0,625050 | Hors exception |
+| 48000-512-1-V-3DM | 0,541800 | 0,5746125 | Hors exception |
+| 96000-64-0-V-3LM | 0,750000 | 0,831150 | FAIL couvert |
+| 96000-64-0-V-3DM | 0,943800 | 1,018800 | Dépassement médiane |
+| 96000-64-1-V-3LM | 0,787500 | 0,993900 | FAIL couvert |
+| 96000-64-1-V-3DM | 0,975000 | 1,124850 | Dépassement médiane et p95 |
+| 96000-512-0-V-3LM | 0,77109375 | 0,8242125 | FAIL couvert |
+| 96000-512-0-V-3DM | 0,9328125 | 1,0249875 | Dépassement médiane |
+| 96000-512-1-V-3LM | 0,830071875 | 0,8687625 | FAIL couvert |
+| 96000-512-1-V-3DM | 1,054678125 | 1,0750125 | Dépassement médiane |
+
+À 48 kHz, la médiane dépasse +0,5. À 96 kHz, les bornes des huit cas nommés
+restent +0,849216 et +1,093650. Les dépassements concernent tous Dual Mono,
+qui évalue deux transpositions. Le banc mesure le coût du bloc complet. Il ne permet
+pas d’attribuer l’écart à une instruction particulière. Proposition de profilage
+sur copie après décision, sans approximation ni modification de seuil.
+
+**Arrêt avant livraison.** Le passage Mac officiel et l’essai du candidat dans Reason
+restent suspendus. Aucun résultat de la version précédente ne valide ce candidat.
+La [question groupée](BOITE-CLAUDE.md) porte sur les incompatibilités de niveau,
+les crêtes, la stabilité moteur et le coût CPU. Les vérifications indépendantes
+peuvent se poursuivre pendant la relecture.
