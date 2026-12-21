@@ -69,6 +69,98 @@ def verify(w):
     print('§16 verified', digest(w/'section16.sha256'))
 
 
+def calibration(w):
+    """F2-only ceilings. Emit integer hundredths of dB for the two independent tables."""
+    from math import floor,log10
+    from collections import defaultdict
+    limits=defaultdict(list)
+    for rate in RATES:
+        for q in range(3):
+            def rows(group,label,expected):
+                lines=[s.split() for s in (w/f'{group}-{rate}-{q}.txt').read_text().splitlines()
+                       if s.startswith(label+' ')]
+                check(len(lines)==expected,(group,rate,q))
+                return lines
+            for line in rows('fit','ceiling',720):
+                _,a,r,m,width,init,excite=line
+                key=(int(a),float(r))
+                limits[key].extend([(float(init),'Init',rate,q,m,width),
+                                    (float(excite),'excite',rate,q,m,width)])
+            for line in rows('bounds','limit',1568):
+                _,a,r,m,width,shift,key,noise,peak,rms=line
+                target=limits[int(a),float(r)]
+                target.append((float(peak),'noise' if int(noise) else 'saw',rate,q,m,width))
+                if not int(noise):
+                    target.append((float(rms),'saw RMS',rate,q,m,width,shift,key))
+            for line in rows('noteBase','FO-notes',6):
+                check(line[-1]=='PASS',line)
+                limits[0,.85].append((-20*log10(float(line[-2])),'notes',rate,q,line[3],line[5]))
+    with (w/'limits.tsv').open('w') as proof:
+        for r in (0.,.20,.60,.85,1.):
+            row=[]
+            for a in range(15):
+                cap=min(limits[a,r]) if r<1 else (0.,'FO-STABLE')
+                gain=floor(100*cap[0]) if r<1 else 0
+                check(0<=gain<=3600,(a,r,cap))
+                print(a,r,gain,*cap,file=proof,sep='\t')
+                row.append(gain)
+            print('    {'+', '.join(map(str,row))+'},')
+
+
+def levels(w):
+    base = w/'source'
+    check(digest(base/'dsp/Filters.cpp') == '18beedd223bfddfc9281a5e1a0135ec93d3035da398eaea7f7f692f9521c3b39', 'F2 filters')
+    check(digest(base/'dsp/Formant.h') == 'f81e4b3d6311eac808abe8fa868b2a6da252c0907d8131087dc7086591636158', 'F2 bank')
+    flags = ['clang++','-std=c++17','-O3','-DNDEBUG','-DFO_LEVEL','-Wall','-Wextra',
+             '-Werror','-Wno-unused-function','-Wno-unused-variable']
+    bench = ROOT/'tests/formant/Bandes.cpp'
+    for f in (bench, base/'dsp/Filters.cpp'):
+        sp.run(flags+['-I',base,'-Dsbd=frozen','-DFO_RAW','-c',f,'-o',w/(f.stem+'.o')],check=True)
+    src = ROOT/'source'
+    sp.run(flags+['-I',src,bench,src/'dsp/Filters.cpp',src/'core/Parameters.cpp',
+                  w/'Bandes.o',w/'Filters.o','-o',w/'levels'],check=True)
+    from concurrent.futures import ThreadPoolExecutor
+    def grid(pair):
+        rate,q = pair
+        log = w/f'level-{rate}-{q}.txt'
+        with log.open('x') as out:
+            result = sp.run([w/'levels',str(rate),str(q)],stdout=out,stderr=sp.STDOUT)
+        rows = [r for r in log.read_text().splitlines() if r.startswith('FO-level ')]
+        bad = sum(r.endswith(' FAIL') for r in rows)
+        check(len(rows)==2304 and sum(r.endswith(' PASS') for r in rows)+bad==2304, log)
+        check(result.returncode == (2 if bad else 0), log)
+        print(log,len(rows),'FAIL',bad,flush=True)
+        return bad
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        failures = sum(pool.map(grid, [(r,q) for r in RATES for q in range(3)]))
+    check(not failures, f'{failures} FAIL / 27648')
+
+
+def supplement(w):
+    """Run after levels(), against the same candidate and frozen objects."""
+    from concurrent.futures import ThreadPoolExecutor
+    flags=['clang++','-std=c++17','-O3','-DNDEBUG','-I',ROOT/'source']
+    bench=ROOT/'tests/formant/Bandes.cpp'
+    sp.run(flags+['-DFO_LEVEL','-DFO_EXTRA',bench,ROOT/'source/dsp/Filters.cpp',
+                  ROOT/'source/core/Parameters.cpp',w/'Bandes.o',w/'Filters.o','-o',w/'extra'],check=True)
+    sp.run(flags+['-DFO_DYNAMIC','-DFO_MOTION',bench,w/'build/libsubdestruckt_core.a',
+                  '-o',w/'motion'],check=True)
+    def run(job):
+        name,rate,q=job
+        log=w/f'{name}-{rate}-{q}.txt'
+        with log.open('x') as out:
+            result=sp.run([w/name,str(rate),str(q)],stdout=out,stderr=sp.STDOUT)
+        verdicts=[s.split()[-1] for s in log.read_text().splitlines() if s.startswith(name+' ')]
+        expected=468 if name=='extra' else 24
+        bad=verdicts.count('FAIL')
+        check(verdicts.count('PASS')+bad==expected and result.returncode==(2 if bad else 0),log)
+        print(name,rate,q,len(verdicts),'FAIL',bad,flush=True)
+        return bad
+    with ThreadPoolExecutor(6) as pool:
+        result=list(pool.map(run,((name,r,q) for name in ('motion','extra') for r in RATES for q in range(3))))
+    check(not any(result),result)
+
+
 def bands(w):
     from concurrent.futures import ThreadPoolExecutor
     verify(w)
@@ -305,8 +397,16 @@ def cpu(w):
             pct=[v*rate/(n*10000) for v in absolute]
             row='\t'.join(f'{v:.6f}' for v in absolute+[m['delta'] for m in metrics]+pct)
             print(metrics,verdict,row,file=log)
-            if cpu_exception(tag, verdict, metrics):
-                exceptions.add(tag)
+            try:
+                accepted = cpu_exception(tag, verdict, metrics)
+            except ValueError as rejected:
+                # A guard violation is always a failure. Keep the unrounded
+                # evidence and finish the other cases before returning it.
+                print('FAIL guard',rejected,file=log)
+                failed.append((tag,'FAIL guard',metrics))
+            else:
+                if accepted:
+                    exceptions.add(tag)
             return verdict,row
     pending=list(cases)
     budget.begin()
@@ -344,4 +444,4 @@ def cpu(w):
     print('FO-CPU', 144-len(exceptions), 'PASS, accepted FAIL:', sorted(exceptions), flush=True)
 
 if __name__ == '__main__':
-    {'cpu':cpu, 'legacy': legacy, 'seal': seal, 'verify': verify, 'bands': bands, 'renders': renders}[sys.argv[1]](Path(sys.argv[2]).resolve())
+    {'supplement':supplement, 'levels':levels, 'calibration':calibration, 'cpu':cpu, 'legacy': legacy, 'seal': seal, 'verify': verify, 'bands': bands, 'renders': renders}[sys.argv[1]](Path(sys.argv[2]).resolve())

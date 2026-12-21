@@ -171,8 +171,9 @@ void FilterSlot::process(double& L, double& R, const double* E, int base, const 
     const auto id = static_cast<ParamId>(base);
     formant_.tune(E[idx(vowelFor(id))], E[idx(shiftFor(id))], P(FltOff::Res), P(FltOff::Key), c.noteHz,
                   dual, P(FltOff::Spread));
-    wL = formant_.process(0, xL);
-    wR = formant_.process(1, xR);
+    const auto wet = formant_.stereo(xL, xR);
+    wL = wet[0];
+    wR = wet[1];
   } else {
   const double keyF = std::pow(std::max(c.noteHz, 1.0) / 261.6255653005986, P(FltOff::Key));
   const double fc = P(FltOff::Cutoff) * keyF;
@@ -256,7 +257,13 @@ void FilterSlot::process(double& L, double& R, const double* E, int base, const 
   }
   }
   energy_ += 0.001 * (0.5 * (wL * wL + wR * wR) - energy_);
-  const double mix = P(FltOff::Mix), og = std::pow(10.0, P(FltOff::Out) / 20.0);
+  if (type_ == 5) {
+    const double gain = formant_.compensation(c.voiceIdle && !c.excite);
+    wL *= gain;
+    wR *= gain;
+  }
+  const double mix = P(FltOff::Mix), out = P(FltOff::Out);
+  const double og = type_ == 5 && out == 0.0 ? 1.0 : std::pow(10.0, out / 20.0);
   double wet = 1.0;
   if (fadingOut_) {
     wet = static_cast<double>(fade_) / fadeLen_;

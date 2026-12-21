@@ -1,4 +1,223 @@
-#if defined(FO_CPU)
+#if defined(FO_COLD)
+#include "engine/Engine.h"
+#include <iostream>
+#include <stdexcept>
+using namespace sbd;
+using Id=ParamId;
+int main() {
+  int failures=0;
+  for(Id t:{Id::FltWtType,Id::FltFmType,Id::FltGlType}) for(int sign:{-1,1}) {
+    const auto target=vowelFor(t);
+    const double dest=sign<0?.25:.75;
+    auto render=[&](bool matrix) {
+      auto e=std::make_unique<Engine>();
+      auto p=ParamValues::defaults();
+      p[Id::TensorEnabled]=1;
+      p[t]=5;
+      p[target]=matrix ? float(sign<0) : float(dest);
+      ModMatrixState m;
+      ModRoute route;
+      route.source=ModSource::TensorA; route.dest=target;
+      route.rate=ModRate::Control; route.depth=.75f*sign;
+      if(matrix && !modAdd(m,route).ok) throw std::runtime_error("route");
+      auto image=std::make_unique<TensorImage>();
+      image->generation=e->tensorRevision();
+      for(auto& pattern:image->patterns) {
+        pattern.length=4;
+        for(auto& step:pattern.curves[0].original) step=65535;
+      }
+      e->setProjectParameters(p,e->tensorRevision());
+      e->publishTensor(std::move(image));
+      e->setModMatrixImmediate(*compileModMatrix(m));
+      if(!e->prepare(48000,64)) throw std::runtime_error("prepare");
+      TransportInfo tr;
+      tr.valid=tr.playing=tr.hasPpq=tr.hasSamples=tr.hasBpm=true;
+      tr.bpm=120;
+      std::array<float,4096> samples{};
+      for(int i=-2048;i<2048;i+=64) {
+        tr.samples=i+2048; tr.ppq=tr.samples/24000.;
+        e->setTransport(tr);
+        e->setProjectParameters(p,e->tensorRevision());
+        float l[64],r[64];
+        auto on=MidiEvent::noteOn(0,60,112);
+        e->process(l,r,64,&on,i==0?1:0);
+        if(i<0) continue;
+        if(e->testEffective(target)!=dest) throw std::runtime_error("effective vowel");
+        for(int j=0;j<64;++j) {samples[i+j]=l[j];samples[i+j+2048]=r[j];}
+      }
+      return samples;
+    };
+    auto mod=render(true),direct=render(false);
+    int different=0;
+    for(size_t i=0;i<mod.size();++i) different+=mod[i]!=direct[i];
+    std::cout<<"vowel "<<idx(target)<<" target "<<dest<<" different "<<different<<std::endl;
+    failures+=different!=0;
+  }
+  return failures?2:0;
+}
+#elif defined(FO_INIT)
+#include "engine/Engine.h"
+#include "core/PresetOps.h"
+#include <iostream>
+#include <iomanip>
+#include <stdexcept>
+using namespace sbd;
+using Id=ParamId;
+#define CHECK(x) do { if(!(x)) throw std::runtime_error(std::to_string(__LINE__)+" " #x); } while(false)
+
+namespace {
+struct Meter {
+  double sum[2]{},peak=0.;
+  void add(int i,int fs,double a,double b) {
+    CHECK(std::isfinite(a) && std::isfinite(b));
+    peak=std::max({peak,std::abs(a),std::abs(b)});
+    if(i>=fs) {sum[0]+=a*a;sum[1]+=b*b;}
+  }
+  double db(int fs) const {
+    CHECK(sum[0]+sum[1]>0);
+    return 10*std::log10((sum[0]+sum[1])/(4.*fs));
+  }
+  void print(int fs,const char* label) const {
+    std::cout<<" "<<label<<" rms "<<db(fs)<<" L "<<10*std::log10(sum[0]/(2.*fs))
+             <<" R "<<10*std::log10(sum[1]/(2.*fs))<<" peak "<<20*std::log10(peak);
+  }
+};
+using Frame = std::array<double,2>;
+using Audio = std::vector<Frame>;
+
+// Capture the actual sum upstream of GLOBAL, preserving stereo, full level and phase.
+Audio initInput(const PluginState& s,int rate,Quality q,int midi,int fs) {
+  auto engine=std::make_unique<Engine>();
+  engine->setSeed(s.seed);
+  engine->setParameters(s.params);
+  RouteTable routes;
+  std::string err;
+  CHECK(routes.assign(s.routes,s.nextRouteId,err));
+  engine->setTopologyImmediate(routes.compile());
+  engine->setModMatrixImmediate(*compileModMatrix(s.mod));
+  CHECK(engine->prepare(rate,512,q));
+  auto& tap=engine->telemetry().observation;
+  CHECK(tap.request(4));
+  float l[512],r[512];
+  auto on=MidiEvent::noteOn(0,midi,100);
+  Audio in;
+  in.reserve(3*fs);
+  Meter wt,fm,full;
+  for(int n=0;n<3*rate;n+=512) {
+    engine->process(l,r,std::min(512,3*rate-n),&on,n==0);
+    while(auto p=tap.front()) {
+      CHECK(p->header.profile==4 && p->header.rate==fs && (p->header.flags&3)==0);
+      for(int i=0;i<p->header.count;++i) {
+        const auto& a=p->data[i];
+        CHECK(a[0]+a[2]==a[5] && a[1]+a[3]==a[6]);
+        wt.add(int(in.size()),fs,a[0],a[1]);
+        fm.add(int(in.size()),fs,a[2],a[3]);
+        full.add(int(in.size()),fs,a[5],a[6]);
+        in.push_back({a[5],a[6]});
+      }
+      tap.pop();
+    }
+  }
+  CHECK(tap.losses()==0 && int(in.size())==3*fs && engine->testCurrentNote()==midi);
+  std::cout<<"Init midi "<<midi<<" samples "<<in.size();
+  wt.print(fs,"WT"); fm.print(fs,"FM"); full.print(fs,"sum"); std::cout<<std::endl;
+  return in;
+}
+#if defined(FO_FIT)
+// Calibration against F2, prior to the candidate build. The first 2 ms mix
+// dry and wet: solve the affine inequality for each individual channel.
+void fit(const Audio& in,int fs,int midi) {
+  const int fade=int(std::lround(.002*fs));
+  for(int anchor=0;anchor<15;++anchor) for(double r:{0.,.20,.60,.85})
+  for(double spread:{0.,.5,1.}) {
+    Formant f;
+    f.configure(fs);
+    f.tune(anchor/14.,0,r,0,440.*std::exp2((midi-69)/12.),spread>0.,spread);
+    double bound=1.e10;
+    for(int i=0;i<3*fs;++i) {
+      const double wet=std::min(1.,double(i)/fade);
+      for(int ch=0;ch<2;++ch) {
+        const double x=in[i][ch], y=wet*f.process(ch,x);
+        const double intercept=(1.-wet)*x;
+        CHECK(std::abs(intercept)<1.);
+        if(y!=0.) bound=std::min(bound,(1.-std::copysign(1.,y)*intercept)/std::abs(y));
+      }
+    }
+    // Unit excitation with the 0.125 impulse used in the chain test.
+    f.reset();
+    f.tune(anchor/14.,0,r,0,261.6255653005986,spread>0.,spread);
+    double excitation=0;
+    for(int i=0;i<fs/5;++i) for(int ch=0;ch<2;++ch)
+      excitation=std::max(excitation,std::abs(f.process(ch,i?0.:1.125)));
+    CHECK(bound>0 && excitation>0);
+    std::cout<<"ceiling "<<anchor<<" "<<r<<" "<<midi<<" "<<spread<<" "
+             <<20*std::log10(bound)<<" "<<-20*std::log10(excitation)<<std::endl;
+  }
+}
+#endif
+Meter measure(const Audio& in,int fs,int midi,const double* p,int base) {
+  FilterSlot slot;
+  slot.configure(fs);
+  FilterContext c{double(fs),440.*std::exp2((midi-69)/12.),false,false};
+  Meter result;
+  for(int i=0;i<3*fs;++i) {
+    auto x=in[i];
+    slot.process(x[0],x[1],p,base,c);
+    if(p[base]==0.) CHECK(x==in[i]);
+    result.add(i,fs,x[0],x[1]);
+  }
+  return result;
+}
+} // namespace
+
+int main(int argc,char** argv) try {
+  CHECK(argc==3);
+  const int host=std::stoi(argv[1]);
+  const auto q=Quality(std::stoi(argv[2]));
+  const int fs=host*Engine::oversamplingFor(host,q);
+  const auto bank=factoryPresets();
+  const auto& s=bank.at(0).second;
+  CHECK(bank.at(0).first.name=="Init (0.1.0-b5)" && s.bank=="factory:saw");
+  std::cout<<std::setprecision(14)<<"host "<<host<<" quality "<<int(q)<<std::endl;
+  int failures=0;
+  for(int midi:{36,48,60,72}) {
+    const auto in=initInput(s,host,q,midi,fs);
+#if defined(FO_FIT)
+    fit(in,fs,midi);
+    continue;
+#endif
+    for(Id type:{Id::FltWtType,Id::FltFmType,Id::FltGlType}) {
+      const int base=idx(type);
+      std::array<double,kNumParams> p{};
+      std::copy(s.params.v.begin(),s.params.v.end(),p.begin());
+      CHECK(p[base]==0 && p[base+int(FltOff::Mix)]==1 && p[base+int(FltOff::Out)]==0);
+      auto off=measure(in,fs,midi,p.data(),base);
+      for(double res:{.2,.6,.85}) {
+        p[base+int(FltOff::Res)]=res;
+        p[base]=1;
+        const auto multi=measure(in,fs,midi,p.data(),base);
+        for(int v=0;v<8;++v) for(double spread:{-1.,.5,0.,1.}) {
+          auto next=p;
+          next[base]=5;
+          next[base+int(FltOff::Stereo)]=spread>=0.;
+          next[base+int(FltOff::Spread)]=std::max(0.,spread);
+          next[idx(vowelFor(type))]=v/7.;
+          const auto after=measure(in,fs,midi,next.data(),base);
+          double delta=after.db(fs)-off.db(fs),vsMulti=after.db(fs)-multi.db(fs);
+          bool ok=after.peak<1.;
+          failures+=!ok;
+          std::cout<<"FO-init "<<(type==Id::FltWtType?"WT":type==Id::FltFmType?"FM":"GLOBAL")
+                   <<" fs "<<fs<<" vowel "<<v<<" midi "<<midi<<" res "<<res
+                   <<" dual "<<(spread>=0.)<<" spread "<<std::max(0.,spread);
+          off.print(fs,"off"); multi.print(fs,"multi"); after.print(fs,"new");
+          std::cout<<" delta "<<delta<<" vsMulti "<<vsMulti<<" lowObservation "<<(vsMulti< -6.)<<" "<<(ok?"PASS":"FAIL")<<std::endl;
+        }
+      }
+    }
+  }
+  return failures?2:0;
+} catch(const std::exception& e){std::cerr<<"INVALID "<<e.what()<<std::endl;return 1;}
+#elif defined(FO_CPU)
 // FO-CPU. Chronologie et contrôles de préparation du banc TRAJETS.
 #include "dsp/Filters.h"
 #include "plugin/PluginProcessor.h"

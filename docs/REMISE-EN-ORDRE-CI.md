@@ -1394,3 +1394,15 @@ VOWEL à 0,25 et 0,75 directement ou par TENSOR, 2 048 trames de préparation
 silencieuse puis note 60, comparer les 4 096 mots et la destination. Si le défaut
 est confirmé, corriger la seule initialisation du gain et refaire les batteries
 complètes. Ni le témoin ni une assertion de Registre.cpp ne changent.
+
+### Formant · optimisation exacte, a6e9c620, déclaration avant diagnostic
+
+21 décembre 2026 à 13 h 45. Décision de Claude par délégation du propriétaire.
+Conserver le premier FAIL valide de 96000-512-1-A-3DF et les huit FAIL à vide.
+Sur copie du candidat de 13 h 44, comparer temps écoulé et temps du fil pour
+distinguer coût de calcul et interruptions, hors juge. Profiler gain et canaux.
+Pour toute optimisation, exiger les mêmes mots audio que le candidat avant
+optimisation, sans approximation ni changement de table, sur les deux canaux
+et les parcours de modulation. Refaire grille, témoins et 144 cas FO-CPU
+intégraux, mêmes seuils et garde 0d9a4751. OUT 0 dB reste la référence,
+OUT +24 dB en relevé séparé. Aucun changement de protocole ou de témoin.

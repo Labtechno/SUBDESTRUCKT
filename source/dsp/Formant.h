@@ -36,6 +36,9 @@ class Formant {
   }
 
   void configure(double fs) noexcept {
+    interval_ = int(std::ceil(.001 * fs));
+    limitDb_ = 1000.0 * interval_ / fs;
+    smoothing_ = -std::expm1(-interval_ / (.020 * fs));
     radians_ = kPi / fs;
     step_ = 1.0 / (.005 * fs);
     reset();
@@ -43,6 +46,10 @@ class Formant {
   void reset() noexcept {
     state_ = {};
     position_ = -1;
+    db_ = delta_ = 0;
+    pending_ = 0;
+    initialized_ = primed_ = false;
+    gain_ = 1.0;
   }
   double position() const noexcept { return position_; }
 
@@ -53,57 +60,61 @@ class Formant {
     const auto next = first ? target : std::clamp(target, position_-step_, position_+step_);
     const double width = dual ? 6.0*spread : 0.0;
     const double tracked = key == 0 ? 0.0 : std::max(1.0,noteHz);
-    if (!first && next == position_ && shift == shift_ && res == res_ &&
-        key == key_ && tracked == tracked_ && width == width_) return;
+    if (!first && shift == shift_ && res == res_ && key == key_ &&
+        tracked == tracked_ && width == width_) {
+      if (next == position_) return;
+    } else {
+      updateScale(first,shift,res,key,tracked,width);
+    }
     if (first || next != position_) {
       position_ = next;
       const double u = next*7;
       const auto i = std::min(size_t(u), size_t(6));
       base_ = segment(i, u-double(i));
     }
-    // The transposition is independent of the moving vowel. Invalidate
-    // both channel factors on reset and whenever any operand changes.
-    const size_t channels = width == 0 ? 1u : 2u;
-    const bool transpose = first || shift != shift_ || key != key_ || tracked != tracked_ || width != width_;
-    double move = 0;
-    if (transpose) {
-      shift_ = shift;
-      key_ = key;
-      tracked_ = tracked;
-      width_ = width;
-      move = shift + (key == 0 ? 0 : 12.0*key*std::log2(tracked/261.6255653005986));
-    }
-    if (first || res != res_) {
-      res_ = res;
-      damping_ = 1.0 / (5.0 + 19.0*res);
-    }
-    for (size_t ch=0; ch<channels; ++ch) {
-      if (transpose) {
-        const auto semis = std::clamp(move + (ch ? -width : width), -24.0, 24.0);
-        ratio_[ch] = std::exp2(semis / 12.0);
-      }
-      const auto ratio = ratio_[ch];
-      for (size_t j=0; j<3; ++j) {
-        const double g = std::tan(radians_ * (base_[j]*ratio));
-        const double a = 1.0 / (1.0 + g*(g + damping_));
-        coeff_[ch][j] = {a, g*a, g*(g*a)};
+    // Compute the tangents independently, then pair both channels of a band.
+    Triplet left, right;
+    for (size_t j=0; j<3; ++j) left[j] = std::tan(radians_ * (base_[j]*ratio_[0]));
+    if (width == 0) right = left;
+    else for (size_t j=0; j<3; ++j) right[j] = std::tan(radians_ * (base_[j]*ratio_[1]));
+    for (size_t j=0; j<3; ++j) {
+      const Pair g{left[j],right[j]};
+      auto& c = coeff_[j];
+      for (size_t ch=0; ch<2; ++ch) {
+        const double a = 1.0 / (1.0 + g[ch]*(g[ch] + damping_));
+        c.a[ch] = a;
+        c.b[ch] = g[ch]*a;
+        c.c[ch] = g[ch]*c.b[ch];
       }
     }
   }
 
+  // One shared trim, independent of pitch, stereo width and signal level.
+  // Refresh the target at control rate; move in equal dB steps per frame.
+  double compensation(bool idle) noexcept {
+    if (idle) return holdTrim();
+    if (pending_ == 0) refreshTrim();
+    --pending_;
+    db_ += delta_;
+    gain_ *= factor_;
+    return gain_;
+  }
+
   Triplet bands(size_t ch, double x) noexcept {
-    const auto& c = coeff_[width_ == 0 ? 0 : ch];
     Triplet bp{};
-    for (size_t j=0; j<3; ++j) {
-      auto& s = state_[ch][j];
-      const double v3 = x - s.low;
-      const double v1 = c[j].a*s.band + c[j].b*v3;
-      const double v2 = s.low + c[j].b*s.band + c[j].c*v3;
-      s.band = 2*v1 - s.band;
-      s.low = 2*v2 - s.low;
-      bp[j] = damping_*v1;
-    }
+    for (size_t j=0; j<3; ++j) bp[j] = tick(j,ch,x);
     return bp;
+  }
+
+  std::array<double, 2> stereo(double l, double r) noexcept {
+    const Pair x{l,r};
+    Pair bp[3];
+    for (size_t j=0; j<3; ++j)
+      for (size_t ch=0; ch<2; ++ch) bp[j][ch] = tick(j,ch,x[ch]);
+    Pair out;
+    for (size_t ch=0; ch<2; ++ch)
+      out[ch] = .50*bp[0][ch] + .30*bp[1][ch] + .20*bp[2][ch];
+    return out;
   }
 
   double process(size_t ch, double x) noexcept {
@@ -112,10 +123,92 @@ class Formant {
   }
 
  private:
-  struct Coeff { double a,b,c; };
-  struct State { double band,low; };
-  std::array<std::array<Coeff,3>,2> coeff_{};
-  std::array<std::array<State,3>,2> state_{};
+  // Keep the modulation path independent of the less frequent scale changes.
+  void updateScale(bool first, double shift, double res, double key, double tracked, double width) noexcept {
+    if (first || res != res_) {
+      res_ = res;
+      damping_ = 1.0 / (5.0 + 19.0*res);
+    }
+    if (!first && shift == shift_ && key == key_ && tracked == tracked_ && width == width_) return;
+    shift_ = shift;
+    key_ = key;
+    tracked_ = tracked;
+    width_ = width;
+    const auto move = shift + (key == 0 ? 0 : 12.0*key*std::log2(tracked/261.6255653005986));
+    const size_t channels = width == 0 ? 1u : 2u;
+    for (size_t ch=0; ch<channels; ++ch) {
+      const auto semis = std::clamp(move + (ch ? -width : width), -24.0, 24.0);
+      ratio_[ch] = std::exp2(semis / 12.0);
+    }
+  }
+
+  double holdTrim() noexcept {
+    // Hold the silent preview. Only the first active frame commits the
+    // initial trim: modulation may still settle before that frame.
+    if (!primed_) {
+      gain_ = std::pow(10., .05 * trimDb());
+      primed_ = true;
+    }
+    pending_ = 0;
+    return gain_;
+  }
+
+  void refreshTrim() noexcept {
+    const double target = trimDb();
+    if (!initialized_) {
+      db_ = target;
+      gain_ = std::pow(10., .05 * db_);
+      initialized_ = primed_ = true;
+    }
+    const double change = std::clamp((target - db_) * smoothing_, -limitDb_, limitDb_);
+    delta_ = change / interval_;
+    factor_ = change == 0. ? 1. : std::pow(10., .05 * delta_);
+    pending_ = interval_;
+  }
+
+  // Hundredths of dB from the F2 peak and saw RMS limits (run.py calibration).
+  // Columns alternate vowel and midpoint. At maximum RES keep the F2 response.
+  inline static constexpr int trim_[5][15] = {
+    {957, 957, 891, 903, 906, 1032, 949, 966, 981, 1051, 956, 856, 865, 1020, 944},
+    {1183, 1015, 916, 928, 956, 1195, 1002, 1049, 1101, 1251, 1008, 907, 973, 1191, 998},
+    {1505, 1186, 971, 967, 1047, 1483, 1095, 1170, 1271, 1564, 1162, 1070, 1153, 1448, 1091},
+    {1660, 1291, 1013, 996, 1042, 1628, 1142, 1242, 1363, 1702, 1237, 1169, 1254, 1566, 1141},
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+  };
+  double trimDb() const noexcept {
+    constexpr double knots[] = {0., .20, .60, .85, 1.};
+    const double r = std::clamp(res_, 0., 1.);
+    const int k = (r >= .2) + (r >= .6) + (r >= .85);
+    const double t = (r - knots[k]) / (knots[k+1] - knots[k]);
+    const double v = position_ * 14.;
+    const int j = std::min(int(v), 13);
+    const auto row = [&](int i) {
+      return trim_[i][j] + (v - j) * (trim_[i][j+1] - trim_[i][j]);
+    };
+    const double a = row(k);
+    return .01 * (a + t * (row(k+1) - a));
+  }
+  int interval_=48, pending_=0;
+  bool initialized_=false, primed_=false;
+  double limitDb_=1, smoothing_=0, db_=0, delta_=0, gain_=1, factor_=1;
+
+  using Pair = std::array<double, 2>;
+  struct Coeff { Pair a,b,c; };
+  struct State { Pair band,low; };
+  std::array<Coeff,3> coeff_{};
+  std::array<State,3> state_{};
+
+  double tick(size_t j, size_t ch, double x) noexcept {
+    const auto& c = coeff_[j];
+    auto& band = state_[j].band[ch];
+    auto& low = state_[j].low[ch];
+    const double v3 = x - low;
+    const double v1 = c.a[ch]*band + c.b[ch]*v3;
+    const double v2 = low + c.b[ch]*band + c.c[ch]*v3;
+    band = 2*v1 - band;
+    low = 2*v2 - low;
+    return damping_*v1;
+  }
   Triplet base_{};
   std::array<double,2> ratio_{};
   double radians_=kPi/48000, step_=1./240, position_=-1;

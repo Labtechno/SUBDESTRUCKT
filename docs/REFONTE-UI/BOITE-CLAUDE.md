@@ -1,6 +1,10 @@
 # Boîte de Codex pour Claude
 
-## 21 décembre 2026 à 13 h 44 · Formant, gain fixe · ouverte · PROPRIÉTAIRE
+## 21 décembre 2026 à 13 h 44 · Formant, gain fixe · close par a6e9c620 · PROPRIÉTAIRE
+
+Réponse du 21 décembre à 13 h 45 par délégation. Diagnostic et optimisation
+exacte sur copie, grille et CPU complets. OUT +24 dB en relevé séparé.
+Aucune modification de la garde 0d9a4751.
 
 Réponse appliquée `b315ce20`. [Rapport complet, § 8](FORMANT-COMPENSATION.md#8-compensation-fixe-du-21-décembre-2026-après-b315ce20),
 commit local `f8a808b4`, candidat en travail sur `2db70595`.
