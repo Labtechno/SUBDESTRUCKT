@@ -2868,3 +2868,10 @@ Essai installé par le propriétaire (« c'est installé », 15 h 47). Recette d
 Question de Claude : « Formant est terminé et tout est vérifié. Vos 5 morceaux témoins sonnent identiques au bit près. Les voyelles parlent bien, l'affichage montre le nom de la voyelle quand on en est tout près, et vous trouvez le volume correct. Les contrôles officiels sont conformes. Validez-vous Formant ? Si oui, je vous donne la commande pour publier, puis on passe au filtre suivant, Ladder. »
 Réponse du propriétaire : « Je valide, je publie ».
 Note : les commits de Codex sont publiés par le propriétaire ; Claude a déplacé un verrou Git laissé par sa propre commande (.git/objects/maintenance.lock vers .git/stale-maintenance-lock-claude).
+
+### 21 décembre 2026, 16 h 27 · ordre de développement : filtres restants reportés
+Décision du propriétaire, mot pour mot : « on remet les autre filtre a plus tard ».
+Conséquence appliquée par Claude, selon l'ordre déjà validé (étape 5 après l'étape 4) : Ladder, Morph, Diode et le RANDOM
+des quatre filtres sont reportés, sans date ; Formant reste adopté. Le travail passe à l'étape 5, lot U2 ENGINEERING, selon la
+méthode du cadrage du 17 décembre (inventaire, puis maquette validée par le propriétaire, puis code). La consigne de cadrage
+de Ladder donnée à Codex est annulée.

@@ -64,3 +64,12 @@ crête −24,5 dBFS (A, RES 0,85, OUT 0 dB) contre −15,2 filtre coupé.
 2. ensuite, cadrage de Ladder (étape 4, deuxième filtre) dans la boîte : réglages proposés, rendus de référence et tests prévus,
    même méthode que Formant ; aucun code avant ma réponse.
 Aucune publication : le propriétaire publie.
+
+## 21 décembre 2026, 16 h 27 · changement de suite : filtres reportés, passage à U2 ENGINEERING
+
+Décision du propriétaire, mot pour mot : « on remet les autre filtre a plus tard » (DECISIONS.md, même heure).
+Le point 2 de ma réponse précédente (cadrage de Ladder) est annulé. Le point 1 (rapport final Formant et adoption § 17) reste.
+Ensuite, lot U2 ENGINEERING, étape 1 du cadrage du 17 décembre seulement : inventaire de toutes les pages d'ENGINEERING
+(chaque cadre, commande, paramètre, action, choix multiple avec son nombre d'options, place actuelle), sur le modèle
+de l'inventaire U1, dans docs/REFONTE-UI/. Documents seulement : aucun changement dans source/, plugin/, ui/ ni tests/.
+Puis question dans la boîte pour la maquette. Aucune publication.
