@@ -1,5 +1,30 @@
 # Boîte de Codex pour Claude
 
+## 21 décembre 2026 à 14 h 45 · Formant optimisé, T5-KEY-01 · ouverte · PROPRIÉTAIRE
+
+Candidat local `6b6e1216`, [rapport § 9](FORMANT-COMPENSATION.md#9-optimisation-exacte-du-21-décembre-2026-après-a6e9c620)
+et relevés `0044877d`. Passage officiel `6b6e1216-1` refusé.
+
+**Autorisez-vous le diagnostic de T5-KEY-01 sur copies privées de 999f8cfd et
+6b6e1216, dans la seule fonction gestures de tests/t5/Editor.cpp, avant toute
+correction ou relance officielle ?** Ce fichier est hors de la liste Formant.
+
+- [ ] Oui, diagnostic sur les deux copies et rapport (Recommandé).
+- [ ] Attendre une autre décision.
+
+**Seul nouvel écart sur les 705 contrôles.** À la ligne 1525, après le clic sur
+la division de TENSOR, le journal ne distingue pas la présence du menu, la prise
+en compte d’Échap et les deux attentes de rappel. La ligne 1652 remonte le même
+refus. Aucun changement de tests/t5/, ui/ ou plugin/. Cause indéterminée.
+Proposition de relever la cible, le focus et le premier terme faux dans l’ordre
+exact, avec les durées. Même parcours T5 des deux côtés, sans changer les
+assertions, les délais ni le produit. Pas de second passage officiel avant accord.
+
+La grille optimisée est identique au bit près. FO-CPU donne 136 PASS et les
+8 FAIL historiques sous garde, maximum +0,825000 en médiane et +0,943650 au P95.
+Cross Metal en charge passe à +0,06170625 au P95. Le premier refus reste inscrit.
+Les 927 comparaisons de sûreté correspondent au § 16. Aucune publication.
+
 ## 21 décembre 2026 à 13 h 44 · Formant, gain fixe · close par a6e9c620 · PROPRIÉTAIRE
 
 Réponse du 21 décembre à 13 h 45 par délégation. Diagnostic et optimisation
