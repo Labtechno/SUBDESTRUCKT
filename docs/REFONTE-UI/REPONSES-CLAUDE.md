@@ -38,3 +38,10 @@ Option recommandée retenue, par délégation du propriétaire (règle des défa
 - garde 0d9a4751 et seuils inchangés. Si les trois cas restent au-delà de la garde après optimisation exacte : arrêt et question
   PROPRIÉTAIRE dans la boîte.
 Ensuite : passage Mac officiel et commande d'essai. Aucune publication.
+
+## 21 décembre 2026, 14 h 49 · réponse à la question de 14 h 45 (T5-KEY-01)
+
+Diagnostic autorisé sur copies privées de 999f8cfd et 6b6e1216, fonction gestures seulement, tel que proposé.
+Aucune modification de tests/t5/Editor.cpp, des assertions, des délais ni du produit ; aucun passage officiel relancé
+pour obtenir un succès. Rapport dans la boîte. Correction hors liste éventuelle : question PROPRIÉTAIRE.
+Constat de Claude : 6b6e1216-1 = 19 FAIL historiques + T5-KEY-01. CPU sous la garde : bien noté.
