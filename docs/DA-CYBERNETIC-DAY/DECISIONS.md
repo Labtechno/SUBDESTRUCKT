@@ -2861,3 +2861,10 @@ Conséquence : tests/t5/Editor.cpp, fonction gestures, ligne 1525 seulement, ajo
 ### 21 décembre 2026, 15 h 45 · étape 4, Formant compensé conforme (4dd09cff), vérifié par Claude
 Passage 4dd09cff-1 conforme : 686 PASS, les 19 FAIL historiques, aucun nouveau ni absent ; T5-KEY-01 PASS avec ses quatre vérifications.
 Vérification de Claude sur le Mac depuis 625f6c5d : fichiers modifiés source/dsp/Filters.cpp, source/dsp/Formant.h, tests/formant/ (Bandes, Interface, Rendus, run.py), tests/t5/Editor.cpp (ligne 1525 seule), ui/u1/Process.inc (fonction vowelAt seule, règle 1/140) : tous autorisés ; known_failures inchangé ; aucune ligne retirée d'expected_results ; aucun marqueur de saut de CI. Commande d'essai transmise au propriétaire.
+
+### 21 décembre 2026, 16 h 25 · étape 4, Formant validé par le propriétaire (4dd09cff)
+Essai installé par le propriétaire (« c'est installé », 15 h 47). Recette de Claude dans Reason : les cinq témoins du § 16 rouverts retrouvent leurs choix et leurs exports WAV sont identiques octet par octet à ceux du § 16 (preuves ~/DEV/SUBDESTRUCKT-PREUVES-PRIVEES/Formant-Reason-4dd09cff) ; affichage : « È → É » à 27,5 %, « É » à 28 %, « I » à 43,5 % ; niveau mesuré (Init, WT seul, C2, voyelle A, RES 0,85, OUT 0 dB) : crête −24,5 dBFS contre −40,3 avant compensation, −15,2 filtre coupé, −9,7 Multimode.
+Écoute du propriétaire (clic coupé) : question « Le volume vous convient-il maintenant ? » ; réponse : « Oui, volume correct ».
+Question de Claude : « Formant est terminé et tout est vérifié. Vos 5 morceaux témoins sonnent identiques au bit près. Les voyelles parlent bien, l'affichage montre le nom de la voyelle quand on en est tout près, et vous trouvez le volume correct. Les contrôles officiels sont conformes. Validez-vous Formant ? Si oui, je vous donne la commande pour publier, puis on passe au filtre suivant, Ladder. »
+Réponse du propriétaire : « Je valide, je publie ».
+Note : les commits de Codex sont publiés par le propriétaire ; Claude a déplacé un verrou Git laissé par sa propre commande (.git/objects/maintenance.lock vers .git/stale-maintenance-lock-claude).
