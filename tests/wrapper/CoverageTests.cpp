@@ -302,7 +302,7 @@ void testCoverageR1() {
             auto* view = dynamic_cast<ui::TensorView*>(m.viewport().getViewedComponent());
             if (s == 3) {
               if (!view || view->tracks().selected() != k) ++t5Bad;
-              for (int i = kNumSoundParams; i < kNumParams; ++i) {
+              for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
                 if (i >= idx(ParamId::TensorCurveAEnabled) && i <= idx(ParamId::TensorCurveDLevel) &&
                     (i - idx(ParamId::TensorCurveAEnabled)) / 6 != k) continue;
                 expected.insert(paramSpec(static_cast<ParamId>(i)).stableId);

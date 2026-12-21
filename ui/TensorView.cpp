@@ -91,7 +91,7 @@ TensorView::TensorView(UiContext& c) : SpaceView(c), grid_(c), tracks_(c, false)
     ctx_.proc.editTensor(edit, pattern);
     if (self) refreshState();
   };
-  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+  for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
     const auto id = static_cast<Id>(i);
     auto& cell = controls_[static_cast<std::size_t>(i - kNumSoundParams)];
     cell = makeTensorControl(c, id);

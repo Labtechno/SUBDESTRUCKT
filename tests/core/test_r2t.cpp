@@ -20,7 +20,12 @@ namespace {
 
 void testFmVolumeRegistry() {
   const auto& s = paramSpec(ParamId::FmVolume);
-  const bool reg = kNumSoundParams == 735 && kNumParams - kNumSoundParams == 47 && kNumParams == 782 &&
+  const bool reg = kNumSoundParams == 735 && kNumTensorParams == 47 && kNumParams == 788 &&
+              [] {
+                const char* keys[]{"flt.wt.vowel","flt.wt.shift","flt.fm.vowel","flt.fm.shift","flt.gl.vowel","flt.gl.shift"};
+                for(int i=0;i<6;++i) if(std::string(paramSpec(782+i).stableId)!=keys[i]) return false;
+                return true;
+              }() &&
                    idx(ParamId::FmVolume) == 734 && std::string(s.stableId) == "fm.volume" && s.type == ParamType::Float &&
                    s.minValue == -48.0f && s.maxValue == 6.0f && s.defaultValue == 0.0f && s.version == 6 && s.automatable && !s.randomizable;
   // aller-retour au format courant

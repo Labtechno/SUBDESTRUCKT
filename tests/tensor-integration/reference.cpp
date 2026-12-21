@@ -96,18 +96,23 @@ void version8(const fs::path& directory, const std::string& action) {
 #ifdef T5B_REFERENCE
 static_assert(kNumParams == 781 && kStateVersion == 9);
 #else
-static_assert(kNumParams == 782 && kStateVersion == 10);
+static_assert(kNumParams == 788 && kTensorEnd == 782 && kStateVersion == 11);
 #endif
 
 // Les deux pilotes reconstruisent les mêmes données. Seul c76bf80 écrit du v9.
 // Le candidat lit ces octets, vérifie la migration puis relit sa propre sauvegarde.
 void projectCase(const fs::path& directory, const std::string& name, PluginState state,
                  const char* author, bool withPreset) {
+#ifdef T3_CANDIDATE
+  constexpr int savedVersion=10, tensorEnd=782;
+#else
+  constexpr int savedVersion=kStateVersion, tensorEnd=kNumParams;
+#endif
   const auto folder = [&](int version) {
     return directory / ((withPreset ? "draws-v" : "v") + std::to_string(version));
   };
   const auto save = [&](const std::string& filename, const std::string& bytes) {
-    std::ofstream out(folder(kStateVersion) / filename, std::ios::binary);
+    std::ofstream out(folder(savedVersion) / filename, std::ios::binary);
     out << bytes;
     out.close();
     if (!out || bytes.empty()) throw std::runtime_error(filename + " : écriture impossible");
@@ -133,7 +138,7 @@ void projectCase(const fs::path& directory, const std::string& name, PluginState
 #endif
   const auto bytes = encodeState(loaded, author);
   PluginState read;
-  if (!decodeState(bytes, read, error) || read.sourceVersion != kStateVersion || !read.hasInstance ||
+  if (!decodeState(bytes, read, error) || read.sourceVersion != savedVersion || !read.hasInstance ||
       !read.tensorSection || read != state || encodeState(read, author) != bytes)
     throw std::runtime_error(name + " : projet non identique à la relecture " + error);
   save(name + ".state", bytes);
@@ -141,7 +146,7 @@ void projectCase(const fs::path& directory, const std::string& name, PluginState
   const auto preset = encodeState(loaded, author, StateScope::Preset);
   state.instance = {};
   state.tensor = {};
-  for (int p = 735; p < kNumParams; ++p) state.params.v[static_cast<std::size_t>(p)] = paramSpec(p).defaultValue;
+  for (int p = 735; p < tensorEnd; ++p) state.params.v[static_cast<std::size_t>(p)] = paramSpec(p).defaultValue;
 #ifdef T3_CANDIDATE
   if (preset != old(name + ".sdpreset")) throw std::runtime_error(name + " : preset différent du témoin");
 #endif
@@ -157,7 +162,11 @@ PluginState randomState(std::mt19937_64& rng, int sourceCount) {
   PluginState s;
   for (int p = 0; p < 781; ++p) {
     const auto& sp = paramSpec(p);
+#ifdef T3_CANDIDATE
+    std::uniform_real_distribution<float> u(sp.minValue, filterTypeId(static_cast<ParamId>(p)) ? 4.f : sp.maxValue);
+#else
     std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
+#endif
     s.params.v[static_cast<size_t>(p)] = sanitize(static_cast<ParamId>(p), u(rng));
   }
   RouteTable t;
@@ -253,7 +262,11 @@ void draws(const fs::path& directory) {
     PluginState s;
     for (int p = 0; p < 781; ++p) {
       const auto& sp = paramSpec(p);
+#ifdef T3_CANDIDATE
+      std::uniform_real_distribution<float> u(sp.minValue, filterTypeId(static_cast<ParamId>(p)) ? 4.f : sp.maxValue);
+#else
       std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
+#endif
       s.params.v[static_cast<size_t>(p)] = sanitize(static_cast<ParamId>(p), u(rng));  // discrets : valeurs entières
     }
     RouteTable t;

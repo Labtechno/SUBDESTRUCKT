@@ -84,7 +84,7 @@ float ParameterBridge::base(int index) const noexcept {
   const float hostValue = readTyped(params_[i], paramSpec(index).type);
   // Valeur exacte restaurée conservée tant que l'hôte n'a pas réellement modifié le paramètre : un écho de la même
   // valeur normalisée (aller-retour float/double de l'hôte, correspondance logarithmique) n'est pas une modification.
-  if (index >= kNumSoundParams) return hostValue;  // les 46 valeurs entières sont exactes dans JUCE
+  if (!soundIndex(index)) return hostValue;  // les 47 valeurs entières sont exactes dans JUCE
   if (hasExact_[i].load(std::memory_order_acquire) &&
       std::fabs(params_[i]->getValue() - hostValueAtRestore_[i].load(std::memory_order_relaxed)) <= 1e-6f)
     return exact_[i].load(std::memory_order_relaxed);
@@ -96,7 +96,7 @@ void ParameterBridge::setExact(int index, float value) {
   auto* p = params_[i];
   hasExact_[i].store(false, std::memory_order_release);
   p->setValueNotifyingHost(p->convertTo0to1(value));
-  if (index >= kNumSoundParams) return;
+  if (!soundIndex(index)) return;
   exact_[i].store(value, std::memory_order_relaxed);
   hostValueAtRestore_[i].store(p->getValue(), std::memory_order_relaxed);  // valeur normalisée hôte
   hasExact_[i].store(true, std::memory_order_release);
@@ -125,7 +125,7 @@ static std::string& learnPathOverride() {
 std::string MidiLearnMap::path() { return learnPathOverride().empty() ? defaultPath() : learnPathOverride(); }
 void MidiLearnMap::setPathOverride(const std::string& p) { learnPathOverride() = p; }
 bool MidiLearnMap::learnableParam(int i) noexcept {
-  if (i < 0 || i >= kNumSoundParams || !paramSpec(i).automatable) return false;
+  if (!soundIndex(i) || !paramSpec(i).automatable) return false;
   for (ParamId a : {ParamId::FltWtArm, ParamId::FltFmArm, ParamId::FltGlArm, ParamId::DstWt1Arm, ParamId::DstWt2Arm, ParamId::DstFm1Arm,
                     ParamId::DstFm2Arm, ParamId::DstGl1Arm, ParamId::DstGl2Arm})
     if (i == idx(a)) return false;
@@ -363,7 +363,7 @@ PluginState SubdestrucktProcessor::snapshotState() const {
   std::lock_guard<std::mutex> lock(controlMutex_);
   s.params = bridge_.values();
   if (publishingTensor_)
-    std::copy(publishingTensor_->v.begin() + kNumSoundParams, publishingTensor_->v.end(),
+    std::copy(publishingTensor_->v.begin() + kNumSoundParams, publishingTensor_->v.begin() + kTensorEnd,
               s.params.v.begin() + kNumSoundParams);
   s.tensor = tensorState_;
   s.paths = paths_;
@@ -512,7 +512,7 @@ bool SubdestrucktProcessor::applyState(const PluginState& state, bool fromPreset
     publishCurvesLocked();
   }
   // notifications hôte hors verrou (les écouteurs peuvent rappeler l'API de contrôle)
-  for (int i = 0; i < kNumSoundParams; ++i) bridge_.setExact(i, state.params.v[static_cast<size_t>(i)]);
+  for (int i = 0; i < kNumParams; ++i) if (soundIndex(i)) bridge_.setExact(i, state.params.v[static_cast<size_t>(i)]);
   if (image) finishTensorChange(std::move(image), nullptr, state.params);
   if (reprepare) {
     std::lock_guard<std::mutex> lock(controlMutex_);
@@ -529,7 +529,7 @@ bool SubdestrucktProcessor::transact(const std::function<bool(PluginState&)>& ed
   if (s.tensorSection) return false;
   // Y compris pour Init ou un masque forgé qui remplace tout PluginState.
   s.tensor = before.tensor;
-  std::copy(before.params.v.begin() + kNumSoundParams, before.params.v.end(), s.params.v.begin() + kNumSoundParams);
+  std::copy(before.params.v.begin() + kNumSoundParams, before.params.v.begin() + kTensorEnd, s.params.v.begin() + kNumSoundParams);
   std::string err;
   if (!validateState(s, err)) {
     std::lock_guard<std::mutex> lock(controlMutex_);
@@ -579,7 +579,7 @@ void SubdestrucktProcessor::GestureListener::parameterGestureChanged(int index, 
   // Les gestes du son restent historiques. Les écritures hôte du suffixe
   // ne sont pas des gestes de l'éditeur TENSOR.
   if (!juce::MessageManager::existsAndIsCurrentThread()) return;  // gestes : thread message uniquement
-  if (index < 0 || index >= kNumSoundParams || owner->applyingHistory_ || owner->restoringFromHost_) return;
+  if (!soundIndex(index) || owner->applyingHistory_ || owner->restoringFromHost_) return;
   auto& o = *owner;
   if (starting) {
     if (o.gestureDepth_++ == 0) o.gestureBefore_ = std::make_unique<PluginState>(o.snapshotState());
@@ -602,7 +602,7 @@ SubdestrucktProcessor::TensorEdit SubdestrucktProcessor::beginTensorEdit() const
   edit.owner_ = this;
   edit.revision_ = engine_.tensorRevision();
   edit.before_.tensor = tensorState_;
-  for (int i = kNumSoundParams; i < kNumParams; ++i)
+  for (int i = kNumSoundParams; i < kTensorEnd; ++i)
     edit.before_.params[static_cast<ParamId>(i)] = bridge_.base(i);
   edit.playing_ = edit.before_.params.flag(ParamId::TensorEnabled)
                       ? tensorPlaying() : edit.before_.params.choice(ParamId::TensorPattern);
@@ -704,7 +704,7 @@ void SubdestrucktProcessor::finishTensorChange(std::unique_ptr<TensorImage> imag
                                              const ParamValues& after) {
   // Aucune notification JUCE sous le verrou. La révision reste impaire
   // tant que le dernier paramètre et l'image ne sont pas tous deux disponibles.
-  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+  for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
     const auto id = static_cast<ParamId>(i);
     if (!before || (*before)[id] != after[id]) bridge_.setExact(i, after[id]);
   }
@@ -714,7 +714,7 @@ void SubdestrucktProcessor::finishTensorChange(std::unique_ptr<TensorImage> imag
 }
 
 static bool sameTensorProjection(const PluginState& a, const PluginState& b) {
-  return a.tensor == b.tensor && std::equal(a.params.v.begin() + kNumSoundParams, a.params.v.end(),
+  return a.tensor == b.tensor && std::equal(a.params.v.begin() + kNumSoundParams, a.params.v.begin() + kTensorEnd,
                                             b.params.v.begin() + kNumSoundParams);
 }
 
@@ -734,7 +734,7 @@ bool SubdestrucktProcessor::applyTensorChange(const PluginState& before, const P
     // La graine est une seule cible, y compris quand le geste ne modifie
     // qu'un mot. Une écriture hôte sur l'autre mot périme aussi la capture.
     const bool seedEdit = edit && tensorSeed(before.params) != tensorSeed(after.params);
-    for (int i = kNumSoundParams; i < kNumParams; ++i) {
+    for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
       const auto id = static_cast<ParamId>(i);
       const auto value = after.params[id];
       const bool seedWord = id == ParamId::TensorMasterSeedHi || id == ParamId::TensorMasterSeedLo;
@@ -823,8 +823,9 @@ bool SubdestrucktProcessor::applyHistory(bool forward) {
   if (domain == HistoryDomain::Tensor) target.tensor = to.tensor;
   // Ne pas rappeler une automation étrangère à l'édition.
   const int first = domain == HistoryDomain::Tensor ? kNumSoundParams : 0;
-  const int end = domain == HistoryDomain::Tensor ? kNumParams : kNumSoundParams;
+  const int end = domain == HistoryDomain::Tensor ? kTensorEnd : kNumParams;
   for (int i = first; i < end; ++i) {
+    if (domain == HistoryDomain::Sound && !soundIndex(i)) continue;
     const auto id = static_cast<ParamId>(i);
     target.params[id] = from.params[id] == to.params[id] ? current.params[id] : to.params[id];
   }
@@ -931,16 +932,16 @@ bool SubdestrucktProcessor::dirty() const {
   if (dirty_.load()) return true;
   if (!paramTouched_.load(std::memory_order_relaxed)) return false;
   const auto& ps = getParameters();
-  if (presetParams_.size() != kNumSoundParams) return true;  // aucun preset de référence : ancien comportement
-  for (int i = 0; i < kNumSoundParams; ++i)
-    if (std::abs(ps[i]->getValue() - presetParams_[static_cast<size_t>(i)]) > 1.0e-6f) return true;
+  if (presetParams_.size() != kNumParams) return true;  // aucun preset de référence : ancien comportement
+  for (int i = 0; i < kNumParams; ++i)
+    if (soundIndex(i) && std::abs(ps[i]->getValue() - presetParams_[static_cast<size_t>(i)]) > 1.0e-6f) return true;
   return false;
 }
 
 void SubdestrucktProcessor::rememberPresetParams() {
   const auto& ps = getParameters();
-  presetParams_.resize(kNumSoundParams);
-  for (int i = 0; i < kNumSoundParams; ++i) presetParams_[static_cast<size_t>(i)] = ps[i]->getValue();
+  presetParams_.resize(kNumParams);
+  for (int i = 0; i < kNumParams; ++i) if (soundIndex(i)) presetParams_[static_cast<size_t>(i)] = ps[i]->getValue();
   paramTouched_.store(false);
 }
 
@@ -1550,7 +1551,7 @@ void SubdestrucktProcessor::serviceMessageThread() {
   const std::uint32_t w = ccWrite_.load(std::memory_order_acquire);
   while (r != w) {
     const CcEvent ev = ccFifo_[r % ccFifo_.size()];
-    if (ev.param >= 0 && ev.param < kNumSoundParams) {
+    if (soundIndex(ev.param)) {
       auto* p = bridge_.param(ev.param);
       const auto& sp = paramSpec(ev.param);
       p->setValueNotifyingHost(p->convertTo0to1(sp.minValue + ev.value * (sp.maxValue - sp.minValue)));

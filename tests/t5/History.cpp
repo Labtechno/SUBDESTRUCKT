@@ -24,7 +24,7 @@ using Z = TensorGrid::Zone;
 using C = TensorCompose::Zone;
 using Pt = juce::Point<float>;
 constexpr Id swing = Id::TensorTimingSwing;
-static_assert(kNumSoundParams == 735 && kNumParams == 782);
+static_assert(kNumSoundParams == 735 && kTensorEnd == 782 && kNumParams == 788);
 
 struct Mouse {
   juce::Component& target;
@@ -299,7 +299,7 @@ struct Notifications final : juce::AudioProcessorListener, juce::AudioProcessorP
   }
   void parameterValueChanged(int index, float) override { ++writes[static_cast<std::size_t>(index)]; }
   void parameterGestureChanged(int index, bool) override {
-    if (index < kNumSoundParams) ++soundGestures;
+    if (soundIndex(index)) ++soundGestures;
     else ++tensorGestures;
   }
   void clear() {
@@ -329,14 +329,15 @@ bool tensorEdits(Editor& e, Notifications& n, bool dirty) {
   const auto sound = p.snapshotState();
   const auto preset = p.encodeCurrentState(StateScope::Preset);
   const auto name = p.presetName(), identity = p.currentPresetIdentity();
-  std::array<float, kNumSoundParams> normalized{};
-  for (int i = 0; i < kNumSoundParams; ++i)
+  std::array<float, kNumParams> normalized{};
+  for (int i = 0; i < kNumParams; ++i) if (soundIndex(i))
     normalized[static_cast<std::size_t>(i)] = p.parameters().param(i)->getValue();
   n.clear();
   auto check = [&](int publications) {
     const auto now = p.snapshotState();
     T5_CHECK(std::memcmp(now.params.v.data(), sound.params.v.data(), 735 * sizeof(float)) == 0);
-    for (int i = 0; i < kNumSoundParams; ++i) {
+    T5_CHECK(std::memcmp(now.params.v.data()+782, sound.params.v.data()+782, 6 * sizeof(float)) == 0);
+    for (int i = 0; i < kNumParams; ++i) if (soundIndex(i)) {
       T5_CHECK(p.parameters().param(i)->getValue() == normalized[static_cast<std::size_t>(i)]);
       T5_CHECK(n.writes[static_cast<std::size_t>(i)] == 0);
     }
@@ -390,7 +391,7 @@ bool soundEdits(Editor& e, Notifications& n) {
     T5_CHECK(current.tensor == before.tensor && tensorSection(p.encodeCurrentState()) == tensor);
     T5_CHECK(std::memcmp(current.params.v.data() + 735, before.params.v.data() + 735, 47 * sizeof(float)) == 0);
     T5_CHECK(p.engine().tensorRevision() == revision && n.tensorGestures == 0);
-    T5_CHECK(std::all_of(n.writes.begin() + 735, n.writes.end(), [](int count) { return count == 0; }));
+    T5_CHECK(std::all_of(n.writes.begin() + 735, n.writes.begin() + 782, [](int count) { return count == 0; }));
     if (keepLinks) T5_CHECK(protectedRoutes(current) == links);
     return true;
   };
@@ -433,6 +434,7 @@ bool soundEdits(Editor& e, Notifications& n) {
     if (!item.factory && item.name == "T5History") loaded = p.loadPreset(item);
   T5_CHECK(loaded && !p.dirty() && check() && p.currentBank() == before.bank);
   T5_CHECK(p.snapshotState().bankRaw == before.bankRaw && p.currentMod() == before.mod);
+  T5_CHECK(std::all_of(n.writes.begin()+782,n.writes.end(),[](int count){return count>0;}));
   T5_CHECK(n.documents > 0 && std::all_of(n.writes.begin(), n.writes.begin() + 735, [](int count) { return count > 0; }));
   return true;
 }

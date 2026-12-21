@@ -550,6 +550,12 @@ class PerformanceView2 : public SpaceView, public PerfParts {
     auto& g = filter ? ch.fCtx : ch.dCtx;
     g.clear();
     const ParamId base = filter ? ch.fType : ch.dType;
+    // The Formant pair lives after TENSOR, outside this chain's FltOff block.
+    if (filter && type == 5) {
+      g.push_back(make(*ch.plate, vowelFor(base), "VOWEL", ch.accent));
+      g.push_back(make(*ch.plate, shiftFor(base), "SHIFT", ch.accent));
+      return;
+    }
     for (const auto& it : typeItems(filter, type))
       g.push_back(make(*ch.plate, static_cast<ParamId>(idx(base) + it.offset), it.caption, ch.accent));
   }

@@ -465,10 +465,14 @@ void testBounds() {
   std::mt19937_64 rng(0x5EEDBEEFULL), settings(0x54334715ULL);
   int configs = 0, bad = 0;
   unsigned pmClamps = 0, outClamps = 0;
-  for (int c = 0; c < 600; ++c) {
-    if (c == 200 || c == 400) rng.seed(0x5EEDBEEFULL);
+  auto finalSettings=settings;
+  int historicalBad=0;
+  for (int c = 0; c < 800; ++c) {
+    if(c==400) finalSettings=settings;
+    if(c==600) { historicalBad=bad; settings=finalSettings; }
+    if (c && c%200==0) rng.seed(0x5EEDBEEFULL);
     const bool project = c >= 200;
-    const int count = c >= 400 ? kNumParams : project ? 781 : kNumSoundParams;
+    const int count = c >= 600 ? 788 : c >= 400 ? 782 : project ? 781 : kNumSoundParams;
     th::Scenario s;
     s.fs = kRates[rng() % 4];
     const int blocks[5] = {32, 64, 128, 256, 512};
@@ -476,7 +480,7 @@ void testBounds() {
     s.samples = static_cast<long long>(s.fs * 2.0);
     for (int p = 0; p < count; ++p) {
       const auto& sp = paramSpec(p);
-      std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
+      std::uniform_real_distribution<float> u(sp.minValue, c<600 && filterTypeId(static_cast<ParamId>(p)) ? 4.0f : sp.maxValue);
       s.params.v[static_cast<size_t>(p)] = u(p < kNumSoundParams ? rng : settings);
     }
     RouteTable t;
@@ -505,11 +509,11 @@ void testBounds() {
           e.setTransport(t);
         } else if (tensor_bounds::active(e)) active = true;
       }
-      if (count == 782) p[ParamId::TensorEnabled] = (pos / 4096) % 2 == 0 ? 1.f : 0.f;
+      if (count >= 782) p[ParamId::TensorEnabled] = (pos / 4096) % 2 == 0 ? 1.f : 0.f;
       if (prng() % 50 == 0) {  // automation aléatoire en cours de rendu
         const int k = static_cast<int>(prng() % count);
         const auto& sp = paramSpec(k);
-        p.v[static_cast<size_t>(k)] = sp.minValue + u01(prng) * (sp.maxValue - sp.minValue);
+        p.v[static_cast<size_t>(k)] = sp.minValue + u01(prng) * ((count<=782 && filterTypeId(static_cast<ParamId>(k)) ? 4.0f : sp.maxValue) - sp.minValue);
       }
     };
     const auto r = run(s);
@@ -518,9 +522,10 @@ void testBounds() {
     outClamps += r.outputClamp;
     if (r.nonFinite != 0 || r.outputClamp != 0 || r.pmClamp != 0 || !allFinite(r.L) || (project && !active)) ++bad;
   }
-  const bool ok = configs == 600 && bad == 0;
+  tk::info("G-15 : 600 historiques %d erreurs, 200 etendus %d erreurs",historicalBad,bad-historicalBad);
+  const bool ok = configs == 800 && historicalBad == 0 && bad == 0;
   TK_CHECK(ok);
-  tk::result("G-15", ok, "%d configurations aleatoires x 2 s (200 son + 200 TENSOR + 200 bascules, topologies, notes, automation) : %d en defaut ; garde |y|>32 : %u ; borne PM +/-32 rad atteinte : %u",
+  tk::result("G-15", ok, "%d configurations aleatoires x 2 s (200 son + 200 TENSOR + 200 bascules + 200 Formant, topologies, notes, automation) : %d en defaut ; garde |y|>32 : %u ; borne PM +/-32 rad atteinte : %u",
              configs, bad, outClamps, pmClamps);
 }
 

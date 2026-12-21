@@ -435,7 +435,8 @@ void testB205Accessibility() {
     auto& m = *r.m;
     std::set<int> seen, passed;
     std::map<int, std::string> why;
-    int states = 0, checks = 0, processVisits = 0;
+    int states = 0, checks = 0, processVisits = 0, performanceStates = 0;
+    std::set<int> performanceTypes;
     std::function<void(int, const std::set<int>&)> explore = [&](int depth, const std::set<int>& parentVisible) {
       ++states;
       std::set<int> vis;
@@ -463,6 +464,10 @@ void testB205Accessibility() {
           if (b == nullptr) break;
           b->userSet(static_cast<float>(v));
           m.refreshLayout();
+          if (m.space() == 0 && depth == 0 && filterTypeId(pid) && v == 5) {
+            ++performanceStates;
+            if (r.p->parameters().base(id) == 5) performanceTypes.insert(id);
+          }
           explore(depth + 1, vis);
         }
         for (auto* c : m.visibleControls())
@@ -477,7 +482,7 @@ void testB205Accessibility() {
           m.refreshLayout();
           const int start = states;
           explore(0, {});
-          if (s == 1 && t == 3 && states - start == (k == 9 ? 1 : k < 6 ? 85 : 86)) ++processVisits;
+          if (s == 1 && t == 3 && states - start == (k == 9 ? 1 : k < 6 ? 91 : 92)) ++processVisits;
         }
     std::string first;
     std::map<std::string, int> reasons;
@@ -490,12 +495,15 @@ void testB205Accessibility() {
     juce::String detail;
     for (const auto& [w, n] : reasons) detail << juce::String::fromUTF8(w.c_str()) << " x" << n << " ; ";
     const int host = tensor_host_access::verify(*r.p);
-    int sound = 0, tensor = 0;
+    int sound = 0, tensor = 0, added = 0;
     for (int id : passed)
       if (id < kNumSoundParams) ++sound;
-      else ++tensor;
+      else if (id < kTensorEnd) ++tensor;
+      else ++added;
+    tk::info("AX-01 : hors ajouts PERFORMANCE %d, PERFORMANCE +%d (%zu filtres), PROCESS %d/10", states-performanceStates, performanceStates, performanceTypes.size(), processVisits);
     const bool ok = reasons.empty() && seen.size() == kNumParams && seen == passed &&
-                    sound == 735 && tensor == 47 && host == 47 && processVisits == 10 && states == 850 - 254 + 769 - 146 + 135 + 1 + 300;
+                    sound == 735 && added == 6 && tensor == 47 && host == 47 && processVisits == 10 &&
+                    states - performanceStates == 1709 && performanceStates == 3 && performanceTypes.size() == 3 && states == 1712;
     TK_CHECK(ok);
     tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee), %d/47 via l'hote ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
                passed.size(), kNumParams, host, states, checks, kNumParams - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),

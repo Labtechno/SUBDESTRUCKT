@@ -85,7 +85,7 @@ int previous(const ModView& v, std::uint32_t id) {
 }
 
 void mapViews(ModView& v, const ModView& other) {
-  std::array<bool, kNumSoundParams> affected{};
+  std::array<bool, kNumParams> affected{};
   for (int i = 0; i < other.numRoutes; ++i) {
     const auto& r = other.routes[static_cast<size_t>(i)];
     if (previous(v, r.id) < 0) affected[static_cast<size_t>(r.dest)] = true;

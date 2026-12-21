@@ -40,7 +40,7 @@ using namespace sbd;
 namespace fs = std::filesystem;
 using Str = std::string;
 constexpr ParamId power = ParamId::TensorEnabled;
-static_assert(kNumSoundParams == 735 && kNumParams == 782 && idx(power) == 781);
+static_assert(kNumSoundParams == 735 && kTensorEnd == 782 && kNumParams == 788 && idx(power) == 781);
 #define REQUIRE(...) do { if (!(__VA_ARGS__)) throw std::runtime_error( \
     Str("Editor.cpp:") + std::to_string(__LINE__) + " " #__VA_ARGS__); } while (false)
 
@@ -50,7 +50,7 @@ std::uint32_t numericId(const Str& stable) {
   return h & 0x7fffffffu;
 }
 
-bool automatic(int i) { return i >= 735 ? (i <= 741 || i == 781) : paramSpec(i).automatable; }
+bool automatic(int i) { return i >= 782 ? true : i >= 735 ? (i <= 741 || i == 781) : paramSpec(i).automatable; }
 
 // U1 A1. Référentiel du banc indépendant des noms publiés par le produit.
 struct EnvelopeName { Str previous, current; };
@@ -103,10 +103,10 @@ struct Listeners final : juce::AudioProcessorParameter::Listener {
   Str calls;
   std::vector<int> indices;
   explicit Listeners(juce::AudioProcessor& p, int lo = 0) : owner(p), first(lo) {
-    for (auto* a : p.getParameters()) if (a->getParameterIndex() >= first) a->addListener(this);
+    for (auto* a : p.getParameters()) if (a->getParameterIndex() >= first && (first!=735 || a->getParameterIndex()<782)) a->addListener(this);
   }
   ~Listeners() override {
-    for (auto* a : owner.getParameters()) if (a->getParameterIndex() >= first) a->removeListener(this);
+    for (auto* a : owner.getParameters()) if (a->getParameterIndex() >= first && (first!=735 || a->getParameterIndex()<782)) a->removeListener(this);
   }
   void parameterValueChanged(int index, float) override { calls += 'V'; indices.push_back(index); }
   void parameterGestureChanged(int index, bool down) override { calls += down ? '[' : ']'; indices.push_back(index); }
@@ -175,7 +175,7 @@ bool process(Plugin& p, Playing& head) {
 }
 
 void hosted(const char* bundle, const fs::path& out, int count) {
-  REQUIRE(count == 781 || count == 782);
+  REQUIRE(count == 781 || count == 788);
   juce::VST3PluginFormatHeadless format;
   juce::OwnedArray<juce::PluginDescription> types;
   format.findAllTypesForFile(types, juce::String(bundle));
@@ -217,11 +217,12 @@ void hosted(const char* bundle, const fs::path& out, int count) {
       ++envelopes;
     }
     REQUIRE(q->getName(256) == juce::String(expected) && q->isAutomatable() == automatic(i));
+    if (filterTypeId(static_cast<ParamId>(i))) REQUIRE(q->getNumSteps()==(count==781?5:6) && !q->isAutomatable());
     params.push_back(q);
   }
   REQUIRE(static_cast<int>(params.size()) == count && envelopes == 52);
   REQUIRE(observed(*p).params[power] == 0 && observed(*b).params[power] == 0);
-  if (count == 782) {
+  if (count == 788) {
     auto* key = params[781];
     REQUIRE(key->getDefaultValue() == 0 && key->getNumSteps() == 2 && key->getLabel().isEmpty());
     auto model = playable();
@@ -337,7 +338,11 @@ void registry() {
     if (pass) command({"python3", path(repo / "tools/gen_params.py"), "--output-root", path(fs::absolute("gen"))});
     for (const auto& f : files) {
       auto text = readBytes(repo / f.name);
-      REQUIRE(prefix(text, f.n + 1) == text);
+      const int total = &f == files ? 798 : f.n + 7;
+      REQUIRE(prefix(text,total)==text);
+      frozen(text,total,&f==files ? "9c0b0cee4c54f29ac3adb243e2c26cf17a9d247cfc04a6a9054b5c7c2d47b3c7" :
+             &f==files+1 ? "5e7e39d8933439040c75367640f1f4fd7a9c6546ebd02d58cbfad307e31a3f33" :
+                           "4dfa31b3617165c99909202b1c4832b22a31f114c182c59f010fd5dfd71dda14");
       if (&f == files) {
         frozen(text, 742, "03b4d64e701c3a56ee5920676d81c42e1b9f2a5a0cfa0a6baad32cf760ca15be");
         frozen(text, 788, "203d46eb7272503c3c100ef431609a6b69a1be13713ac58d4e04db8bd9ccabe9");
@@ -370,13 +375,18 @@ void registry() {
   std::set<Str> seen, names;
   std::set<std::uint32_t> hashes;
   int version = 0;
-  std::uint32_t hash = 0;
+  std::uint32_t hash = 0, powerHash = 0;
   const char* types[]{"Float","Choice","Bool","Int"};
   for (int i = 0; i < kNumParams; ++i) {
     const auto& spec = paramSpec(i);
     auto label = row(labels), id = row(ids);
     REQUIRE((label >> sid >> type >> version) && !(label >> extra));
     REQUIRE((id >> vst >> hash) && !(id >> extra));
+    if(i==781) powerHash=hash;
+    if(filterTypeId(static_cast<Id>(i))) {
+      REQUIRE(!spec.automatable && spec.defaultValue==0 && spec.minValue==0 && spec.maxValue==5 &&
+              Str(spec.choices)=="Off|F1 Multimode|F2 Comb|F3 Nonlinear|F4 Modal|F5 Formant");
+    }
     REQUIRE(sid == vst && sid == spec.stableId && version == spec.version && type == types[int(spec.type)]);
     REQUIRE(seen.insert(sid).second && names.insert(spec.name).second && hashes.insert(hash).second && hash == numericId(sid));
     const auto* a = p->parameters().param(i);
@@ -391,7 +401,7 @@ void registry() {
   }
   REQUIRE(!(labels >> sid) && !(ids >> vst));
   const auto& last = paramSpec(power);
-  REQUIRE(numericId("tensor.enabled") == 1612275372u && hash == 1612275372u && Str(last.stableId) == "tensor.enabled");
+  REQUIRE(numericId("tensor.enabled") == 1612275372u && powerHash == 1612275372u && hash == 680847289u && Str(last.stableId) == "tensor.enabled");
   REQUIRE(Str(last.name) == "TENSOR On/Off" && last.version == 10 && last.type == ParamType::Bool &&
           last.domain == Domain::Disc && last.rates == kRateEvent && last.smoothingMs == 0 && last.defaultValue == 0 &&
           last.minValue == 0 && last.maxValue == 1 && Str(last.presetScope) == "project" && Str(last.group) == "tensor" &&
@@ -446,9 +456,9 @@ void host() {
   const auto old = proof / "VST3-c76bf80.tsv", now = proof / "VST3-T5b.tsv";
   REQUIRE(!fs::equivalent(previousVst, currentVst));
   command({path(hostProgram), path(previousVst), path(old), "781"});
-  command({path(hostProgram), path(currentVst), path(now), "782"});
+  command({path(hostProgram), path(currentVst), path(now), "788"});
   const auto current = readBytes(now);
-  REQUIRE(prefix(current, 782) == current);
+  REQUIRE(prefix(current, 788) == current);
   auto common = prefix(current, 781);
   for (const auto& [sid, name] : envelopeNames()) {
     const Str key = "\t" + std::to_string(numericId(sid)) + "\t";
@@ -456,16 +466,24 @@ void host() {
     REQUIRE(at != Str::npos);
     common.replace(at + key.size(), name.current.size(), name.previous);
   }
+  for (auto type : {Id::FltWtType,Id::FltFmType,Id::FltGlType}) {
+    const auto key="\t"+std::to_string(numericId(paramSpec(type).stableId))+"\t";
+    const auto pos=common.find(key);
+    REQUIRE(pos!=Str::npos && common.find(key,pos+1)==Str::npos);
+    const auto end=common.find('\n',pos);
+    REQUIRE(end!=Str::npos && common.substr(end-4,4)=="\t6\t0");
+    common[end-3]='5';
+  }
   REQUIRE(common == readBytes(old));
 
-  // L'ajout historique de tensor.enabled décale de 1 les seules positions
+  // L'ajout historique de tensor.enabled et des six réglages Formant décale de 7 les seules positions
   // des paramètres techniques. Vérifier leurs 2 081 lignes dans l'ordre.
   std::istringstream previous(readBytes(old.string() + ".juce")), next(readBytes(now.string() + ".juce"));
   Str a, b;
   for (int i = 0; i < 2081; ++i) {
     REQUIRE(std::getline(previous, a) && std::getline(next, b));
     REQUIRE(a.rfind(std::to_string(i + 781) + "\t", 0) == 0);
-    REQUIRE(b == std::to_string(i + 782) + a.substr(a.find('\t')));
+    REQUIRE(b == std::to_string(i + 788) + a.substr(a.find('\t')));
   }
   REQUIRE(!std::getline(previous, a) && !std::getline(next, b));
 }
@@ -686,7 +704,8 @@ void invalid() {
   defects.push_back(changed(good, "tensor_begin 2\n", "tensor_begin 1\n"));
   defects.push_back(changed(old, "tensor_begin 1\n", "tensor_begin 2\n"));
   defects.push_back(changed(old, "tensor_field mutation_distribution ", row + "tensor_field mutation_distribution "));
-  REQUIRE(reject(changed(good, header(10), header(11))).find("format 11") != Str::npos);
+  REQUIRE(!reject(changed(good, header(10), header(11))).empty());
+  REQUIRE(reject(changed(good, header(10), header(12))).find("format 12") != Str::npos);
   for (int v : {9, 10}) {
     const auto& text = v == 9 ? old : good;
     decode(text, v, v == 10);
@@ -843,7 +862,7 @@ void campaign(bool bit) {
     const auto signature = links(expected);
     REQUIRE(std::count(signature.begin(), signature.end(), '\n') == (full ? 63 : 12));
     auto raw = project(expected);
-    Listeners calls(p, 735);
+    Listeners calls(p, 735), added(p,782);
     const auto check = [&](bool keepLinks = true) {
       auto s = p.snapshotState();
       REQUIRE(!std::memcmp(s.params.v.data() + 735, expected.params.v.data() + 735, 47 * sizeof(float)));
@@ -855,6 +874,9 @@ void campaign(bool bit) {
       sound.tensor = {};
       for (int i = 735; i < 782; ++i) sound.params.v[i] = paramSpec(i).defaultValue;
       REQUIRE(encodeState(sound, writer, StateScope::Preset) == bytes);
+      REQUIRE(added.calls.find_first_not_of("V")==Str::npos);
+      for(int i=782;i<788;++i) REQUIRE(p.parameters().base(i)==s.params.v[i]);
+      added.calls.clear(); added.indices.clear();
       calls.expect("");
       return s;
     };
@@ -862,6 +884,7 @@ void campaign(bool bit) {
     auto unwind = [&](const PluginState& result, int kind) {
       if (result != expected) {
         if (!std::equal(expected.params.v.begin(), expected.params.v.begin() + 735, result.params.v.begin()) ||
+            !std::equal(expected.params.v.begin()+782,expected.params.v.end(),result.params.v.begin()+782) ||
             expected.bank != result.bank || expected.routes != result.routes || !(expected.mod == result.mod)) ++moves[kind];
         REQUIRE(p.canUndo() && p.undo() && p.canRedo());
       }
@@ -1050,7 +1073,7 @@ void history() {
   f.m->selectParam(Id::WtX);
   REQUIRE(panel.pinned() && panel.current() == power && !action("LOCK").isEnabled() &&
           !action("LEARN").isEnabled() && !action("+ MOD").isEnabled());
-  Listeners calls(p, 735);
+  Listeners calls(p, 735), added(p,782);
   const auto point = key.getLocalBounds().toFloat().getCentre();
   auto send = [&](bool down) {
     const auto now = juce::Time::getCurrentTime();
@@ -1069,6 +1092,10 @@ void history() {
   const auto record = [&](bool gesture = false) {
     f.m->refreshLayout();
     calls.expect(gesture ? "[V]" : "");
+    if (stack.size()==1) {
+      REQUIRE(added.calls=="VVVVVV" && added.indices==std::vector<int>({782,783,784,785,786,787}));
+      added.calls.clear(); added.indices.clear();
+    } else added.expect("");
     REQUIRE(p.canUndo() && !p.canRedo() && p.snapshotState() != stack.back());
     stack.push_back(p.snapshotState());
     REQUIRE(alt.shownBase() == stack.back().params[power] && asBound(&key)->shownBase() == alt.shownBase());
@@ -1486,7 +1513,30 @@ void helpTest() {
   matrixCsv.insert(prefix(matrixCsv,1270).size(),R"v5(ui.u1.process.more;SOUND DESIGN / PROCESS;PROCESS;More settings;ÉCRAN;Autres réglages;Retrouvez ici les autres réglages du type choisi. Ils agissent sur le même module.;More settings;The remaining settings for the selected type are here. They affect the same module.;U1 A5, relu par Claude le 19 décembre 2026)v5" "\n");
   matrixCsv.insert(prefix(matrixCsv,1270).size(),R"v5(ui.u1.process.selected;SOUND DESIGN / PROCESS;PROCESS;Selected module;ÉCRAN;Module choisi;Cliquez sur le fond d’un module à gauche pour retrouver ici ses réglages communs.;Selected module;Click the background of a module on the left to see its shared settings here.;U1 A5, relu par Claude le 19 décembre 2026)v5" "\n");
   frozen(matrixTable,1299,"b876d2f3e03e343f5198d0b9e0cb3dece72b902c3d600d8e87cba3b3b231ff9a");
-  REQUIRE(prefix(matrixTable,1299)==matrixTable);
+  REQUIRE(prefix(matrixTable,1305)==matrixTable);
+  const char* addition[][5]{
+      {"flt.wt.vowel","Voyelle du filtre WT","Glissez de A à OU en passant par È, É, I, U, EU et O. Dans MATRIX, reliez un LFO lent à VOWEL pour faire parler le son.","WT filter vowel","Glide from A to OU through È, É, I, U, EU and O. In MATRIX, route a slow LFO to VOWEL for a talking sound."},
+      {"flt.wt.shift","Décalage des formants WT","Déplacez les trois résonances ensemble. À +12, leurs fréquences doublent sans changer la note jouée.","WT formant shift","Move all three resonances together. At +12 their frequencies double while the played note stays the same."},
+      {"flt.fm.vowel","Voyelle du filtre FM","Glissez de A à OU en passant par È, É, I, U, EU et O. Dans MATRIX, reliez un LFO lent à VOWEL pour faire parler le son.","FM filter vowel","Glide from A to OU through È, É, I, U, EU and O. In MATRIX, route a slow LFO to VOWEL for a talking sound."},
+      {"flt.fm.shift","Décalage des formants FM","Déplacez les trois résonances ensemble. À +12, leurs fréquences doublent sans changer la note jouée.","FM formant shift","Move all three resonances together. At +12 their frequencies double while the played note stays the same."},
+      {"flt.gl.vowel","Voyelle du filtre GLOBAL","Glissez de A à OU en passant par È, É, I, U, EU et O. Dans MATRIX, reliez un LFO lent à VOWEL pour faire parler le son.","GLOBAL filter vowel","Glide from A to OU through È, É, I, U, EU and O. In MATRIX, route a slow LFO to VOWEL for a talking sound."},
+      {"flt.gl.shift","Décalage des formants GLOBAL","Déplacez les trois résonances ensemble. À +12, leurs fréquences doublent sans changer la note jouée.","GLOBAL formant shift","Move all three resonances together. At +12 their frequencies double while the played note stays the same."}
+  };
+  for(int j=0;j<6;++j) {
+    const auto& row=addition[j];
+    const auto* t=help::find(row[0]);
+    REQUIRE(t && Str(t->family)=="NEXUS Micro" && Str(t->nameFr)==row[1] && Str(t->phraseFr)==row[2] &&
+            Str(t->nameEn)==row[3] && Str(t->phraseEn)==row[4]);
+    const auto last=prefix(matrixTable,1300+j).substr(prefix(matrixTable,1299+j).size());
+    REQUIRE(last.rfind(Str("SBD_HELP_TEXT(\"")+row[0]+"\", ",0)==0);
+    for(auto lang : {help::Lang::Fr,help::Lang::En}) {
+      help::Spot spot;
+      spot.ref=row[0];
+      spot.gest=help::Gest::Knob;
+      REQUIRE(help::lines(help::compose(spot,lang)).phrase==juce::String::fromUTF8(row[lang==help::Lang::Fr?2:4]));
+    }
+  }
+  matrixTable=prefix(matrixTable,1299);
   matrixTable.replace(prefix(matrixTable,1263).size(),280,R"v5(SBD_HELP_TEXT("ui.u1.process.module", "\303\211CRAN", "Module", "Les r\303\251glages du type choisi sont ici. Cliquez sur le module pour voir ses r\303\251glages communs \303\240 droite. Sur OFF, le son le traverse et la courbe dispara\303\256t.", "Module", "Settings for the chosen type are here. Click the module for its shared settings on the right. When off, sound passes through and the curve disappears."))v5" "\n");
   matrixTable.replace(prefix(matrixTable,1267).size(),199,R"v5(SBD_HELP_TEXT("ui.u1.process.global", "ONGLET", "Cha\303\256ne globale", "Cette cha\303\256ne re\303\247oit la sortie de CROSS AUDIO. La sortie et les actions sont en bas \303\240 droite.", "Global chain", "This chain receives the CROSS AUDIO output. Output and actions are at the bottom right."))v5" "\n");
   matrixTable.insert(prefix(matrixTable,1273).size(),R"v5(SBD_HELP_TEXT("ui.u1.process.layers", "\303\211CRAN", "Vue 3D", "L\342\200\231entr\303\251e est au fond. Suivez les ondes vers vous dans l\342\200\231ordre des modules actifs.", "3D view", "The input is at the back. Follow the waves towards you in the order of the active modules."))v5" "\n");
@@ -1756,7 +1806,7 @@ int main(int argc, char** argv) {
   workspace.enter();
   struct Test { const char* id; void (*run)(); const char* detail; };
   const Test tests[]{
-    {"T5B-REG-01", registry, "six préfixes, deux générations, 782 noms, domaines et identifiants"},
+    {"T5B-REG-01", registry, "six préfixes, deux générations, 788 noms, domaines et identifiants"},
     {"T5B-HOST-01", host, "wrapper avec et sans éditeur, deux VST3 séparés, automatisations et blocs"},
     {"T5B-STATE-01", state, "v1–v10, 16 mémoires, C/D seuls, Source/Via, bit explicite et réécriture"},
     {"T5B-BAD-01", invalid, "v9/v10, troncatures, grammaire, 32 KiB, projet comme preset, refus atomique"},

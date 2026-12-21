@@ -67,7 +67,9 @@ fl::Data FlowReader::read(SubdestrucktProcessor& p, const TelemetryWatch& watch)
     s.off = ty == 0;
     s.type = s.off ? juce::String("OFF") : juce::String(choiceLabel(static_cast<ParamId>(typeId), ty)).upToFirstOccurrenceOf(" ", false, false);
     if (pub) {  // Effective montrée : premier paramètre de l'étage publié modulé, principal d'abord (Cutoff, Mix)
+      const auto type = static_cast<ParamId>(typeId);
       std::vector<int> cand{typeId + principalOff};
+      if (filterTypeId(type) && ty == 5) cand = {idx(vowelFor(type)),idx(shiftFor(type))};
       for (int k = 0; k < count; ++k)
         if (k != principalOff) cand.push_back(typeId + k);
       for (const int i : cand)

@@ -37,7 +37,7 @@ struct ModView {
   std::array<std::int8_t, kMaxModRoutes> fromOther{};
   std::array<bool, kMaxModRoutes> refresh{};
   std::array<std::int8_t, kMaxModRoutes> shared{};
-  std::array<std::int8_t, kNumSoundParams> slot{};
+  std::array<std::int8_t, kNumParams> slot{};
 };
 
 struct CompiledMod : ModView {

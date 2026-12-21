@@ -13,13 +13,33 @@ constexpr ParamCategory categoryFor(ParamType t, bool automatable) {
 }
 
 // Ordre = ordre de l'enum (même X-macro). L'ordre n'est PAS une identité : seule stableId l'est.
-constexpr ParamSpec kSpecs[kNumParams] = {
+constexpr auto registry() {
+  std::array<ParamSpec, kNumParams> specs{{
 #define SBD_PARAM(e, sid, nm, ty, un, mn, mx, df, sm, au, ve, dom, ra, rn, sc, hmn, hmx, ch, gr, st) \
   {sid, nm, un, mn, mx, df, sm, au, categoryFor(ty, au), ve, isTensorParam(ParamId::e) ? "project" : "preset", \
    ty, dom, ra, rn, sc, hmn, hmx, ch, gr, st},
+#define SBD_EXTEND(...)
 #include "ParamTable.inc"
 #undef SBD_PARAM
-};
+#undef SBD_EXTEND
+  }};
+  auto extend = [&](ParamId id, std::string_view key, int number, std::string_view labels) {
+    auto& p = specs[static_cast<size_t>(id)];
+    const std::string_view previous(p.choices);
+    if (!filterTypeId(id) || p.stableId != key || p.type != ParamType::Choice || p.automatable ||
+        p.maxValue != number-1 || p.hardMax != p.maxValue || labels.substr(0,previous.size()) != previous ||
+        labels.substr(previous.size()) != "|F5 Formant") throw "Invalid filter extension";
+    p.maxValue = p.hardMax = static_cast<float>(number);
+    p.choices = labels.data();
+  };
+#define SBD_PARAM(...)
+#define SBD_EXTEND(e, key, n, labels) extend(ParamId::e, key, n, labels);
+#include "ParamTable.inc"
+#undef SBD_EXTEND
+#undef SBD_PARAM
+  return specs;
+}
+constexpr auto kSpecs = registry();
 }  // namespace
 
 const ParamSpec& paramSpec(ParamId id) noexcept { return kSpecs[static_cast<int>(id)]; }
@@ -58,6 +78,10 @@ std::string formatValue(ParamId id, float value) {
     case ParamType::Bool: return value >= 0.5f ? "On" : "Off";
     case ParamType::Int: std::snprintf(buf, sizeof buf, "%d", static_cast<int>(std::lround(value))); return buf;
     case ParamType::Float: break;
+  }
+  if (isVowel(id)) {
+    std::snprintf(buf, sizeof buf, "%.2f %%", 100.0 * value);
+    return buf;
   }
   const double a = std::fabs(value);
   if (a >= 1000.0)

@@ -1,6 +1,6 @@
 # SUBDESTRUCKT — Registre des paramètres (généré)
 
-Généré par `tools/gen_params.py` depuis la table compilée. 782 paramètres. Ne pas éditer.
+Généré par `tools/gen_params.py` depuis la table compilée. 788 paramètres. Ne pas éditer.
 
 | # | StableID | Nom | Type | Unité | Min | Max | Défaut | Auto | Rates | Domaine | Version |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -265,7 +265,7 @@ Généré par `tools/gen_params.py` depuis la table compilée. 782 paramètres. 
 | 258 | `cross.audio.mode` | Cross Audio Mode | Choice (Mix / Crossfade / Ring / AM) | — | 0 | 3 | 0 | non | E | Disc | 2 |
 | 259 | `cross.audio.amount` | Cross Audio Amount | Float | lin | 0.0 | 1.0 | 0.5 | oui | CA | Lin | 2 |
 | 260 | `cross.audio.am_dir` | Cross AM Direction | Choice (WT>FM / FM>WT) | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 261 | `flt.wt.type` | FLT WT Type | Choice (Off / F1 Multimode / F2 Comb / F3 Nonlinear / F4 Modal) | — | 0 | 4 | 0 | non | E | Disc | 2 |
+| 261 | `flt.wt.type` | FLT WT Type | Choice (Off / F1 Multimode / F2 Comb / F3 Nonlinear / F4 Modal / F5 Formant) | — | 0 | 5 | 0 | non | E | Disc | 2 |
 | 262 | `flt.wt.pos` | FLT WT Position | Choice (Pre / Post) | — | 0 | 1 | 0 | non | E | Disc | 2 |
 | 263 | `flt.wt.stereo` | FLT WT Stereo | Choice (Linked / Dual Mono) | — | 0 | 1 | 0 | non | E | Disc | 2 |
 | 264 | `flt.wt.f1_mode` | FLT WT F1 Mode | Choice (LP12 / LP24 / BP12 / BP24 / HP12 / HP24 / Notch) | — | 0 | 6 | 0 | non | E | Disc | 2 |
@@ -292,7 +292,7 @@ Généré par `tools/gen_params.py` depuis la table compilée. 782 paramètres. 
 | 285 | `flt.wt.mix` | FLT WT Dry/Wet | Float | lin | 0.0 | 1.0 | 1.0 | oui | CA | Lin | 2 |
 | 286 | `flt.wt.out` | FLT WT Output | Float | dB | -24.0 | 24.0 | 0.0 | oui | C | Db | 2 |
 | 287 | `flt.wt.arm` | FLT WT Autonomous Armed | Bool | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 288 | `flt.fm.type` | FLT FM Type | Choice (Off / F1 Multimode / F2 Comb / F3 Nonlinear / F4 Modal) | — | 0 | 4 | 0 | non | E | Disc | 2 |
+| 288 | `flt.fm.type` | FLT FM Type | Choice (Off / F1 Multimode / F2 Comb / F3 Nonlinear / F4 Modal / F5 Formant) | — | 0 | 5 | 0 | non | E | Disc | 2 |
 | 289 | `flt.fm.pos` | FLT FM Position | Choice (Pre / Post) | — | 0 | 1 | 0 | non | E | Disc | 2 |
 | 290 | `flt.fm.stereo` | FLT FM Stereo | Choice (Linked / Dual Mono) | — | 0 | 1 | 0 | non | E | Disc | 2 |
 | 291 | `flt.fm.f1_mode` | FLT FM F1 Mode | Choice (LP12 / LP24 / BP12 / BP24 / HP12 / HP24 / Notch) | — | 0 | 6 | 0 | non | E | Disc | 2 |
@@ -319,7 +319,7 @@ Généré par `tools/gen_params.py` depuis la table compilée. 782 paramètres. 
 | 312 | `flt.fm.mix` | FLT FM Dry/Wet | Float | lin | 0.0 | 1.0 | 1.0 | oui | CA | Lin | 2 |
 | 313 | `flt.fm.out` | FLT FM Output | Float | dB | -24.0 | 24.0 | 0.0 | oui | C | Db | 2 |
 | 314 | `flt.fm.arm` | FLT FM Autonomous Armed | Bool | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 315 | `flt.gl.type` | FLT GLOBAL Type | Choice (Off / F1 Multimode / F2 Comb / F3 Nonlinear / F4 Modal) | — | 0 | 4 | 0 | non | E | Disc | 2 |
+| 315 | `flt.gl.type` | FLT GLOBAL Type | Choice (Off / F1 Multimode / F2 Comb / F3 Nonlinear / F4 Modal / F5 Formant) | — | 0 | 5 | 0 | non | E | Disc | 2 |
 | 316 | `flt.gl.pos` | FLT GLOBAL Position | Choice (Pre / Post) | — | 0 | 1 | 0 | non | E | Disc | 2 |
 | 317 | `flt.gl.stereo` | FLT GLOBAL Stereo | Choice (Linked / Dual Mono) | — | 0 | 1 | 0 | non | E | Disc | 2 |
 | 318 | `flt.gl.f1_mode` | FLT GLOBAL F1 Mode | Choice (LP12 / LP24 / BP12 / BP24 / HP12 / HP24 / Notch) | — | 0 | 6 | 0 | non | E | Disc | 2 |
@@ -786,3 +786,9 @@ Généré par `tools/gen_params.py` depuis la table compilée. 782 paramètres. 
 | 779 | `tensor.curve_d_polarity` | TENSOR Curve D UNI or BI | Choice (UNI / BI) | — | 0 | 1 | 0 | non | E | Disc | 9 |
 | 780 | `tensor.curve_d_level` | TENSOR Curve D Output Level | Int | % | 0 | 100 | 100 | non | E | Disc | 9 |
 | 781 | `tensor.enabled` | TENSOR On/Off | Bool | — | 0 | 1 | 0 | oui | E | Disc | 10 |
+| 782 | `flt.wt.vowel` | FLT WT Vowel | Float | lin | 0 | 1 | 0 | oui | CA | Lin | 11 |
+| 783 | `flt.wt.shift` | FLT WT Shift | Float | st | -12 | 12 | 0 | oui | CA | Semi | 11 |
+| 784 | `flt.fm.vowel` | FLT FM Vowel | Float | lin | 0 | 1 | 0 | oui | CA | Lin | 11 |
+| 785 | `flt.fm.shift` | FLT FM Shift | Float | st | -12 | 12 | 0 | oui | CA | Semi | 11 |
+| 786 | `flt.gl.vowel` | FLT GLOBAL Vowel | Float | lin | 0 | 1 | 0 | oui | CA | Lin | 11 |
+| 787 | `flt.gl.shift` | FLT GLOBAL Shift | Float | st | -12 | 12 | 0 | oui | CA | Semi | 11 |

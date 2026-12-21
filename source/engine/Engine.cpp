@@ -507,7 +507,8 @@ void Engine::setParameters(const ParamValues& base) noexcept {
                   base_.v.begin() + kNumSoundParams))
     tensorChanged_ = true;
   base_ = base;
-  for (int i = 0; i < kNumSoundParams; ++i) {
+  for (int i = 0; i < kNumParams; ++i) {
+    if (!soundIndex(i)) continue;
     const auto ii = static_cast<size_t>(i);
     const auto& spec = paramSpec(i);
     const double v = base.v[ii];
@@ -2632,7 +2633,7 @@ void Engine::publishTelemetry() noexcept {
     t.effective[d].store(static_cast<float>(eff_[d]), std::memory_order_relaxed);
   }
   for (int i = 0; i < kNumParams; ++i) {
-    const bool audibleOnly = !tensorEnabled_ && fade_->running && i < kNumSoundParams &&
+    const bool audibleOnly = !tensorEnabled_ && fade_->running && soundIndex(i) &&
                              activeMod().slot[static_cast<size_t>(i)] >= activeMod().numDests;
     t.modulated[static_cast<size_t>(i)].store(!audibleOnly && modulated_[static_cast<size_t>(i)] ? 1 : 0, std::memory_order_relaxed);
   }

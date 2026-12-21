@@ -127,3 +127,8 @@ SBD_HELP_LINE("fm.no_level.4", "Montez LVL pour entendre o\303\271 se place OP4.
 SBD_HELP_LINE("fm.no_char", "Pour entendre le grain, montez CHAR sur un op\303\251rateur qui agit sur le son.", "To hear the grit, raise CHAR on an operator that affects the sound.")
 SBD_HELP_LINE("gest.u1_push", "Cliquer pour ouvrir ou fermer \302\267 Tourner pour doser", "Click to open or close \302\267 Turn to set depth")
 SBD_HELP_LINE("fm.hear", "Pour l'entendre, sortez-le des coulisses dans PLAY & MIX ou reliez-le \303\240 un op\303\251rateur entendu dans NETWORK.", "To hear it, bring it on stage in PLAY & MIX or link it to a heard operator in NETWORK.")
+SBD_HELP_LINE("formant.type", "Formant donne au son une couleur de voyelle. Essayez une dent de scie ou du bruit.", "Formant gives the sound a vowel tone. Try a saw wave or noise.")
+SBD_HELP_LINE("formant.res", "Montez RES pour resserrer les trois r\303\251sonances et faire ressortir la voyelle.", "Raise RES to narrow the three resonances and bring out the vowel.")
+SBD_HELP_LINE("formant.key", "\303\200 z\303\251ro, la voyelle garde ses fr\303\251quences. Au maximum, les r\303\251sonances suivent la note \303\240 partir du do central.", "At zero the vowel keeps its frequencies. At maximum the resonances track the note relative to middle C.")
+SBD_HELP_LINE("formant.cutoff", "Sans effet avec Formant. Utilisez SHIFT pour d\303\251placer les r\303\251sonances.", "No effect with Formant. Use SHIFT to move the resonances.")
+SBD_HELP_LINE("formant.inactive", "Choisissez Formant pour entendre ce r\303\251glage.", "Select Formant to hear this control.")

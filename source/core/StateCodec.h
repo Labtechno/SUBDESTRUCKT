@@ -40,11 +40,13 @@
 
 namespace sbd {
 
-// Version maximale lue. Écrire v10 si le document ou les réglages l'exigent,
+// v11 pour le type Formant, ses valeurs hors défaut ou ses destinations.
+// Section TENSOR 2 obligatoire en v11 DAW, interdite en preset.
+// Sans ces ajouts, écrire v10 si le document ou les réglages l'exigent,
 // ou si le choix explicite diffère du défaut implicite (présence de liaison).
 // Sinon, y compris en preset, v8 dès qu'une liaison de la MATRIX cite TENSOR en
 // Source ou Via, même désactivée ou à 0 %, v7 pour une route OFF, v6 autrement.
-constexpr int kStateVersion = 10;
+constexpr int kStateVersion = 11;
 
 
 struct CurvePoints {

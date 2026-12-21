@@ -27,7 +27,7 @@ using Access = TensorTestAccess;
 #ifdef T5B_REFERENCE
 static_assert(kNumParams == 781 && kStateVersion == 9);
 #elif defined(T5B_CANDIDATE)
-static_assert(kNumParams == 782 && idx(ParamId::TensorEnabled) == 781);
+static_assert(kNumParams == 782 + 6 && idx(ParamId::TensorEnabled) == 781);
 #else
 #error "pilote T5b sans rôle"
 #endif

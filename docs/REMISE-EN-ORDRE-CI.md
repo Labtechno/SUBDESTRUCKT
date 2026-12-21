@@ -1155,3 +1155,113 @@ défauts, puis reçoivent le choix 5. Comparer les anciens numéros après resta
 
 Les fichiers en lecture seule de l’inventaire restent intacts, notamment u1-moteur1/Render.cpp,
 surete/Etat.cpp et trajets/Rendus.cpp. Toute extension impose arrêt et question.
+
+### Formant F2 · complément HR-01 déclaré avant mesure le 20 décembre 2026
+
+Claude, par délégation du propriétaire, a validé cette extension de l’inventaire à 20 h 40
+([journal](DA-CYBERNETIC-DAY/DECISIONS.md), 299d2ce8). Dans tests/core/test_g41.cpp, lignes 114 à 137,
+conserver les 50 configurations de HR-01 avec la graine 0x4801, 529 flottants tirés par son parmi
+les 782 premières fiches, six ajouts aux défauts. Sur le même registre réel de 788 fiches, contrôler
+à part 50 configurations incluant les six ajouts. Dans chaque série, mêmes notes, 24 000 trames par son,
+mêmes gains plafonnés à 0 dB, zéro engagement ELP et crête strictement inférieure à 16. Aucun retrait.
+
+Prévisions SHA-256 F2 établies à partir des préfixes et ajouts du § 1 avant génération.
+Dans l’ordre ParamTable.inc, liste cœur et liste VST3, exiger les effectifs 798, 792 et 793 et les empreintes
+`9c0b0cee4c54f29ac3adb243e2c26cf17a9d247cfc04a6a9054b5c7c2d47b3c7`,
+`5e7e39d8933439040c75367640f1f4fd7a9c6546ebd02d58cbfad307e31a3f33`,
+`4dfa31b3617165c99909202b1c4832b22a31f114c182c59f010fd5dfd71dda14`.
+
+### Formant F2 · PERFORMANCE, extension déclarée avant mesure
+
+Le 20 décembre 2026 à 21 h 28, le propriétaire a répondu « Oui, VOWEL et SHIFT (Recommandé) »
+([journal](DA-CYBERNETIC-DAY/DECISIONS.md), 346c467c). Uniquement pour le filtre 5 des trois chaînes,
+lier les deux cases contextuelles existantes de ui/PerformanceV2.cpp aux identifiants VOWEL et SHIFT
+du registre étendu, sans déplacer de commande ni modifier les blocs FltOff. Dans tests/formant/Interface.cpp,
+exiger pour WT, FM et GLOBAL les associations et légendes exactes, la conservation des deux emplacements,
+CUTOFF inactif et RES actif, le réglage puis son annulation en un geste, MODE inchangé et le retour aux
+associations et valeurs des types 0 à 4. Aucun changement de contrôle historique pour cette extension.
+
+### Formant F2 · RT-CTX-01, déclaration avant mesure
+
+Le 20 décembre 2026 à 22 h 08, Claude par délégation du propriétaire a validé
+l’ajout de wantFilter et testCtxT de tests/wrapper/R2TTests.cpp
+([journal](DA-CYBERNETIC-DAY/DECISIONS.md), c2d749b5). Conserver distinctement les 42 cas et
+111 cases historiques, ajouter 3 cas et 6 cases Formant, exiger 45 cas et 117 cases au total.
+Contrôler la paire exacte VOWEL puis SHIFT de chaque chaîne, sans intrus ni doublon.
+Même contrôle des légendes, disponibilités, gestes et valeurs, mêmes tolérances, zéro écart.
+Aucun autre changement dans ce fichier, aucun retrait ni remplacement de témoin.
+
+### Formant F2 · annulation et parcours, déclaration avant mesure
+
+Le 20 décembre 2026 à 23 h 13 ([journal](DA-CYBERNETIC-DAY/DECISIONS.md), b18598aa),
+Claude a précisé par délégation le critère MODE du banc Interface. Zéro écriture au changement
+de type et pendant le geste. Pour chacune des 30 annulations, au plus une notification par chaîne,
+de valeur identique, zéro geste MODE et restauration intégrale. Mécanisme du § 16 inchangé.
+UI04-COV et AX-01 doivent chacun conserver les 1 709 états prévus et vérifier séparément
+les 3 choix Formant dans PERFORMANCE (un par chaîne), soit 1 712 états. Arrêt en cas d’écart.
+
+### Formant F2 · U1-ETAT-01, déclaration avant mesure
+
+Claude a validé par délégation l’adaptation de la seule fonction `canonical` de
+`tests/wrapper/U1Tests.h` ([journal](DA-CYBERNETIC-DAY/DECISIONS.md), af105eb9).
+Sur les 23 états et les deux portées, exiger les diagnostics exacts du double en-tête
+et de la version future 12, avec état intact après chaque refus. Pour les 46 encodages
+réels, reconstituer uniquement le diagnostic du § 16 dans la comparaison historique.
+Empreinte exigée inchangée `cd529670abf193caa099dad805e1db21f5121ba3a4b5fd624c8649411f3ee556`.
+Toute autre différence impose l’arrêt. Relever SETUP et TOOLS face au § 16 sur le passage
+officiel, seuil de 2 ms inchangé. Revérifier les deux diagnostics anglais de StateCodec.cpp.
+
+### Formant F2 · déclaration T5 avant mesure du 21 décembre
+
+Accord de Claude à 0 h 39 (cfabe53b) et règle du propriétaire à 0 h 52
+(9e7ac56d, « Oui, règle permanente (Recommandé) », [journal](DA-CYBERNETIC-DAY/DECISIONS.md)).
+
+- T5-BIND-01, `tests/t5/Main.cpp`, `legacyControls`. Sur les 5 944 dessins et
+  79 787 040 pixels historiques, 5 932 comparaisons directes inchangées. Pour les
+  trois TYPE à quatre zooms, comparer toute l’image à cinq choix au flux d’origine,
+  toute l’image à six choix à la commande réelle. Seul le compteur varie. Zéro masque,
+  zéro tolérance, fin stricte du flux, mêmes 735 paramètres et 16 légendes.
+- T5-HELP-01, `tests/t5/Editor.cpp`, `Checks::corpus`. Conserver les 1 297 fiches
+  et 188 variantes TENSOR. Vérifier séparément les six clés, leur ordre, la famille
+  et les textes FR/EN validés. Total exact de 1 303 et fin du tableau.
+
+Le 21 décembre, banc privé Formant `run.py`, fonction `legacy`. Le premier calcul
+des positions TYPE arrondissait 0,5 vers le haut alors que JUCE arrondit à l’entier
+pair sur le Mac. Exiger exactement le numéro de chaque cran. Le deuxième essai
+comparait aussi le relevé VST3 `host.txt` comme un rendu audio. Appliquer le décompte
+de l’inventaire au relevé de ce banc neuf. Vérifier 782 lignes dont trois TYPE à
+5 puis 6 choix, six ajouts exacts, 2 081 lignes techniques identiques au décalage
+d’indice de six près, soit 2 863 puis 2 869. Rendus et états inchangés octet par octet.
+
+### FO-CPU · 21 décembre, critères avant profil et reprise
+
+Accord du [journal](DA-CYBERNETIC-DAY/DECISIONS.md) 114c5797 à 1 h 23. Le premier
+bilan de 132 PASS et 12 FAIL valides reste au rapport. Profil sur copie, optimisation
+dans `source/dsp/Formant.h` uniquement. Mémoriser les rapports constants et réutiliser
+les facteurs identiques. Même calcul par échantillon, même ordre, identité binaire
+avec F2 avant optimisation. Comparer les positions et les sorties lors des essais
+de la banque et les échantillons des scénarios CPU des deux versions. Ne lancer la
+nouvelle campagne de 144 cas qu’après contrôle d’identité. Protocole, seuils et
+témoin ralenti inchangés. Aucun changement de dessin du filtre ni approximation.
+
+### FO-CPU · 21 décembre 2026, reprise F2 après décision de 7 h 41
+
+[Journal 0d9a4751](DA-CYBERNETIC-DAY/DECISIONS.md), propriétaire
+« Accepter ce cas extrême (Recommandé) ». Garder les 144 premiers résultats valides
+de la seconde campagne et leurs plafonds. Dans tests/formant/run.py, distinguer
+l’acceptation du lot du verdict de chaque mesure. Seuls les huit FAIL valides
+`96000-{64,512}-{0,1}-V-3{L,D}M` sont recevables, sans les requalifier, et seulement
+si chaque hausse médiane reste ≤ 0,849216 point et chaque hausse p95 ≤ 1,093650 point.
+Arrêt pour tout autre refus ou dépassement. Vérifier la garde sur le relevé original
+et par contre-exemples sur copie. Pas de nouvelle tentative sur résultat valide.
+Aucune modification de known_failures, du passage officiel, du produit ou des témoins.
+Suite privée selon le § 6 du plan, mêmes critères dans Bandes.cpp, Registre.cpp,
+Interface.cpp et montage privé drivers.cmake. Identité de l’audio historique exigée.
+
+FO-ÉTAT, précision avant reprise du banc neuf Registre.cpp. Après les 18 Undo,
+les encodages ont été intégralement rétablis. Le banc supposait à tort un retour
+automatique à l’état propre. Au § 16, PluginProcessor.cpp, record et editPaths
+marquent la transaction, applyHistory conserve ce drapeau. Exiger aussi ce comportement
+pour une transaction historique puis pour les six ajouts. Propre à la création et au
+chargement du preset, modifié après transaction et annulation, chaque état rétabli
+à l’octet près. Aucune modification du produit ni d’un contrôle historique.

@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "../core/Parameters.h"
+#include "Formant.h"
 
 namespace sbd {
 
@@ -51,6 +52,7 @@ class FilterSlot {
   double testModeFreq(int k) const noexcept { return modeFreq_[static_cast<size_t>(k)]; }
 
  private:
+  Formant formant_;
   struct Svf {
     double ic1 = 0.0, ic2 = 0.0;
   };

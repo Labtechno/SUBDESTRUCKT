@@ -696,7 +696,11 @@ void testFiltersK() {
     // V5. Same indices, historical PERFORMANCE names and exact PROCESS menu entries.
     const juce::StringArray full{"OFF","F1 MULTI","F2 COMB","F3 DRIVE","F4 MODAL"};
     const juce::StringArray process{"OFF","Multimode","Comb","Nonlinear","Modal"};
-    if (shown == full && sd[k] == process && n == process.size()) ++same;
+    auto previous=shown, previousProcess=sd[k];
+    if(previous.size()==6) previous.remove(5);
+    if(previousProcess.size()==6) previousProcess.remove(5);
+    if(previous==full && previousProcess==process && n==6 && shown.size()==6 && sd[k].size()==6 &&
+       shown[5]=="F5 FORMANT" && sd[k][5]=="Formant") ++same;
     else note("noms differents de SOUND DESIGN : " + sid + " (" + shown.joinIntoString("|").toStdString() + " / " + sd[k].joinIntoString("|").toStdString() + ")");
     if (sel->textFits()) ++fits;
     else note("nom coupe : " + sid);
@@ -710,12 +714,12 @@ void testFiltersK() {
       for (auto* cc : {cut, res}) {
         ++cases;
         const bool active = std::find(used.begin(), used.end(), cc->boundId()) != used.end();
-        if (cc->inactive() == active) ++rule, note("disponibilite : " + sid + " type " + std::to_string(t) + " " + paramSpec(cc->boundId()).stableId);
+        if (cc->inactive() == active || (t==5 && active!=(cc==res))) ++rule, note("disponibilite : " + sid + " type " + std::to_string(t) + " " + paramSpec(cc->boundId()).stableId);
       }
     }
     drives += ok == n ? 1 : 0;
   }
-  const bool ok = found == 3 && count == 3 && same == 3 && fits == 3 && drives == 3 && cases > 0 && rule == 0;
+  const bool ok = found == 3 && count == 3 && same == 3 && fits == 3 && drives == 3 && cases == 36 && rule == 0;
   TK_CHECK(ok);
   tk::result("RK-FLT-01", ok,
              "selecteurs flt.wt.type, flt.fm.type, flt.gl.type : presents %d / 3 ; meme nombre d'options que le registre %d / 3 ; noms exacts PERFORMANCE et PROCESS %d / 3 ; sans nom coupe "

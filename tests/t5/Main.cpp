@@ -20,6 +20,7 @@ bool legacyControls() {
 #else
   std::ifstream pixels(pixelFile, std::ios::binary);
   std::vector<char> reference;
+  int paired = 0;
 #endif
   T5_CHECK(pixels.good());
   SubdestrucktProcessor processor(juce::File::getCurrentWorkingDirectory().getChildFile("legacy-presets")
@@ -53,6 +54,33 @@ bool legacyControls() {
       }
       const juce::Image::BitmapData data(image, juce::Image::BitmapData::readOnly);
       const auto bytes = static_cast<std::size_t>(data.width * data.pixelStride);
+#if !defined(T5_PAINT_REFERENCE)
+      // Only the denominator of the list counter varies. Paint both entire expectations.
+      const auto id = static_cast<ParamId>(i);
+      const bool typeList = !workflow && (id == ParamId::FltWtType || id == ParamId::FltFmType || id == ParamId::FltGlType);
+      juce::Image five, six;
+      bool changed = false;
+      if (typeList) {
+        auto* track = dynamic_cast<SynapticTrack*>(&c);
+        T5_CHECK(track && track->r1() && !track->segmented() && track->shownBase() == 0.f);
+        sbd::r2::TrackView v;
+        v.mode = sbd::r2::TrackMode::List;
+        v.label = "TYPE";
+        v.options = juce::StringArray{"OFF", "F1 MULTI", "F2 COMB", "F3 DRIVE", "F4 MODAL"};
+        auto paint = [&] {
+          juce::Image expected(juce::Image::ARGB, data.width, data.height, true, juce::SoftwareImageType{});
+          juce::Graphics g(expected);
+          g.addTransform(juce::AffineTransform::scale(scale));
+          day::track(g, c.getLocalBounds(), v, day::componentAccent(c, v.domain));
+          return expected;
+        };
+        five = paint();
+        v.options.add("F5 FORMANT");
+        T5_CHECK(track->labelShown() == v.label && track->optionsShown() == v.options && track->count() == 6);
+        six = paint();
+        ++paired;
+      }
+#endif
       bool visible = false;
       for (int y = 0; y < data.height; ++y) {
         const auto* row = reinterpret_cast<const char*>(data.getLinePointer(y));
@@ -62,13 +90,22 @@ bool legacyControls() {
 #else
         reference.resize(bytes);
         pixels.read(reference.data(), static_cast<std::streamsize>(bytes));
-        if (!pixels.good() || std::memcmp(row, reference.data(), bytes)) {
+        if (typeList) {
+          const juce::Image::BitmapData oldImage(five, juce::Image::BitmapData::readOnly);
+          const juce::Image::BitmapData newImage(six, juce::Image::BitmapData::readOnly);
+          T5_CHECK(pixels.good() && std::memcmp(oldImage.getLinePointer(y), reference.data(), bytes) == 0);
+          T5_CHECK(std::memcmp(newImage.getLinePointer(y), row, bytes) == 0);
+          changed |= std::memcmp(row, reference.data(), bytes) != 0;
+        } else if (!pixels.good() || std::memcmp(row, reference.data(), bytes)) {
           std::fprintf(stderr, "Pixels historiques : %s, zoom %.2f, ligne %d, workflow %d\n",
                        paramSpec(static_cast<ParamId>(i)).stableId, scale, y, int(workflow));
           return false;
         }
 #endif
       }
+#if !defined(T5_PAINT_REFERENCE)
+      T5_CHECK(!typeList || changed);
+#endif
       T5_CHECK(visible && pixels.good());
       ++count;
       total += static_cast<std::uint64_t>(data.width) * data.height;
@@ -127,6 +164,7 @@ bool legacyControls() {
   pixels.flush();
   T5_CHECK(pixels.good());
 #else
+  T5_CHECK(paired == 12 && count - paired == 5932 && total == 79787040);
   T5_CHECK(pixels.peek() == std::char_traits<char>::eof() && pixels.eof());
 #endif
   std::printf("Comparaison historique : %d paramètres, %d dessins, %llu pixels\n",

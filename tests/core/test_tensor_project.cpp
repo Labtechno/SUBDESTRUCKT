@@ -18,7 +18,7 @@ namespace {
 namespace project {
 using namespace sbd;
 constexpr auto writer = "T3-STATE-01";
-static_assert(kNumSoundParams == 735 && kNumParams == 782 && kStateVersion == 10);
+static_assert(kNumSoundParams == 735 && kTensorEnd == 782 && kNumParams == 788 && kStateVersion == 11);
 static_assert(idx(ParamId::TensorEnabled) == 781);
 
 std::string header(int v) { return "SUBDESTRUCKT_STATE " + std::to_string(v) + "\n"; }
@@ -486,6 +486,24 @@ void badTests() {
   int old = 0, cuts9 = 0, current = 0, cuts10 = 0;
   badSeries(9, old, cuts9);
   badSeries(10, current, cuts10);
+  auto state11 = complete(6);
+  state11.params[ParamId::FltWtVowel]=.25f;
+  for (auto scope : {StateScope::Daw, StateScope::Preset}) {
+    const auto bytes=encodeState(state11,writer,scope);
+    int params=0, tensorParams=0;
+    std::istringstream input(bytes);
+    std::string line,error;
+    while(std::getline(input,line)) {
+      if(line.rfind("param ",0)==0) {
+        TK_CHECK(params<741 && line.rfind(std::string("param ")+paramSpec(params<735?params:params+47).stableId+" ",0)==0);
+        ++params;
+      }
+      if(line.rfind("tensor_param ",0)==0) ++tensorParams;
+    }
+    PluginState back;
+    TK_CHECK(params==741 && tensorParams==(scope==StateScope::Daw?47:0) && decodeState(bytes,back,error) &&
+             back.sourceVersion==11 && back.tensorSection==(scope==StateScope::Daw) && encodeState(back,writer,scope)==bytes);
+  }
   // Une ligne de plus, deux troncatures, retrait/doublon et trois cas de domaine et destination.
   TK_CHECK(old == 2070 && cuts9 == 1663 && current == old + 7 && cuts10 == cuts9 + 2);
   tk::result("T3-BAD-01", tk::state().failures == start,
@@ -577,7 +595,7 @@ bool rejectsDestination(ParamId id) {
 }
 
 bool registry() {
-  if (kNumV1Params != 22 || kNumSoundParams != 735 || kNumParams != 782 || isTensorParam(ParamId::Count) ||
+  if (kNumV1Params != 22 || kNumSoundParams != 735 || kNumParams != 788 || isTensorParam(ParamId::Count) ||
       isTensorParam(static_cast<ParamId>(-1))) return false;
   const auto defaults = ParamValues::defaults();
   std::set<std::string> names, stable;
@@ -592,9 +610,23 @@ bool registry() {
     hash &= 0x7fffffffu;
     ParamId found = ParamId::Count;
     bool row = names.insert(spec.name).second && stable.insert(spec.stableId).second && hashes.insert(hash).second &&
-               findParam(spec.stableId, found) && id == found && isTensorParam(id) == (i >= 735) &&
-               std::strcmp(spec.presetScope, i < 735 ? "preset" : "project") == 0;
-    if (i >= 735) {
+               findParam(spec.stableId, found) && id == found && isTensorParam(id) == (i >= 735 && i < 782) &&
+               std::strcmp(spec.presetScope, i < 735 || i >= 782 ? "preset" : "project") == 0;
+    if (i >= 782) {
+      constexpr const char* keys[]{"flt.wt.vowel","flt.wt.shift","flt.fm.vowel","flt.fm.shift","flt.gl.vowel","flt.gl.shift"};
+      constexpr const char* labels[]{"FLT WT Vowel","FLT WT Shift","FLT FM Vowel","FLT FM Shift","FLT GLOBAL Vowel","FLT GLOBAL Shift"};
+      constexpr unsigned numbers[]{1309096244,1306103729,1976016798,1973024283,683839804,680847289};
+      const int j=i-782;
+      const bool shift=j%2!=0;
+      row &= !std::strcmp(spec.stableId,keys[j]) && !std::strcmp(spec.name,labels[j]) && hash==numbers[j] &&
+             spec.type==ParamType::Float && spec.category==ParamCategory::Continuous && spec.automatable &&
+             spec.version==11 && spec.defaultValue==0 && defaults[id]==0 && spec.smoothingMs==20 &&
+             spec.stage==(1<<(j/2)) && !std::strcmp(spec.group,j<2?"flt.wt":j<4?"flt.fm":"flt.gl") &&
+             spec.minValue==(shift?-12:0) && spec.maxValue==(shift?12:1) && spec.minValue==spec.hardMin &&
+             spec.maxValue==spec.hardMax && !std::strcmp(spec.unit,shift?"st":"lin") && !spec.randomizable &&
+             spec.rates==(kRateControl|kRateAudio) && spec.domain==(shift?Domain::Semi:Domain::Lin) &&
+             spec.modScale==(shift?24:1) && paramModulatable(id);
+    } else if (i >= 735) {
       const auto& want = table[i - 735];
       const auto maximum = static_cast<float>(want.maximum);
       const auto initial = static_cast<float>(want.initial);
@@ -631,7 +663,7 @@ bool registry() {
     if (!row) tk::info("T3-REG-01 : indice %d (%s)", i, spec.stableId);
     ok &= row;
   }
-  return ok && automatic == 8 && names.size() == 782 && stable.size() == 782 && hashes.size() == 782;
+  return ok && automatic == 8 && names.size() == 788 && stable.size() == 788 && hashes.size() == 788;
 }
 
 // Une grille exactement représentable (64 lots/noire) permet de comparer chaque lot au natif.
@@ -711,7 +743,7 @@ bool playback(std::uint32_t seed, bool locked) {
 void run() {
   const bool reg = registry();
   TK_CHECK(reg);
-  tk::result("T3-REG-01", reg, "735 + 46 + 1, 782 noms et identifiants, automatisation 8/39, options et pas, refus MATRIX et familles");
+  tk::result("T3-REG-01", reg, "735 + 46 + 1 + 6, 788 noms et identifiants, automatisation T 8/39, N 6/6, options et pas, refus MATRIX et familles");
   auto p = ParamValues::defaults();
   const auto check = [&p](std::uint32_t hi, std::uint32_t lo) {
     p[ParamId::TensorMasterSeedHi] = sanitize(ParamId::TensorMasterSeedHi, static_cast<float>(hi));

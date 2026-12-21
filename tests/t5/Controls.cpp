@@ -416,7 +416,7 @@ bool bindTest() {
   using namespace controls;
   Machine rig("BIND");
   const auto rows = contract();
-  T5_CHECK(rig.p.getParameters().size() == 782 && rows.size() == 47);
+  T5_CHECK(rig.p.getParameters().size() == 788 && rows.size() == 47);
   int integers = 0, booleans = 0, choices = 0, options = 0, automatic = 0;
   int i = 735;
   for (const auto& row : rows) {

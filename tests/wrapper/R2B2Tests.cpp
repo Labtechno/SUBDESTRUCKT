@@ -51,7 +51,7 @@ void testR2B2Foundation() {
       bytes.append(r).push_back(0);
       ++reg;
     }
-    const bool ok = params == 782 && kNumSoundParams == 735 && reg == 74 + 69 + 8
+    const bool ok = params == 788 && kNumSoundParams == 735 && reg == 74 + 69 + 8
                     && sha256Hex(navigation.data(), navigation.size()) == "a85ec7b6c02300270538df23c60e5039bbf7290889782f656433814db7322f32"
                     && sha256Hex(prefix.data(), prefix.size()) == "f7ff1db2bee9f18632da0a2bafe34bf8e58aa10113ae504f919330f87e329cea"
                     && sha256Hex(suffix.data(), suffix.size()) == "d44f8a1ef72f40724a6a1e4024ce36e78305295a85ddd2d7463114bf1be63d96"
@@ -121,6 +121,20 @@ void testR2B2Foundation() {
         const std::array<std::string, 10> expected{"tensor.enabled", "1", "-1", "TENSOR / TRANSPORT (T5b)",
                 "TENSOR", "TENSOR On/Off", "P2", "1", "NEURAL CELL", "TENSOR"};
         if (n != 3188 || fields != expected) ++invalid;
+      } else if(n>4098) {
+        const int j=n-4099;
+        const bool command=j<6, perf=j>=9;
+        const int ch=command?j/2:j%3;
+        const std::string group=ch==0?"wt":ch==1?"fm":"gl";
+        const std::string key="flt."+group+(command?(j%2?".shift":".vowel"):".type");
+        const std::string label=command?(j%2?"SHIFT":"VOWEL"):(perf?"F5 FORMANT":"Formant");
+        const std::string full=command?std::string("FLT ")+(ch==0?"WT":ch==1?"FM":"GLOBAL")+(j%2?" Shift":" Vowel"):"F5 Formant";
+        const std::array<std::string,10> expected{key,perf?"1":"6",command?"-1":"5",
+          perf?"SOUND DESIGN / TRAITEMENTS":"SOUND DESIGN / PROCESS (U1 A5)",label,full,"P2","1",
+          command?"NEXUS Micro":perf?"SYNAPTIC TRACK":"SYNAPTIC TRACK (U1)",perf?full:label};
+        const auto* alias=ui::labels::validatedAlias(e.ref,e.family,e.option,e.current,false);
+        if(j>=12 || fields!=expected || !stable.count(key) || !alias || label!=alias ||
+           !keys.insert(ui::labels::detail::key(e.ref,e.family,e.option,e.current)).second) ++invalid;
       } else {
         const bool isFm = n > 3288, isCross = n > 3444, isProcess = n > 3498, isMod=n>3900;
         for (const auto& field : fields) (isMod ? modulation : isProcess ? process : isCross ? cross : isFm ? fm : wavetable).append(field).push_back(0);
@@ -206,10 +220,10 @@ void testR2B2Foundation() {
                           ? 1
                           : 0;
     }
-    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 + 402 + 198 && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
+    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 + 402 + 198 + 12 && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
                     addsR2T == kAddsT && validated == n && validatedP1 == 324 + 2 + kAddsKP1 + kAddsMP1 &&
-                    validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 + 402 + 198 && held == 0 && heldOther == 0 && empty == 0 &&
-                    emptyUnits == 3 && paramRefs > 0 && beforeOptions == 537 && options == 641 + 63 + 106 + 14 + 296 + 159 &&
+                    validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 + 1 + 100 + 156 + 54 + 402 + 198 + 12 && held == 0 && heldOther == 0 && empty == 0 &&
+                    emptyUnits == 3 && paramRefs > 0 && beforeOptions == 537 && options == 641 + 63 + 106 + 14 + 296 + 159 + 6 &&
                     modControls==39 && modOptions==159 && sha256Hex(modulation.data(),modulation.size())=="089ed39b5abb472400d1cb16497ffe8b7d1697dd44d734c57db6671e878d169c" &&
                     processControls==106 && processOptions==296 && sha256Hex(process.data(),process.size())=="9345edfee6b28b56cab2cfb241cec46d61268ff1b6f40be345369fa9c1ffe0ee" &&
                     sha256Hex(processA5.data(),processA5.size())=="9ab734028f47d4a0bf9ecb62070e136b5d2f1e9a4287382af7b682b7df382a67" &&

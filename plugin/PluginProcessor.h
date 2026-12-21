@@ -264,7 +264,7 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   struct GestureListener : juce::AudioProcessorParameter::Listener {
     SubdestrucktProcessor* owner = nullptr;
     void parameterValueChanged(int index, float) override {
-      if (index >= 0 && index < kNumSoundParams) owner->paramTouched_.store(true, std::memory_order_relaxed);
+      if (soundIndex(index)) owner->paramTouched_.store(true, std::memory_order_relaxed);
     }
     void parameterGestureChanged(int index, bool starting) override;
   } gestures_;
@@ -292,8 +292,8 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   int gestureDepth_ = 0;
   std::string gestureCause_;
   Evolver evolver_;
-  std::array<std::atomic<float>, kNumSoundParams> evolved_{};
-  std::array<std::atomic<bool>, kNumSoundParams> evolvedOn_{};
+  std::array<std::atomic<float>, kNumParams> evolved_{};
+  std::array<std::atomic<bool>, kNumParams> evolvedOn_{};
   std::atomic<bool> evolveActive_{false};
   std::atomic<int> randomSkippedInactive_{-1};  // last completed draw, UI feedback only
   std::atomic<int> randomResetInactive_{-1};    // -1: no Randomize result, or last operation was Mutate

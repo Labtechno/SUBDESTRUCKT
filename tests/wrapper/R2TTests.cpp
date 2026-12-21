@@ -182,6 +182,7 @@ std::vector<Want> wantFilter(int t) {
     case 2: return {{".comb_fb", "FDBK"}, {".comb_damp", "DAMP"}};
     case 3: return {{".f3_mode", "MODE"}, {".drive", "DRIVE"}};
     case 4: return {{".decay", "DECAY"}, {".bright", "BRIGHT"}};
+    case 5: return {{".vowel", "VOWEL"}, {".shift", "SHIFT"}};
     default: return {{".f1_mode", "MODE"}, {".mix", "FLT MIX"}};
   }
 }
@@ -339,6 +340,7 @@ void testCtxT() {
     const char* plate;
     P fType, dType;
   } chains[3] = {{"WT", P::FltWtType, P::DstWt1Type}, {"FM", P::FltFmType, P::DstFm1Type}, {"Global", P::FltGlType, P::DstGl1Type}};
+  int extraCases = 0, extraCells = 0;
   int cases = 0, cells = 0, wrongParam = 0, wrongCaption = 0, wrongRule = 0, wrongValue = 0;
   std::string first;
   const auto note = [&](const std::string& t) {
@@ -353,13 +355,19 @@ void testCtxT() {
       for (int t = 0; t < n; ++t) {
         rig.set(type, static_cast<float>(t));
         rig.look(2);
-        ++cases;
+        const bool formant = filter && t == 5;
+        if (formant) ++extraCases;
+        else ++cases;
         const auto want = filter ? wantFilter(t) : wantDst(t);
         const auto used = filter ? filterParamsFor(type, t) : destructionParamsFor(type, t);
         // cases du type : commandes de la plaque liées au bloc de l'emplacement, hors réglages fixes
         std::vector<BoundControl*> got;
         for (auto* b : inPlate(rig, plate)) {
           const auto id = b->boundId();
+          if (formant && idx(id) >= 782 && idx(id) < 788) {
+            got.push_back(b);
+            continue;
+          }
           const int off = idx(id) - idx(type);
           const int count = filter ? static_cast<int>(FltOff::Count) : static_cast<int>(DstOff::Count);
           if (off <= 0 || off >= count) continue;
@@ -373,8 +381,14 @@ void testCtxT() {
           continue;
         }
         for (size_t k = 0; k < want.size(); ++k) {
-          ++cells;
+          if (formant) ++extraCells;
+          else ++cells;
           auto* b = got[k];
+          if (formant) {
+            const int firstId = type == P::FltWtType ? 782 : type == P::FltFmType ? 784 : 786;
+            if (idx(b->boundId()) != firstId + static_cast<int>(k))
+              ++wrongParam, note(tag + " : paire VOWEL / SHIFT incorrecte");
+          }
           const std::string sid = paramSpec(b->boundId()).stableId;
           if (!endsWith(sid, want[k].suffix)) ++wrongParam, note(tag + " : " + sid + " au lieu de *" + want[k].suffix);
           if (b->labelShown() != juce::String(want[k].caption)) ++wrongCaption, note(tag + " : libelle " + b->labelShown().toStdString() + " au lieu de " + want[k].caption);
@@ -402,12 +416,14 @@ void testCtxT() {
       rig.look(2);
     }
   }
-  const bool ok = cases == 3 * (5 + 9) && cells == 3 * (5 * 2 + 9 * 3) && wrongParam == 0 && wrongCaption == 0 && wrongRule == 0 && wrongValue == 0;
+  const bool ok = cases == 3 * (5 + 9) && cells == 3 * (5 * 2 + 9 * 3) &&
+                  extraCases == 3 && extraCells == 6 && cases + extraCases == 45 && cells + extraCells == 117 &&
+                  wrongParam == 0 && wrongCaption == 0 && wrongRule == 0 && wrongValue == 0;
   TK_CHECK(ok);
   tk::result("RT-CTX-01", ok,
-             "reglages du type choisi, 6 emplacements : %d types parcourus (42 attendus), %d cases (111 attendues) ; reglage autre que le cahier des charges %d, libelle %d, "
+             "reglages du type choisi, 6 emplacements : %d types parcourus (45 attendus), %d cases (117 attendues), historiques %d/%d, Formant %d/%d ; reglage autre que le cahier des charges %d, libelle %d, "
              "capuchon rouge contraire a la regle de SOUND DESIGN %d, case qui ne regle pas son parametre %d%s%s",
-             cases, cells, wrongParam, wrongCaption, wrongRule, wrongValue, first.empty() ? "" : " ; premier : ", first.c_str());
+             cases + extraCases, cells + extraCells, cases, cells, extraCases, extraCells, wrongParam, wrongCaption, wrongRule, wrongValue, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
 // ---------------------------------------------------------------- RT-LAY-01 et RT-LAY-03

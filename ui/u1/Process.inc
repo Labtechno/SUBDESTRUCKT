@@ -89,6 +89,16 @@ struct Page final : juce::Component,help::Provider {
   std::array<Module,9> modules;
   std::array<bool,3> post{};
   int chain=0;
+  S vowelLabel;
+  bool vowelEffective=false;
+  static R vowelBox(R b) { return {b.getX()+357,b.getY()+5,152,42}; }
+  static S vowelAt(float position) {
+    constexpr const char* names[]={"A","È","É","I","U","EU","O","OU"};
+    const float p=juce::jlimit(0.f,1.f,position)*7.f;
+    const int n=int(p);
+    if(p==float(n))return S::fromUTF8(names[n]);
+    return S::fromUTF8(names[n])+S::fromUTF8(" → ")+S::fromUTF8(names[n+1]);
+  }
   Capture capture;
   Group safety;
   ActionCell excite{nomenclatureText("sound.chain.excite",nomen::kOut,"Excitation"),tok::text};
@@ -216,6 +226,7 @@ struct Page final : juce::Component,help::Provider {
     addChildComponent(*group.back());
   }
   static juce::String moduleCaption(ParamId typeParam, ParamId id, bool filter) {
+    if(isFormantParam(id))return isVowel(id)?"VOWEL":"SHIFT";
     static const char* kFlt[] = {"TYPE", "POS", "STEREO", "MODE", "CUTOFF", "RES", "KEY", "DRIVE", "BIAS", "CHAR", "MODE", "FB", "DAMP",
                                  "DETUNE", "SPREAD", "MODEL", "MODES", "DECAY", "DAMP", "BRIGHT", "INHARM", "FREEZE", "EXC", "EXC LVL", "MIX",
                                  "OUT", "ARM"};
@@ -239,7 +250,7 @@ struct Page final : juce::Component,help::Provider {
     for(P id:ids) {
       if(id==types5[i])continue;
       int off=idx(id)-idx(types5[i]);
-      const bool common=k ? off<=3 : off<=2 || off==14 || off>=22;
+      const bool common=k ? off<=3 : !isFormantParam(id) && (off<=2 || off==14 || off>=22);
       const bool menu=k ? off>=int(DstOff::Count) : (off==3 || off==15);
       auto& group=menu?m.header:common?m.common:m.panel;
       add(group,id,moduleCaption(types5[i],id,!k),k,menu);
@@ -292,6 +303,17 @@ struct Page final : juce::Component,help::Provider {
       manual=manualNow;excOff=off;limOff=!v.flag(P::OutLimiter);changed=true;
     }
     if(changed){layout();repaint();}
+    if(chain<3 && modules[chain*3].active==5) {
+      auto& m=modules[chain*3];
+      const auto* knob=dynamic_cast<const ContinuousControl*>(m.panel.front().get());
+      const float eff=knob && ctx.watch.published()?knob->shownEffective():-1.f;
+      const auto label=vowelAt(eff>=0?eff:v[vowelFor(types5[chain*3])]);
+      if(label!=vowelLabel || vowelEffective!=(eff>=0)) {
+        vowelLabel=label;
+        vowelEffective=eff>=0;
+        if(!changed)repaint(vowelBox(m.bounds));
+      }
+    }
     if(chain==3)flow.setDescription(S::fromUTF8("( WT › balance › [WT chain] ) + ( FM › balance › [FM chain] ) › Cross Audio (")+
       S(choiceLabel(P::CrossAudioMode,v.choice(P::CrossAudioMode)))+S::fromUTF8(") › [global chain] › output · latency reported to the host ")+S(ctx.proc.getLatencySamples())+" samples");
   }
@@ -474,6 +496,8 @@ struct Page final : juce::Component,help::Provider {
         g.setColour(muted);g.drawArrow({cx,y+2,cx,y+16},1.6f,7,7);
       }
       if(!m.active){dash(g,b.reduced(3),muted);continue;}
+      if(!k && m.active==5)
+        text(g,vowelBox(b),vowelEffective?"EFF  "+vowelLabel:vowelLabel,14,vowelEffective?col:silver,true,true);
       g.setColour(muted.withAlpha(.25f));g.fillRect(m.divider);
       if(!k && excOff)dash(g,m.common[3]->getBounds().expanded(0,3),muted);
       const auto scope=m.mini;

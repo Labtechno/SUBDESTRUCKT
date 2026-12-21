@@ -565,10 +565,18 @@ juce::String compose(const Spot& s, Lang l) {
   if (s.modulated && s.gest == Gest::Knob) g << u8(" · ") << modulatedExtra(l);
   const auto clean = [](const juce::String& x) { return x.replaceCharacters("\r\n", "  ").trim(); };
   juce::String out = juce::String::charToString(kMark);
-  out << "N" << clean(first) << "\nP" << clean(u8(fr ? t->phraseFr : t->phraseEn));
+  auto phrase = u8(fr ? t->phraseFr : t->phraseEn);
+  juce::String replacement;
+  if (s.ref.startsWith("flt.")) {
+    for (const auto* key : {"formant.res", "formant.key", "formant.cutoff"}) {
+      const auto translated = line(key,l);
+      if (s.states.contains(translated)) replacement = translated;
+    }
+  }
+  out << "N" << clean(first) << "\nP" << clean(replacement.isEmpty() ? phrase : replacement);
   if (g.isNotEmpty()) out << "\nG" << g;
   for (const auto& st : s.states)
-    if (st.trim().isNotEmpty()) out << "\nS" << clean(st);
+    if (st != replacement && st.trim().isNotEmpty()) out << "\nS" << clean(st);
   return out;
 }
 
@@ -587,6 +595,19 @@ bool spotFor(UiContext& ctx, juce::Component& c, juce::Point<int> local, Lang l,
   for (int depth = 0; k != nullptr && depth < 8; ++depth) {
     if (dynamic_cast<juce::AudioProcessorEditor*>(k) != nullptr) break;
     if (spotOne(ctx, *k, p, l, out)) {
+      if (out.ref.startsWith("flt.")) {
+        for (auto type : {ParamId::FltWtType,ParamId::FltFmType,ParamId::FltGlType}) {
+          const auto prefix = juce::String(paramSpec(type).stableId).upToLastOccurrenceOf(".",true,false);
+          if (!out.ref.startsWith(prefix)) continue;
+          const auto key = out.ref.substring(prefix.length());
+          const bool on = ctx.proc.parameters().base(idx(type)) == 5;
+          if (key == "type") out.states.add(line("formant.type",l));
+          if (on && (key == "res" || key == "key" || key == "cutoff"))
+            out.states.add(line(("formant."+key).toRawUTF8(),l));
+          if (!on && (key == "vowel" || key == "shift")) out.states.add(line("formant.inactive",l));
+          break;
+        }
+      }
       if (owner != nullptr) *owner = k;
       return true;
     }

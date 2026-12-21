@@ -211,12 +211,12 @@ constexpr Entry expected[] = {
     {"tensor.curve_d_level", "TENSOR Curve D Output Level", ParamType::Int, 100.0f},
     {"tensor.enabled", "TENSOR On/Off", ParamType::Bool, 0.0f},
 };
-static_assert(kNumSoundParams == 735 && kNumParams == 782 && sizeof(expected) / sizeof(*expected) == 47);
+static_assert(kNumSoundParams == 735 && kTensorEnd == 782 && kNumParams == 788 && sizeof(expected) / sizeof(*expected) == 47);
 
 int verify(SubdestrucktProcessor& p) {
   if (p.getParameters().size() != kNumParams) return 0;
   int passed = 0;
-  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+  for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
     const auto& want = expected[i - kNumSoundParams];
     const auto id = static_cast<ParamId>(i);
     auto* a = p.parameters().param(i);
@@ -258,7 +258,7 @@ void testUi04Coverage(const std::string& mapPath) {
       same = same && k < kNumParams && id == paramSpec(k).stableId;
       ++listed, ++k;
     }
-    const bool ok = kNumParams == 782 && kNumSoundParams == 735 && static_cast<int>(ids.size()) == kNumParams && listed == kNumParams && same;
+    const bool ok = kNumParams == 788 && kNumSoundParams == 735 && static_cast<int>(ids.size()) == kNumParams && listed == kNumParams && same;
     TK_CHECK(ok);
     tk::result("UI04-INV", ok, "registre compile : %d parametres, %zu StableID uniques ; liste figee : %d, identique (ordre) %d", kNumParams, ids.size(), listed, same);
   }
@@ -275,7 +275,8 @@ void testUi04Coverage(const std::string& mapPath) {
   std::map<int, Recipe> found;
   std::map<int, int> seenCount;
   int states = 0, inactChecks = 0, inactViol = 0;
-  int processVisits = 0;
+  int processVisits = 0, performanceStates = 0;
+  std::set<int> performanceTypes;
   int soundContexts = 0, soundStates = 0, tensorContexts = 0, tensorStates = 0, tensorChecks = 0;
   bool tensorInventory = m.numTabs(3) == 1 && m.numSubContexts(3, 0) == 4;
   std::string inactFirst;
@@ -283,6 +284,10 @@ void testUi04Coverage(const std::string& mapPath) {
   std::function<void(const Ctx&, std::vector<std::pair<ParamId, float>>, int, const std::set<int>&)> explore =
       [&](const Ctx& c, std::vector<std::pair<ParamId, float>> drivers, int depth, const std::set<int>& parentVisible) {
         ++states;
+        if (c.s == 0 && depth == 1 && filterTypeId(drivers.back().first) && drivers.back().second == 5) {
+          ++performanceStates;
+          if (p.parameters().base(idx(drivers.back().first)) == 5) performanceTypes.insert(idx(drivers.back().first));
+        }
         std::set<int> vis;
         for (auto* b : m.visibleControls()) vis.insert(idx(b->boundId()));
         if (c.s == 3) {
@@ -350,7 +355,7 @@ void testUi04Coverage(const std::string& mapPath) {
     explore(c, {}, 0, {});
     if (c.s == 1 && c.t == 3) {
       // TYPE V5. All settings of each active module are available at once.
-      const int expected = c.sub == 9 ? 1 : 1 + 20 + 32 + 2 * 16 + (c.sub >= 6);
+      const int expected = c.sub == 9 ? 1 : 1 + 21 + 37 + 2 * 16 + (c.sub >= 6);
       if (states - start == expected) ++processVisits;
     }
     if (c.s == 3) {
@@ -363,15 +368,18 @@ void testUi04Coverage(const std::string& mapPath) {
   }
   std::vector<std::string> missing;
   for (int i = 0; i < kNumParams; ++i) {
-    const bool tensor = i >= kNumSoundParams;
+    const bool tensor = i >= kNumSoundParams && i < kTensorEnd;
     if (!found.count(i) || seenCount[i] <= 0 || (found.at(i).c.s == 3) != tensor ||
         isTensorParam(static_cast<ParamId>(i)) != tensor)
       missing.push_back(paramSpec(i).stableId);
   }
   const bool exactUi = missing.empty() && found.size() == kNumParams && tensorInventory;
   const int host = tensor_host_access::verify(p);
-  const bool cov = exactUi && processVisits == 10 && soundContexts == 99 && soundStates == 850 - 254 + 769 - 146 + 135 + 1 && tensorContexts == 4 && tensorStates == 300 &&
-                   ctxs.size() == 103 && states == 1655 && host == 47;
+  const bool cov = exactUi && processVisits == 10 && soundContexts == 99 && soundStates - performanceStates == 850 - 254 + 823 - 146 + 135 + 1 && tensorContexts == 4 && tensorStates == 300 &&
+                   ctxs.size() == 103 && states - performanceStates == 1709 && performanceStates == 3 &&
+                   performanceTypes.size() == 3 && states == 1712 && host == 47;
+  tk::info("UI04-COV : hors ajouts PERFORMANCE %d, PERFORMANCE +%d (%zu filtres), PROCESS %d/10",
+           states - performanceStates, performanceStates, performanceTypes.size(), processVisits);
   tk::info("UI04-COV : son %d contextes / %d etats, TENSOR %d contextes / %d etats, inventaire 29 commandes par piste %d",
            soundContexts, soundStates, tensorContexts, tensorStates, tensorInventory);
   TK_CHECK(cov);
@@ -599,7 +607,7 @@ void testUi04Layout() {
     juce::MemoryBlock b;
     fx.p.getStateInformation(b);
     for (int i = 0; i < kNumParams; ++i) fx.p.parameters().param(i)->removeListener(&cnt);
-    const bool ok = views == 24 * 103 && tensorViews == 24 * 4 && (kNumParams + 2) / 3 == 261 && a == b && cnt.changes == 0 && cnt.gestures == 0 && fx.p.canUndo() == undo0 && destroyed == 0;
+    const bool ok = views == 24 * 103 && tensorViews == 24 * 4 && (kNumParams + 2) / 3 == 263 && a == b && cnt.changes == 0 && cnt.gestures == 0 && fx.p.canUndo() == undo0 && destroyed == 0;
     TK_CHECK(ok);
     tk::result("UI04-NAV", ok, "%d vues (contextes x 3 tailles x 4 zooms x Inspector ouvert/ferme) + %d selections Inspector : ecritures %d, gestes %d, etat identique %d, pile Undo inchangee %d ; composants detruits par la navigation %d / %zu",
                views, (kNumParams + 2) / 3, cnt.changes, cnt.gestures, a == b, fx.p.canUndo() == undo0, destroyed, guards.size());

@@ -226,9 +226,21 @@ inline std::string canonical(Processor& p) {
     std::string error;
     U1_REQUIRE(!text.empty() && decodeState(text, restored, error));
     U1_REQUIRE(encodeState(restored, "U1", scope) == text);
-    U1_REQUIRE(!decodeState("SUBDESTRUCKT_STATE 11\n" + text, restored, error) && !error.empty());
+    const auto before = restored;
+    error.clear();
+    U1_REQUIRE(!decodeState("SUBDESTRUCKT_STATE 11\n" + text, restored, error));
+    U1_REQUIRE(error == "ligne inconnue : SUBDESTRUCKT_STATE");
+    U1_REQUIRE(restored == before && restored.sourceVersion == before.sourceVersion);
     U1_REQUIRE(encodeState(restored, "U1", scope) == text);
-    proof += text + error + "\n";
+    error.clear();
+    const auto endHeader = text.find('\n');
+    U1_REQUIRE(endHeader != std::string::npos);
+    U1_REQUIRE(!decodeState("SUBDESTRUCKT_STATE 12" + text.substr(endHeader), restored, error));
+    U1_REQUIRE(error == "etat ecrit par une version plus recente (format 12) : refuse, aucune lecture des formats futurs");
+    U1_REQUIRE(restored == before && restored.sourceVersion == before.sourceVersion);
+    U1_REQUIRE(encodeState(restored, "U1", scope) == text);
+    // § 16 : seul le diagnostic historique est reconstitué dans la preuve (23 × 2).
+    proof += text + "etat ecrit par une version plus recente (format 11) : refuse, aucune lecture des formats futurs\n";
   }
   return proof;
 }
@@ -753,7 +765,7 @@ struct Tour {
 // avec les seules substitutions décidées, y compris les témoins inchangés AMP.
 inline void parameterNames() {
   auto p = std::make_unique<Processor>();
-  U1_REQUIRE(kNumParams == 782 && kNumSoundParams == 735 && p->getParameters().size() == kNumParams);
+  U1_REQUIRE(kNumParams == 788 && kNumSoundParams == 735 && p->getParameters().size() == kNumParams);
   std::string params, sources;
   const char* keys[]{"env.wt", "env.fm", "env.aux1", "env.aux2"};
   std::array<int, 4> counts{};
@@ -763,7 +775,12 @@ inline void parameterNames() {
     U1_REQUIRE(param && param == p->getParameters()[i] && param->getParameterIndex() == i);
     U1_REQUIRE(param->getParameterID() == spec.stableId && param->getName(256) == spec.name);
     const std::string key = spec.stableId, name = spec.name;
-    params += key + "\t" + name + "\n";
+    if(i<782) params += key + "\t" + name + "\n";
+    else {
+      constexpr const char* extra[]{"flt.wt.vowel","flt.wt.shift","flt.fm.vowel","flt.fm.shift","flt.gl.vowel","flt.gl.shift"};
+      constexpr const char* labels[]{"FLT WT Vowel","FLT WT Shift","FLT FM Vowel","FLT FM Shift","FLT GLOBAL Vowel","FLT GLOBAL Shift"};
+      U1_REQUIRE(key==extra[i-782] && name==labels[i-782]);
+    }
     for (size_t j = 0; j < counts.size(); ++j) {
       if (key.rfind(std::string(keys[j]) + ".", 0) != 0) continue;
       const auto prefix = "ENV " + std::to_string(j + 1) + " ";
@@ -2282,7 +2299,7 @@ inline void processControls() {
       for(int n=0;n<9;++n){
         visit(m,3,n);
         const auto type=types[n];
-        for(int v=0;v<(n%3?9:5);++v) {
+        for(int v=0;v<(n%3?9:6);++v) {
           set(type,v);
           m.refreshLayout();m.refreshNow();
           if(size.first==1440 && zoom==100 && !inspector)
@@ -2322,7 +2339,7 @@ inline void processControls() {
             }
             if(dynamic_cast<ui::SynapticTrack*>(&c) && selectors.insert(idx(id)).second)tracks.push_back(id);
           }
-          static constexpr int filter[]={0,12,13,15,17},dest[]={0,8,7,10,8,9,11,9,10};
+          static constexpr int filter[]={0,12,13,15,17,12},dest[]={0,8,7,10,8,9,11,9,10};
           U1_REQUIRE(int(boxes.size())==3+(n>=6?2:0)+(n%3?dest[v]:filter[v]));
           std::stable_partition(tracks.begin(),tracks.end(),[&](Id id){return id!=type;});
           for(auto id:tracks) {
@@ -2361,7 +2378,8 @@ inline void processControls() {
         }
         set(type,0);
       }
-      U1_REQUIRE(ids.size()==425 && unified.size()==423);
+      for (int j=782;j<788;++j) U1_REQUIRE(ids.count(j)==1 && unified.count(j)==1);
+      U1_REQUIRE(ids.size()==425+6 && unified.size()==423+6);
       // V5 at maximum density and fully folded. One widget per parameter,
       // including common settings, with no control over either scope or title.
       for(int ch=0;ch<3;++ch)for(bool active:{true,false}) {
@@ -2410,8 +2428,8 @@ inline void processControls() {
         U1_REQUIRE(int(boxes.size())==3+(ch==2?2:0)+(active?38:0));
       }
     }
-  U1_REQUIRE(cases==24*69 && selectors.size()==100 && choices==296);
-  tk::info("PROCESS 24 x 69 etats, 425 commandes dont 423 dans les modules, 100 selecteurs, 296 positions clavier et annulations");
+  U1_REQUIRE(cases==24*72 && selectors.size()==100 && choices==296+3);
+  tk::info("PROCESS 24 x 72 etats, 431 commandes dont 429 dans les modules, 100 selecteurs, 299 positions clavier et annulations");
 }
 
 inline void processArms() {
@@ -2536,7 +2554,7 @@ inline void matrixChecks(){
   U1_REQUIRE(p.currentMod()==single&&page.selectedLink()==single.routes[0].id);
   U1_REQUIRE(p.undo());m.refreshNow();U1_REQUIRE(p.currentMod().routes.empty());
   std::array<std::vector<Id>,7> domains;
-  for(int i=0;i<kNumParams;i++)if(paramModulatable(Id(i))&&!(i>=idx(Id::Macro1)&&i<=idx(Id::Macro4)))
+  for(int i=0;i<782;i++)if(paramModulatable(Id(i))&&!(i>=idx(Id::Macro1)&&i<=idx(Id::Macro4)))
     domains.at(Net::domainOf(Id(i))).push_back(Id(i));
   for(auto& d:domains)U1_REQUIRE(d.size()>=2);
   for(int n=1;n<=64;n++){
@@ -2837,7 +2855,7 @@ inline void continuousDrags(){
     std::set<std::string> seen,tested;
     for(int sub=0;sub<pages[tab];sub++){
       visit(m,tab,sub);
-      int variants=tab==3&&sub<9?(sub%3?8:4):1;
+      int variants=tab==3&&sub<9?(sub%3?8:5):1;
       for(int variant=1;variant<=variants;variant++){
         if(tab==3&&sub<9)set(types[sub],variant);
         m.refreshLayout();refresh();
@@ -2902,7 +2920,8 @@ inline void continuousDrags(){
     for(auto& id:seen)if(!tested.count(id))tk::info("C1-ABSENT %d %s",tab,id.c_str());
     if(seen!=tested||tested.empty())++failed;
     static constexpr int expected[]={12,57,82,316,60};
-    U1_REQUIRE(int(tested.size())==expected[tab]);
+    if(tab==3) for(int j=782;j<788;++j) U1_REQUIRE(tested.count(paramSpec(j).stableId)==1);
+    U1_REQUIRE(int(tested.size())==expected[tab]+(tab==3?6:0));
     tk::info("C1-PAGE %d %d",tab,int(tested.size()));
   }
   check(!failed,("C1 courses en echec ou pages incompletes : "+std::to_string(failed)).c_str());
@@ -2972,7 +2991,7 @@ inline void run() {
   };
   std::string nameError;
   const bool names = attempt(parameterNames, nameError);
-  tk::result("U1-NOM-01", names, "%s", names ? "782 identifiants, 52 noms longs et courts, 4 sources, AMP intact" : nameError.c_str());
+  tk::result("U1-NOM-01", names, "%s", names ? "788 identifiants, 52 noms longs et courts, 4 sources, AMP intact" : nameError.c_str());
   std::string accessError, stateError, audioError;
   const bool access = attempt([] { visibility(); scalarTests(); }, accessError);
   const bool state = attempt(states, stateError);

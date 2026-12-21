@@ -424,6 +424,13 @@ for lane in "ABCD":
 # v10 : choix de lecture du projet, indépendant des quatre sorties v9.
 B("TensorEnabled", "tensor.enabled", "TENSOR On/Off", df=0, auto=True, ver=10, rnd=False, group="tensor")
 
+# v11. The sound resumes after the closed TENSOR section.
+for loc, label, stage in (("Wt", "WT", 1), ("Fm", "FM", 2), ("Gl", "GLOBAL", 4)):
+    key = "flt." + loc.lower()
+    args11 = dict(ver=11, rnd=False, rates="CA", group=key, stage=stage)
+    F(f"Flt{loc}Vowel", key + ".vowel", f"FLT {label} Vowel", "lin", 0, 1, 0, **args11)
+    F(f"Flt{loc}Shift", key + ".shift", f"FLT {label} Shift", "st", -12, 12, 0, dom="Semi", **args11)
+
 # ------------------------------------------------------------------ sorties
 def cstr(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -453,6 +460,14 @@ for p in P:
             mn=num(p["mn"]), mx=num(p["mx"]), df=num(p["df"]), sm=num(p["smooth"]), auto="true" if p["auto"] else "false",
             ver=p["ver"], dom=p["dom"], rates=rates, rnd="true" if p["rnd"] else "false", scale=num(p["scale"]),
             hmn=num(p["hmn"]), hmx=num(p["hmx"]), ch=cstr(p["choices"]), grp=cstr(p["group"]), stage=p["stage"]))
+# The two locked prefixes remain verbatim. Extend only the three non-automatable lists.
+for key in ("flt.wt.type", "flt.fm.type", "flt.gl.type"):
+    p = next(item for item in P if item['sid'] == key)
+    assert p["typ"] == "Choice" and not p["auto"] and p["mx"] == p["hmx"] == 4
+    p["mx"] = p["hmx"] = 5
+    p["choices"] += "|F5 Formant"
+    lines.append(f'SBD_EXTEND({p["enum"]}, {cstr(key)}, 5, {cstr(p["choices"])})')
+
 # U1 A1. Les anciens objets Git restent exigés sur une copie de la table
 # où seul le troisième champ de chacun des 52 couples autorisés est inversé.
 def check_table(data):
@@ -466,7 +481,7 @@ def check_table(data):
              for n, key in enumerate(("wt", "fm", "aux1", "aux2"), 1)
              for sid, title in suffixes.items()}
     raw = data.splitlines(keepends=True)
-    if len(raw) != 789:
+    if len(raw) != 798 or raw[789:] != [(row + "\n").encode() for row in lines[789:]]:
         raise SystemExit("Effectif de ParamTable.inc incorrect")
     old = raw.copy()
     for i, row in enumerate(raw):
@@ -492,7 +507,9 @@ def check_table(data):
     ):
         if blob(old, n) != previous or blob(raw, n) != current:
             raise SystemExit(f"Double contrôle du préfixe de {n} lignes en échec")
-    if hashlib.sha256(data).hexdigest() != "505741d015e3f0dc384ee52b9a8326f0ccc1880d049296fdb82f615991b72633":
+    if hashlib.sha256(data).hexdigest() != "9c0b0cee4c54f29ac3adb243e2c26cf17a9d247cfc04a6a9054b5c7c2d47b3c7":
+        raise SystemExit("Table Formant différente de la prévision")
+    if hashlib.sha256(b"".join(raw[:789])).hexdigest() != "505741d015e3f0dc384ee52b9a8326f0ccc1880d049296fdb82f615991b72633":
         raise SystemExit("Table complète différente de la prévision A1")
 
 

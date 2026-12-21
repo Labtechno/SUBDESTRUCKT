@@ -102,7 +102,7 @@ struct Analysis {
   bool enabled(int n) const { return n == 0 || n == kNodeBUS || p(at(tunes[n-1], 10)) >= .5; }
   bool effectiveMod(size_t i) const {
     const auto& r = s.mod.routes[i];
-    if (idx(r.dest) < 0 || idx(r.dest) >= kNumSoundParams || modStatus[i] != ModInactive::Active || r.depth == 0) return false;
+    if (!soundIndex(idx(r.dest)) || modStatus[i] != ModInactive::Active || r.depth == 0) return false;
     if (!possible[static_cast<size_t>(r.source)]) {
       // A zero macro may still contribute through inversion, an offset, or a custom curve's origin.
       const float origin = r.invert ? 1.f : 0.f;
@@ -259,6 +259,8 @@ RandomContext computeRandomContext(const PluginState& s, RandomContextPurpose pu
         } else put(fp(FltOff::Spread),false);
         break;
       case 3: add({FltOff::F3Mode,FltOff::Cutoff,FltOff::Res,FltOff::Key,FltOff::Drive,FltOff::Bias,FltOff::Char}); break;
+      case 5:
+        put(vowelFor(f)); put(shiftFor(f)); add({FltOff::Res,FltOff::Key}); break;
       case 4:
         add({FltOff::Cutoff,FltOff::Key,FltOff::Modal,FltOff::Modes,FltOff::Decay,FltOff::Damp,FltOff::Bright,FltOff::Inharm});
         put(fp(FltOff::Freeze), a.p(fp(FltOff::Arm)) >= .5); break;

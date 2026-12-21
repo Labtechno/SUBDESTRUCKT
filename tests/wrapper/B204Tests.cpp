@@ -439,7 +439,7 @@ void testB204Application() {
     // L'Inspector peut ajouter une seconde famille (pattern et cinq
     // sélecteurs à segments). Lire les 47 véritables alias, sans écriture.
     m->showSubContext(3, 0, 0);
-    for (int i = kNumSoundParams; i < kNumParams; ++i) {
+    for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
       m->selectParam(static_cast<ParamId>(i));
       m->refreshLayout();
       for (auto* b : m->visibleControls())
@@ -581,9 +581,20 @@ void testB204Application() {
     validatedOfRef[current].insert(fields[4].toStdString());
   }
   tk::info("PROCESS V5 : %d/27 correspondances, inventaire exact %d",int(v5Aliases.size()),int(pinned));
-  const bool processExact=pinned && v5Aliases.size()==27 && processApplied==402 && processLabels.size()==106 && processChoices.size()==296 &&
-      processShown.size()==425 && processOptions.size()==296 && processBool.size()==31;
-  tk::info("PROCESS : %d/402 applications, %d commandes, %d options, %d Bool",processApplied,int(processShown.size()),int(processOptions.size()),int(processBool.size()));
+  int formantCommands=0,formantProcess=0,formantPerformance=0;
+  for(int j=782;j<788;++j) {
+    const std::string ref=paramSpec(j).stableId;
+    if(processLabels.count(ref) && processLabels.at(ref)==(j%2?"SHIFT":"VOWEL") && soundIds.count(j)) ++formantCommands;
+  }
+  for(const auto* slot:{"flt.wt.type","flt.fm.type","flt.gl.type"}) {
+    const auto option=k2(slot,"5");
+    if(processChoices.count(option) && processChoices.at(option)=="Formant") ++formantProcess;
+    if(optShown.count(option) && optShown.at(option).count("F5 FORMANT")) ++formantPerformance;
+  }
+  tk::info("Formant : commandes %d/6, PROCESS %d/3, PERFORMANCE %d/3",formantCommands,formantProcess,formantPerformance);
+  const bool processExact=formantCommands==6 && formantProcess==3 && formantPerformance==3 && pinned && v5Aliases.size()==27 && processApplied==411 && processLabels.size()==112 && processChoices.size()==299 &&
+      processShown.size()==431 && processOptions.size()==299 && processBool.size()==31;
+  tk::info("PROCESS : %d/411 applications, %d commandes, %d options, %d Bool",processApplied,int(processShown.size()),int(processOptions.size()),int(processBool.size()));
   int crossApplied=0;
   for(const auto& e:labels::table()) {
     if(std::string(e.location).find("(U1 A4)")==std::string::npos) continue;
@@ -725,6 +736,11 @@ void testB204Application() {
       }
       if (e.option >= 0) {
         // The old names and new variants are both pinned by LBL-TABLE.
+        if(oldProcess && e.option==5 && (ref=="flt.wt.type" || ref=="flt.fm.type" || ref=="flt.gl.type") && fam=="SYNAPTIC TRACK") {
+          if(lab=="F5 FORMANT" && optShown[k2(ref,"5")].count(lab)) ++ev.appliedOpt;
+          else ++ev.notApplied;
+          continue;
+        }
         if(oldProcess && fam=="SYNAPTIC TRACK" && processChoices.count(k2(ref,std::to_string(e.option)))) {
           ++ev.appliedOpt;
           continue;
@@ -870,7 +886,7 @@ void testB204Application() {
   tk::info("P1-APPLY / B204-APPLY : son %d, T5 %d commandes, %d alias, %d legendes, %d options, %d hors registre montes, %d contextes, %d etats, %d ecarts",
            int(soundIds.size()), int(tensorIds.size()), int(aliases.size()), int(tensorLabels.size()),
            int(tensorOptions.size()), int(mounted.size()), t5Contexts, t5States, t5Bad);
-  const bool invariants = modExact && processExact && crossExact && fmExact && wtExact && t5Exact && soundIds.size() == 735 && m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
+  const bool invariants = modExact && processExact && crossExact && fmExact && wtExact && t5Exact && soundIds.size() == 741 && m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
   {
     const int applied = p1.appliedCtl + p1.appliedVariant + p1.appliedOpt + p1.appliedOut;
     const bool closed = p1.deferredSeen == deferredP1();
@@ -890,7 +906,7 @@ void testB204Application() {
     const bool closed = all.deferredSeen == deferredAll();
     const bool retiredClosed = all.retiredSeen == retiredR2J() && all.retiredStill == 0;  // liste R2-J fermée : chaque ligne retrouvée, absente
     const bool ok = invariants && all.total == 2214 + 2 + 66 /* R2-K : K-LABEL-ADDITIONS.csv */ + 630 /* R2-M : M-LABEL-ADDITIONS.csv */ +
-                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ + 1 /* T5b */ + 100 /* U1 A2 */ + 156 /* U1 A3 */ + 54 /* U1 A4 */ + 402 /* U1 A5 */ + 198 /* U1 A6 */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ + 1 /* T5b */ + 100 /* U1 A2 */ + 156 /* U1 A3 */ + 54 /* U1 A4 */ + 402 /* U1 A5 */ + 198 /* U1 A6 */ + 12 /* Formant */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
                     held == 0 && retiredClosed;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,

@@ -14,12 +14,23 @@ class Formant {
       {684,1256,2503}, {530,1718,2558}, {365,1961,2644}, {308,2064,2976},
       {300,1750,2120}, {381,1417,2235}, {383,793,2283}, {315,764,2027}}};
 
+ private:
+  // Identical operands for the seven fixed intervals. No lazy local static
+  // or first-use guard in the render loop.
+  inline static const std::array<Triplet, 7> logRatios_ = [] {
+    std::array<Triplet, 7> result{};
+    for (size_t i=0; i<result.size(); ++i)
+      for (size_t j=0; j<3; ++j)
+        result[i][j] = std::log2(vowels[i+1][j]/vowels[i][j]);
+    return result;
+  }();
+
+ public:
   static Triplet segment(size_t i, double t) noexcept {
     const double w = t*t*(3.0 - 2.0*t);
     Triplet hz{};
     for (size_t j=0; j<3; ++j) {
-      const auto a = vowels[i][j], b = vowels[i+1][j];
-      hz[j] = a * std::exp2(w * std::log2(b/a));
+      hz[j] = vowels[i][j] * std::exp2(w * logRatios_[i][j]);
     }
     return hz;
   }
@@ -50,16 +61,28 @@ class Formant {
       const auto i = std::min(size_t(u), size_t(6));
       base_ = segment(i, u-double(i));
     }
-    shift_ = shift;
-    res_ = res;
-    key_ = key;
-    tracked_ = tracked;
-    width_ = width;
-    const double move = shift + (key == 0 ? 0 : 12.0*key*std::log2(tracked/261.6255653005986));
-    damping_ = 1.0 / (5.0 + 19.0*res);
-    for (size_t ch=0; ch<(width == 0 ? 1u : 2u); ++ch) {
-      const auto semis = std::clamp(move + (ch ? -width : width), -24.0, 24.0);
-      const auto ratio = std::exp2(semis / 12.0);
+    // The transposition is independent of the moving vowel. Invalidate
+    // both channel factors on reset and whenever any operand changes.
+    const size_t channels = width == 0 ? 1u : 2u;
+    const bool transpose = first || shift != shift_ || key != key_ || tracked != tracked_ || width != width_;
+    double move = 0;
+    if (transpose) {
+      shift_ = shift;
+      key_ = key;
+      tracked_ = tracked;
+      width_ = width;
+      move = shift + (key == 0 ? 0 : 12.0*key*std::log2(tracked/261.6255653005986));
+    }
+    if (first || res != res_) {
+      res_ = res;
+      damping_ = 1.0 / (5.0 + 19.0*res);
+    }
+    for (size_t ch=0; ch<channels; ++ch) {
+      if (transpose) {
+        const auto semis = std::clamp(move + (ch ? -width : width), -24.0, 24.0);
+        ratio_[ch] = std::exp2(semis / 12.0);
+      }
+      const auto ratio = ratio_[ch];
       for (size_t j=0; j<3; ++j) {
         const double g = std::tan(radians_ * (base_[j]*ratio));
         const double a = 1.0 / (1.0 + g*(g + damping_));
@@ -94,6 +117,7 @@ class Formant {
   std::array<std::array<Coeff,3>,2> coeff_{};
   std::array<std::array<State,3>,2> state_{};
   Triplet base_{};
+  std::array<double,2> ratio_{};
   double radians_=kPi/48000, step_=1./240, position_=-1;
   double damping_=0, shift_=0, res_=0, key_=0, tracked_=0, width_=0;
 };

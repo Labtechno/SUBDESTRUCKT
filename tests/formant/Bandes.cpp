@@ -241,6 +241,279 @@ void stress(double fs) {
 
 }  // namespace
 
+#if defined(FO_MODULE)
+#include "engine/Chain.h"
+using namespace sbd;
+#include "engine/Engine.h"
+#include <memory>
+// Sample the integrated targets at single-frame boundaries. Feed them to
+// a real slot with a known input so that oscillator phase cannot hide a reset.
+void jumpCases(int rate, Quality quality) {
+  using P=ParamId;
+  const P types[]{P::FltWtType,P::FltFmType,P::FltGlType};
+  auto e=std::make_unique<Engine>();
+  const int k=Engine::oversamplingFor(rate,quality);
+  const double fs=rate*k;
+  long checked=0;
+  for(float res:{.2f,1.f}) for(int kind:{0,1,2}) {
+    auto p=ParamValues::defaults();
+    ModMatrixState m;
+    p[P::Lfo1Shape]=4; p[P::Lfo1Rate]=100;
+    for(auto t:types) {
+      p[t]=5; p[P(idx(t)+int(FltOff::Res))]=res;
+      if(kind) {
+        ModRoute r;
+        r.source=kind==1?ModSource::Lfo1:ModSource::ModWheel;
+        r.dest=vowelFor(t); r.rate=ModRate::Audio; r.depth=1.f;
+        CHECK(modAdd(m,r).ok && modRouteStatus(m).back()==ModInactive::Active);
+      }
+    }
+    e->setParameters(p);
+    e->setModMatrixImmediate(*compileModMatrix(m));
+    CHECK(e->prepare(rate,64,quality));
+    FilterSlot slot;
+    slot.configure(fs);
+    FilterContext c;
+    c.fs=fs;
+    std::array<double,kNumParams> values{};
+    std::copy(p.v.begin(),p.v.end(),values.begin());
+    for(int i=0;i<.003*fs;i++){
+      double l=0,r=0;
+      slot.process(l,r,values.data(),idx(types[0]),c);
+    }
+    Reference ref;
+    const int half=64*int(std::ceil(.024*rate/64));
+    double pos=0,prev=0;
+    bool up=false,down=false;
+    for(int i=0;i<64+2*half;++i) {
+      const bool on=i>=64 && i<64+half;
+      bool edge=i==64 || i==64+half;
+      if(!kind && edge) {
+        for(auto t:types) p[vowelFor(t)]=float(on);
+        e->setParameters(p);
+      }
+      auto cc=MidiEvent::controller(0,1,on?127:0);
+      float a=0,b=0;
+      e->process(&a,&b,1,&cc,kind==2 && edge?1:0);
+      const double ramp=std::clamp(double(i-63-(on?0:half))/(rate*.02),0.,1.);
+      const double expected=kind==2?double(on):kind==1?
+        std::clamp(e->testSource(ModSource::Lfo1),0.,1.):i<64?0.:on?ramp:1.-ramp;
+      for(auto t:types) CHECK(std::abs(e->testEffective(vowelFor(t))-expected)<1.e-6);
+      if(expected>.99) up=true;
+      if(up && expected<.01) down=true;
+      values[idx(vowelFor(types[0]))]=e->testEffective(vowelFor(types[0]));
+      pos+=std::clamp(expected-pos,-200/fs,200/fs);
+      double x=.12589254117941673*std::sin(2*pi*220*i/fs);
+      double l=x,r=0;
+      slot.process(l,r,values.data(),idx(types[0]),c);
+      double err=l-ref.run(x,frequencies(pos),fs,5+19*double(res));
+      bounded(largestError,err,1.e-5);
+      bounded(largestDelta,err-prev,2.e-5);
+      prev=err;
+      ++checked;
+    }
+    CHECK(up && down);
+  }
+  std::cout<<"FO-jumps "<<checked<<std::endl;
+}
+void engineStress(int rate, Quality quality) {
+  auto owner=std::make_unique<Engine>();
+  auto& e=*owner;
+  using P=ParamId;
+  auto p=ParamValues::defaults();
+  ModMatrixState m;
+  const P types[]{P::FltWtType,P::FltFmType,P::FltGlType};
+  for(auto t:types) {
+    p[t]=5;
+    auto id=[&](FltOff f){ return P(idx(t)+int(f)); };
+    p[id(FltOff::Res)]=1;
+    p[id(FltOff::Key)]=1;
+    p[id(FltOff::Stereo)]=1;
+    p[id(FltOff::Spread)]=1;
+    p[id(FltOff::Exc)]=t==P::FltFmType?2:1;
+    p[id(FltOff::ExcLevel)]=1;
+    p[vowelFor(t)]=.5f;
+  }
+  p[P::Lfo1Shape]=4; p[P::Lfo1Rate]=120;
+  for(int j=0;j<64;j++){
+    ModRoute r;
+    r.dest=P(782+j%6);
+    r.source=ModSource(int(ModSource::Lfo1)+j/6);
+    r.rate=j<16?ModRate::Audio:ModRate::Control;
+    r.depth=j<6?.9f:.01f;
+    CHECK(modAdd(m,r).ok);
+  }
+  auto status=modRouteStatus(m);
+  CHECK(status.size()==64 && std::count(status.begin(),status.end(),ModInactive::Active)==64);
+  e.setParameters(p);
+  auto compiled=compileModMatrix(m);
+  CHECK(compiled->numRoutes==64);
+  e.setModMatrixImmediate(*compiled);
+  CHECK(e.prepare(rate,257,quality));
+  CHECK(e.setup().engineRate==rate*(rate==44100?2:1)*(quality==Quality::High?2:1));
+  int latency=e.setup().latencySamples;
+  float l[257],r[257];
+  double peak=0, tail=0;
+  bool low=false,high=false;
+  for(int sec=0;sec<61;++sec) {
+    if(sec==12 || sec==36) p[types[sec==12?0:1]]=0;
+    if(sec==13 || sec==37) for(auto t:types) p[t]=5;
+    if(sec==60) p[P::Lfo1Rate]=1;
+    for(int i=0;i<rate;i+=257) {
+      auto on=MidiEvent::noteOn(0,(sec&1)?127:0,120);
+      auto off=MidiEvent::noteOff(0,(sec&1)?0:127);
+      MidiEvent events[]{off,on};
+      const bool panic=sec==60 || sec==25;
+      if(panic) events[0]=MidiEvent::allSoundOff(0);
+      if(!panic && i%(257*31)==0) e.requestManualExcite();
+      p[P::FltFmShift]=(i/257)%2?12:-12;
+      e.setParameters(p);
+      const int n=std::min(257,rate-i);
+      e.process(l,r,n,events,i?0:panic?1:2);
+      CHECK(e.setup().latencySamples==latency && e.telemetry().nonFiniteResets.load()==0);
+      const double v=e.testEffective(P::FltGlVowel);
+      low|=v<.05; high|=v>.95;
+      for(int k=0;k<n;++k) for(float x:{l[k],r[k]}) {
+        CHECK(std::isfinite(x) && std::abs(x)<=std::pow(10.,-.01/20.));
+        peak=std::max(peak,std::abs(double(x)));
+        if(sec==60 && i>=rate/2) tail=std::max(tail,std::abs(double(x)));
+      }
+    }
+  }
+  std::cout<<"FO-engine "<<rate<<" "<<int(quality)<<" peak "<<peak<<" final "<<tail
+           <<" panics "<<e.telemetry().panics.load()<<" extremes "<<low<<high<<std::endl;
+  CHECK(low && high && peak>0 && tail<1.e-5 && e.telemetry().panics.load()==2);
+}
+void module(double fs, Quality quality, int loc) {
+  const ParamId base[]={ParamId::FltWtType,ParamId::FltFmType,ParamId::FltGlType};
+  auto type=base[loc];
+  int offset=idx(type);
+  auto p=ParamValues::defaults();
+  std::array<double,kNumParams> e{};
+  std::copy(p.v.begin(),p.v.end(),e.begin());
+  auto set=[&](FltOff f,double v){ e[offset+int(f)]=v; };
+  set(FltOff::Type,5);
+  set(FltOff::Mix,1);
+  set(FltOff::Out,0);
+  set(FltOff::Key,0);
+  set(FltOff::Stereo,0);
+  FilterSlot slot;
+  slot.configure(fs);
+  FilterContext c;
+  c.fs=fs;
+  c.noteHz=c4;
+  auto process=[&](double l,double r) {
+    slot.process(l,r,e.data(),offset,c);
+    CHECK(slot.activeType()==5 && std::isfinite(l) && std::isfinite(r));
+    return std::array<double,2>{l,r};
+  };
+  auto warm=[&]() {
+    slot.reset();
+    for(int i=0;i<fs*.003;i++) process(0,0);
+  };
+  for(int a=0;a<15;++a) for(double r:{.2,0.,1.}) {
+    double v=a/14.;
+    set(FltOff::Res,r);
+    e[idx(vowelFor(type))]=v;
+    warm();
+    size_t len=1;
+    while(len<size_t(fs*2)) len*=2;
+    std::vector<C> out(len);
+    for(int i=0;i<int(2*fs);++i) {
+      auto y=process(i==0,i==0);
+      CHECK(y[0]==y[1]);
+      out[i]=y[0];
+    }
+    sumTest(out,frequencies(v),fs,5+19*r);
+  }
+  for(double r:{.2,1.}) for(double length:{7.,.07,.005}) {
+    set(FltOff::Res,r);
+    e[idx(vowelFor(type))]=0;
+    warm();
+    const int count=int(std::round(length*fs));
+    double v=0,previous=0;
+    Reference ref;
+    for(int i=0;i<=2*count+64;++i) {
+      double target=length==.005 ? double(i>=64 && i<64+count) :
+                    std::clamp(double(i<=count?i:2*count-i)/count,0.,1.);
+      e[idx(vowelFor(type))]=target;
+      v+=std::clamp(target-v,-200/fs,200/fs);
+      double x=.12589254117941673*std::sin(2*pi*220*i/fs);
+      auto y=process(x,0);
+      CHECK(y[1]==0);
+      double err=y[0]-ref.run(x,frequencies(v),fs,5+19*r);
+      bounded(largestError,err,1.e-5);
+      bounded(largestDelta,err-previous,2.e-5);
+      previous=err;
+      ++frames;
+    }
+  }
+  for(int arm:{1,0}) {
+    set(FltOff::Arm,arm);
+    set(FltOff::Key,1);
+    e[idx(vowelFor(type))]=4./7.;
+    e[idx(shiftFor(type))]=-12;
+    c.noteHz=c4/2;
+    warm();
+    for(int i=0;i<4*fs;++i) {
+      auto y=process(i==0,0);
+      if(!i) CHECK(y[0]>0.);
+      if(i>=3*fs) { bounded(largestTail,y[0],1.e-5); CHECK(std::abs(y[0])<1.e-5); }
+    }
+  }
+  ProcessingChain chain;
+  chain.configure(loc,fs,quality);
+  const int latency=chain.latency();
+  ChainFrame observation{};
+  ChainContext cc;
+  cc.observation=&observation;
+  cc.observedChain=loc;
+  cc.fs=fs; cc.quality=quality; cc.noteHz=c4;
+  set(FltOff::Key,0);
+  set(FltOff::Res,.2);
+  e[idx(shiftFor(type))]=0;
+  e[idx(vowelFor(type))]=.5;
+  for(int post:{0,1}) for(int excite:{0,1,2}) for(double level:{0.,1.})
+  for(double mix:{0.,.5,1.}) for(int db:{-24,0,24}) for(int trigger:{1,2}) {
+    set(FltOff::Pos,post);
+    set(FltOff::Exc,excite);
+    set(FltOff::ExcLevel,level);
+    set(FltOff::Mix,mix);
+    set(FltOff::Out,db);
+    chain.reset();
+    Reference ref;
+    const int pre=int(.003*fs);
+    for(int i=-pre;i<128;++i) {
+      double x=i==0?.125:0.,l=x,r=x;
+      cc.manualExcite=i==0 && trigger==2;
+      cc.noteOnEdge=i==0 && trigger==1;
+      chain.process(l,r,e.data(),cc);
+      CHECK(chain.latency()==latency && observation.layout.post==post && observation.layout.type[0]==5);
+      if(i<0) continue;
+      auto& a=observation.values;
+      int start=post?4:0;
+      for(int ch=0;ch<2;ch++) CHECK(a[start+ch]==x);
+      double wet=ref.run(x+((i==0 && trigger==excite)?level:0.),frequencies(.5),fs,8.8);
+      double expect=(x+mix*(wet-x))*std::pow(10.,db/20.);
+      for(int ch=0;ch<2;ch++) bounded(largestError,a[start+2+ch]-expect,1.e-5);
+      if(!db && !mix) CHECK(l==x && r==x);
+    }
+    ++stable;
+  }
+}
+int main(int argc,char** argv) try {
+  CHECK(argc==3);
+  const int host=std::stoi(argv[1]),quality=std::stoi(argv[2]);
+  const double fs=host*(host==44100?2:1)*(quality==2?2:1);
+  jumpCases(host,static_cast<Quality>(quality));
+  engineStress(host,static_cast<Quality>(quality));
+  for(int loc=0;loc<3;++loc) module(fs,static_cast<Quality>(quality),loc);
+  std::cout<<"FO-module "<<host<<" "<<quality<<" bins "<<sums<<" complex "<<largestSum
+           <<" glides "<<frames<<" error "<<largestError<<" delta "<<largestDelta
+           <<" tails "<<largestTail<<" controls "<<stable<<std::endl;
+  return 0;
+} catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+#else
 int main(int argc,char** argv) try {
   CHECK(argc==3);
   const int host=std::stoi(argv[1]),quality=std::stoi(argv[2]);
@@ -268,3 +541,4 @@ int main(int argc,char** argv) try {
   std::cout<<"FO-STABLE "<<stable<<" tail "<<largestTail<<std::endl;
   return 0;
 } catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+#endif

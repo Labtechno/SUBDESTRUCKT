@@ -29,8 +29,8 @@ using Processor = SubdestrucktProcessor;
 void history();
 
 void typed(Processor& p) {
-  TK_CHECK(p.getParameters().size() == 782);
-  if (p.getParameters().size() != 782) return;
+  TK_CHECK(p.getParameters().size() == 788);
+  if (p.getParameters().size() != 788) return;
   int automatic = 0;
   auto file = juce::File::createTempFile(".tensor-midi");
   for (int i = 735; i < 782; ++i) {
@@ -232,7 +232,7 @@ struct Notifications final : juce::AudioProcessorListener, juce::AudioProcessorP
   void clear() { dirty = 0; writes.fill(0); }
   bool counts(int sound, int tensorCount) const {
     for (int i = 0; i < kNumParams; ++i)
-      if (writes[static_cast<std::size_t>(i)] != (i < kNumSoundParams ? sound : tensorCount)) return false;
+      if (writes[static_cast<std::size_t>(i)] != (soundIndex(i) ? sound : tensorCount)) return false;
     return true;
   }
 };
@@ -248,7 +248,7 @@ static PluginState document() {
   route.dest = ParamId::WtX;
   route.depth = 0.25f;
   TK_CHECK(modAdd(s.mod, route).ok);
-  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+  for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
     const auto id = static_cast<ParamId>(i);
     s.params[id] = paramSpec(i).defaultValue == 0.0f ? 1.0f : 0.0f;
   }
@@ -445,8 +445,8 @@ static void run(const juce::File& dir) {
   const auto retained = [&] {
     const auto now = b->snapshotState();
     TK_CHECK(now.tensor == model.tensor &&
-             std::equal(now.params.v.begin() + kNumSoundParams, now.params.v.end(), model.params.v.begin() + kNumSoundParams));
-    TK_CHECK(n.dirty > 0 && std::all_of(n.writes.begin() + kNumSoundParams, n.writes.end(), [](int count) { return count == 0; }));
+             std::equal(now.params.v.begin() + kNumSoundParams, now.params.v.begin()+kTensorEnd, model.params.v.begin() + kNumSoundParams));
+    TK_CHECK(n.dirty > 0 && std::all_of(n.writes.begin() + kNumSoundParams, n.writes.begin()+kTensorEnd, [](int count) { return count == 0; }));
     n.clear();
   };
   bool factory = false, user = false;
@@ -551,7 +551,7 @@ void tensor_project_host::history() {
   const auto initial = c.snapshotState();
   tensor_project_store::Notifications notices(c);
   int separate = 0;
-  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+  for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
     const auto id = static_cast<ParamId>(i);
     if (id == ParamId::TensorMasterSeedHi || id == ParamId::TensorMasterSeedLo) continue;
     const auto v = initial.params[id] == paramSpec(id).minValue ? paramSpec(id).maxValue : paramSpec(id).minValue;
@@ -911,6 +911,7 @@ struct Witness final : juce::AudioProcessorParameter::Listener {
 
 static bool moved(const PluginState& a, const PluginState& b) {
   return !std::equal(a.params.v.begin(), a.params.v.begin() + 735, b.params.v.begin()) ||
+         !std::equal(a.params.v.begin()+782,a.params.v.end(),b.params.v.begin()+782) ||
          a.bank != b.bank || a.routes != b.routes || !(a.mod == b.mod);
 }
 
@@ -1432,7 +1433,7 @@ struct Witness final : juce::AudioProcessorParameter::Listener {
   const PluginState sound;
   const std::string preset, links, name, identity;
   const bool dirty, authorized, suspended;
-  std::array<float, 735> normalized{};
+  std::array<float, 788> normalized{};
   int gestures = 0;
 
   Witness(Processor& processor, Notifications& n)
@@ -1440,7 +1441,7 @@ struct Witness final : juce::AudioProcessorParameter::Listener {
         links(protectedLinks(preset, sound.mod)), name(p.presetName()), identity(p.currentPresetIdentity()),
         dirty(p.dirty()), authorized(p.autonomyAuthorized()), suspended(p.autonomySuspended()) {
     static_assert(kNumSoundParams == 735);
-    for (int i = 0; i < 735; ++i) {
+    for (int i = 0; i < 788; ++i) if (soundIndex(i)) {
       auto* a = p.parameters().param(i);
       normalized[static_cast<std::size_t>(i)] = a->getValue();
       a->addListener(this);
@@ -1448,7 +1449,7 @@ struct Witness final : juce::AudioProcessorParameter::Listener {
     meter.clear();  // Après le témoin positif de restauration. Cumul jusqu'à la fin du scénario.
   }
   ~Witness() override {
-    for (int i = 0; i < 735; ++i) p.parameters().param(i)->removeListener(this);
+    for (int i = 0; i < 788; ++i) if (soundIndex(i)) p.parameters().param(i)->removeListener(this);
   }
   void parameterValueChanged(int, float) override {}
   void parameterGestureChanged(int, bool) override { ++gestures; }
@@ -1457,8 +1458,10 @@ struct Witness final : juce::AudioProcessorParameter::Listener {
     const auto now = p.snapshotState();
     TK_CHECK(std::memcmp(now.params.v.data(), sound.params.v.data(), 735 * sizeof(float)) == 0);
     bool same = true;
-    for (int i = 0; i < 735; ++i)
+    for (int i = 0; i < 788; ++i) if (soundIndex(i))
       same &= p.parameters().param(i)->getValue() == normalized[static_cast<std::size_t>(i)];
+    TK_CHECK(std::memcmp(now.params.v.data()+782,sound.params.v.data()+782,6*sizeof(float))==0);
+    TK_CHECK(std::all_of(meter.writes.begin()+782,meter.writes.end(),[](int n){return n==0;}));
     TK_CHECK(same && gestures == 0 && std::all_of(meter.writes.begin(), meter.writes.begin() + 735,
                                                  [](int count) { return count == 0; }));
     TK_CHECK(now.nextRouteId == sound.nextRouteId && now.routes == sound.routes && now.mod == sound.mod);
@@ -1653,7 +1656,7 @@ void testTensorProjectR3() {
     TK_CHECK(dir.deleteRecursively());
   }
   tk::result("T3-R3-01", tk::state().failures == before,
-             "735 parametres ecoutes, preset propre et modifie, autorisation et suspension, banque, capture, "
+             "735 + 6 parametres ecoutes, preset propre et modifie, autorisation et suspension, banque, capture, "
              "12 et 63 liaisons protegees, Reset en lecture, graine, edition, collage, 2 x 14 compositions, refus, Undo/Redo");
 }
 
@@ -1705,7 +1708,7 @@ static void chronology() {
     TK_CHECK(n.dirty == 1 && callbacks == 1);
     for (int i = 0; i < kNumParams; ++i) {
       const auto id = static_cast<ParamId>(i);
-      const int writes = i >= kNumSoundParams && from.params[id] != to.params[id] ? 1 : 0;
+      const int writes = isTensorParam(id) && from.params[id] != to.params[id] ? 1 : 0;
       TK_CHECK(n.writes[static_cast<std::size_t>(i)] == writes);
     }
   };

@@ -784,3 +784,9 @@ tensor.curve_d_speed Choice 9
 tensor.curve_d_polarity Choice 9
 tensor.curve_d_level Int 9
 tensor.enabled Bool 10
+flt.wt.vowel Float 11
+flt.wt.shift Float 11
+flt.fm.vowel Float 11
+flt.fm.shift Float 11
+flt.gl.vowel Float 11
+flt.gl.shift Float 11

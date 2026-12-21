@@ -21,6 +21,8 @@ std::vector<ParamId> filterParamsFor(ParamId typeParam, int type) {
   auto o = [](F f) { return static_cast<int>(f); };
   std::vector<int> v{o(F::Type)};
   switch (type) {
+    case 5: v.insert(v.end(), {idx(vowelFor(typeParam)) - idx(typeParam), idx(shiftFor(typeParam)) - idx(typeParam),
+                               o(F::Res), o(F::Key)}); break;
     case 1: v.insert(v.end(), {o(F::F1Mode), o(F::Cutoff), o(F::Res), o(F::Key)}); break;
     case 2: v.insert(v.end(), {o(F::Cutoff), o(F::CombFb), o(F::CombDamp), o(F::Key), o(F::Detune)}); break;
     case 3: v.insert(v.end(), {o(F::F3Mode), o(F::Cutoff), o(F::Res), o(F::Key), o(F::Drive), o(F::Bias), o(F::Char)}); break;

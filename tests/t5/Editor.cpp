@@ -587,7 +587,7 @@ struct Checks {
           ++variants;
         }
     }
-    T5_CHECK(variants == 188 && index == kNumParams);
+    T5_CHECK(variants == 188 && index == kTensorEnd);
     for (const auto& a : approvedT5) {
       const S name = utf(a.name);
       const int count = name.contains("{A3}") ? 16 : name.contains("{") ? 4 : 1;
@@ -606,7 +606,7 @@ struct Checks {
     // A2 : les fiches WAVETABLE suivent le corpus historique, sans le remplacer.
     const auto& texts = help::texts();
     const auto legacy = 979 + all.size() + 1;
-    T5_CHECK(all.size() == 95 && legacy == 1075 && texts.size() == legacy + 34 + 135 + 17 + 10 + 12 + 14);
+    T5_CHECK(all.size() == 95 && legacy == 1075 && texts.size() == legacy + 34 + 135 + 17 + 10 + 12 + 14 + 6);
     T5_CHECK(help::find("tensor.enabled") == &texts[legacy - 1]);
     const char* added[] = {
         "map", "cell", "size", "position", "blend", "edges",
@@ -658,7 +658,24 @@ struct Checks {
       T5_CHECK(*t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
       ++next;
     }
-    T5_CHECK(next == texts.size());
+    T5_CHECK(next == 1297);
+    for (const auto* chain : {"wt", "fm", "gl"}) {
+      const auto name = S(chain) == "gl" ? S("GLOBAL") : S(chain).toUpperCase();
+      for (bool shift : {false,true}) {
+        const auto key = S("flt.") + chain + (shift ? ".shift" : ".vowel");
+        const auto* t = help::find(key);
+        T5_CHECK(t && t == &texts[next++] && utf(t->ref) == key && utf(t->family) == "NEXUS Micro");
+        T5_CHECK(utf(t->nameFr) == (shift ? utf("Décalage des formants ") : S("Voyelle du filtre ")) + name);
+        T5_CHECK(utf(t->nameEn) == name + (shift ? " formant shift" : " filter vowel"));
+        T5_CHECK(utf(t->phraseFr) == utf(shift ?
+          "Déplacez les trois résonances ensemble. À +12, leurs fréquences doublent sans changer la note jouée." :
+          "Glissez de A à OU en passant par È, É, I, U, EU et O. Dans MATRIX, reliez un LFO lent à VOWEL pour faire parler le son."));
+        T5_CHECK(utf(t->phraseEn) == utf(shift ?
+          "Move all three resonances together. At +12 their frequencies double while the played note stays the same." :
+          "Glide from A to OU through È, É, I, U, EU and O. In MATRIX, route a slow LFO to VOWEL for a talking sound."));
+      }
+    }
+    T5_CHECK(next == 1303 && next == texts.size());
     for (const auto& a : approvedLines)
       T5_CHECK(help::line(a.ref, Lang::Fr) == utf(a.fr) && help::line(a.ref, Lang::En) == utf(a.en));
     return true;
@@ -702,7 +719,7 @@ struct Checks {
       b.m->showSubContext(3, 0, lane);
       T5_CHECK(view.tracks().selected() == lane);
       int count = 0;
-      for (int i = kNumSoundParams; i < kNumParams; ++i) {
+      for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
         const auto id = static_cast<Id>(i);
         auto& c = view.control(id);
         if (!c.isShowing()) continue;
@@ -1171,7 +1188,7 @@ bool insTest() {
   T5_CHECK(pin && reset && enter && lock && learn && add);
   std::set<BoundControl*> aliases;
   constexpr int zooms[]{75, 100, 125, 150};
-  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+  for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
     const auto id = static_cast<Id>(i);
     const auto& spec = paramSpec(id);
     const int zoom = zooms[(i - kNumSoundParams) % 4];
@@ -1309,7 +1326,7 @@ bool accessibility(Fixture& f) {
     f.m->showSubContext(3, 0, track);
     T5_CHECK(accessible(v.tracks(), "CURVE A-D", Role::comboBox, juce::String::charToString("ABCD"[track])));
     T5_CHECK(accessible(v.mode(), "STEPPED / LINEAR", Role::comboBox, v.mode().selected() ? "LINEAR" : "STEPPED"));
-    for (int i = kNumSoundParams; i < kNumParams; ++i) {
+    for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
       auto id = static_cast<Id>(i);
       auto& c = v.control(id);
       if (!c.isShowing() || !params.insert(i).second) continue;

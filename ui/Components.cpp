@@ -116,6 +116,7 @@ juce::String displayValue(ParamId id, float value) {
     const double ms = u == "s" ? v * 1000.0 : v;
     return std::fabs(std::round(ms)) < 1000.0 ? fmtNum(std::round(ms), 0, false) + " ms" : fmtNum(ms / 1000.0, 2, false) + " s";
   }
+  if (isVowel(id)) return fmtNum(v*100.0, 1, false) + " %";
   if (u == "rad") return fmtNum(v, 2, false) + " rad";
   if (u == "st" || u == "ct") return fmtNum(std::round(v), 0, true) + " " + u;
   if (u == "lin" || u == "pos" || u == "bip") {  // NAM-11 : sans unité en façade (units.*), domaine et plage dans l'Inspector
@@ -169,6 +170,10 @@ bool parseValueText(ParamId id, const juce::String& text, float& out) {
   if (num.isEmpty() || num == "-" || num == "+" || num == ".") return false;
   double v = num.getDoubleValue();
   const juce::String rest = t.substring(num.length()).trim();
+  if (isVowel(id)) {
+    if (rest.isNotEmpty() && rest != "%") return false;
+    v /= 100.0;
+  }
   if (rest.startsWithIgnoreCase("k") && !juce::String(s.unit).startsWithIgnoreCase("k")) v *= 1000.0;
   if (std::strcmp(s.unit, "s") == 0 && rest.startsWithIgnoreCase("ms")) v *= 0.001;
   if (std::strcmp(s.unit, "ms") == 0 && rest.equalsIgnoreCase("s")) v *= 1000.0;

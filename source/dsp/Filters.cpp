@@ -30,12 +30,14 @@ double modalRatio(int model, int k) noexcept {
 
 void FilterSlot::configure(double fs) {
   fs_ = fs;
+  formant_.configure(fs);
   for (auto& c : comb_) c.assign(kCombMax, 0.0);
   fadeLen_ = std::max(16, static_cast<int>(std::lround(0.002 * fs)));
   reset();
 }
 
 void FilterSlot::resetStates() noexcept {
+  formant_.reset();
   for (auto& ch : svf_)
     for (auto& s : ch) s = Svf{};
   for (auto& c : comb_) std::fill(c.begin(), c.end(), 0.0);
@@ -136,7 +138,7 @@ void FilterSlot::updateModal(const double* E, int base, double f0) noexcept {
 
 void FilterSlot::process(double& L, double& R, const double* E, int base, const FilterContext& c) noexcept {
   auto P = [&](FltOff o) { return E[base + static_cast<int>(o)]; };
-  const int want = std::min(4, std::max(0, static_cast<int>(P(FltOff::Type) + 0.5)));
+  const int want = std::min(5, std::max(0, static_cast<int>(P(FltOff::Type) + 0.5)));
   if (want != type_ && pendingType_ != want) {  // changement structurel : fondu de sortie, remise à zéro, fondu d'entrée
     pendingType_ = want;
     fadingOut_ = type_ != 0;
@@ -164,11 +166,18 @@ void FilterSlot::process(double& L, double& R, const double* E, int base, const 
     xR += ex;
   }
   const bool dual = P(FltOff::Stereo) >= 0.5;
+  double wL = 0.0, wR = 0.0;
+  if (type_ == 5) {
+    const auto id = static_cast<ParamId>(base);
+    formant_.tune(E[idx(vowelFor(id))], E[idx(shiftFor(id))], P(FltOff::Res), P(FltOff::Key), c.noteHz,
+                  dual, P(FltOff::Spread));
+    wL = formant_.process(0, xL);
+    wR = formant_.process(1, xR);
+  } else {
   const double keyF = std::pow(std::max(c.noteHz, 1.0) / 261.6255653005986, P(FltOff::Key));
   const double fc = P(FltOff::Cutoff) * keyF;
   const double spread = dual ? P(FltOff::Spread) : 0.0;
   const double fcL = clampd(fc * std::exp2(0.5 * spread), 10.0, 0.45 * fs_), fcR = clampd(fc * std::exp2(-0.5 * spread), 10.0, 0.45 * fs_);
-  double wL = 0.0, wR = 0.0;
   switch (type_) {
     case 1:
     case 3: {
@@ -244,6 +253,7 @@ void FilterSlot::process(double& L, double& R, const double* E, int base, const 
       break;
     }
     default: break;
+  }
   }
   energy_ += 0.001 * (0.5 * (wL * wL + wR * wR) - energy_);
   const double mix = P(FltOff::Mix), og = std::pow(10.0, P(FltOff::Out) / 20.0);

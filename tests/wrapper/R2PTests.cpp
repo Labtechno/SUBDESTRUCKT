@@ -679,7 +679,22 @@ void testR2PText() {
     for (int k = 5; k <= 8; ++k)
       if (holdsInternalId(r[static_cast<size_t>(k)], w)) ++internal, bad.push_back("identifiant " + w + " dans " + r[0].toStdString());
   }
-  const bool tableOk = rows > 800 && valid == 1109 + 135 + 17 && valid == static_cast<int>(help::texts().size()) && mismatch == 0 && internal == 0;
+  const char* additional[][5]{
+    {"flt.wt.vowel","Voyelle du filtre WT","Glissez de A à OU en passant par È, É, I, U, EU et O. Dans MATRIX, reliez un LFO lent à VOWEL pour faire parler le son.","WT filter vowel","Glide from A to OU through È, É, I, U, EU and O. In MATRIX, route a slow LFO to VOWEL for a talking sound."},
+    {"flt.wt.shift","Décalage des formants WT","Déplacez les trois résonances ensemble. À +12, leurs fréquences doublent sans changer la note jouée.","WT formant shift","Move all three resonances together. At +12 their frequencies double while the played note stays the same."},
+    {"flt.fm.vowel","Voyelle du filtre FM","Glissez de A à OU en passant par È, É, I, U, EU et O. Dans MATRIX, reliez un LFO lent à VOWEL pour faire parler le son.","FM filter vowel","Glide from A to OU through È, É, I, U, EU and O. In MATRIX, route a slow LFO to VOWEL for a talking sound."},
+    {"flt.fm.shift","Décalage des formants FM","Déplacez les trois résonances ensemble. À +12, leurs fréquences doublent sans changer la note jouée.","FM formant shift","Move all three resonances together. At +12 their frequencies double while the played note stays the same."},
+    {"flt.gl.vowel","Voyelle du filtre GLOBAL","Glissez de A à OU en passant par È, É, I, U, EU et O. Dans MATRIX, reliez un LFO lent à VOWEL pour faire parler le son.","GLOBAL filter vowel","Glide from A to OU through È, É, I, U, EU and O. In MATRIX, route a slow LFO to VOWEL for a talking sound."},
+    {"flt.gl.shift","Décalage des formants GLOBAL","Déplacez les trois résonances ensemble. À +12, leurs fréquences doublent sans changer la note jouée.","GLOBAL formant shift","Move all three resonances together. At +12 their frequencies double while the played note stays the same."}
+  };
+  int added=0;
+  for(const auto& row:additional) {
+    auto* entry=help::find(row[0]);
+    if(entry && std::string(entry->family)=="NEXUS Micro" && std::string(entry->nameFr)==row[1] &&
+       std::string(entry->phraseFr)==row[2] && std::string(entry->nameEn)==row[3] && std::string(entry->phraseEn)==row[4]) ++added;
+  }
+  tk::info("RP-TXT-01 Formant %d/6, table historique %d",added,int(help::texts().size())-6);
+  const bool tableOk = added==6 && help::texts().size()==1303 && rows > 800 && valid == 1109 + 135 + 17 && valid == static_cast<int>(help::texts().size())-6 && mismatch == 0 && internal == 0;
   // (b) les réglages du registre ont tous un texte
   int noText = 0;
   for (int i = 0; i < kNumParams; ++i)
@@ -783,7 +798,7 @@ void testR2PText() {
   const bool tabsOk = fmTitles == std::array<int,3>{3,3,3} && wtTitles == std::array<int, 3>{3, 3, 3};
   tk::info("RP-TXT-01 : titres et gestes WAVETABLE FR et EN %d/%d/%d", wtTitles[0], wtTitles[1], wtTitles[2]);
   TK_CHECK(tabsOk);
-  const bool ok = tabsOk && tensorHelpText() && rig.ok() && tableOk && kNumParams == 782 && noText == 0 && enabledOk &&
+  const bool ok = tabsOk && tensorHelpText() && rig.ok() && tableOk && kNumParams == 788 && noText == 0 && enabledOk &&
                   previews == 1 && probed - enabledProbes == 2167 + 4 * (20 + 6) + 6 * 6 + 1 + 2 * (20 + 6) + 3 * 6 + 4 + 4 + 1 - 34 && uncovered == 0 && notTranslated == 0 && idInBubble == 0;
   TK_CHECK(ok);
   tk::result("RP-TXT-01", ok,
@@ -810,6 +825,7 @@ static bool checkBubbleFit(bool sourceOnly) {
       }
     return -1;
   };
+  int formantBubbles=0;
   int sourceBubbles = 0, tensorBubbles = 0, enabledBubbles = 0, wtBubbles = 0, fmBubbles = 0, crossBubbles = 0, processBubbles = 0, modBubbles = 0, mxBubbles = 0;
   for (const auto& t : help::texts()) {
     const bool source = juce::String(t.ref) == "ui.mx.source";
@@ -837,6 +853,8 @@ static bool checkBubbleFit(bool sourceOnly) {
         const auto tip = help::compose(s, lang);
         if (tip.isEmpty()) continue;
         ++bubbles;
+        ParamId param;
+        if(findParam(t.ref,param) && isFormantParam(param)) ++formantBubbles;
         const auto b = look.getTooltipBounds(tip, {2000, 2000}, huge);
         const auto tl = SymbioticLook::tooltipLayout(tip);
         if (b.getWidth() != static_cast<int>(std::ceil(tl.getWidth())) + 2 * SymbioticLook::kTooltipPadX ||
@@ -867,8 +885,8 @@ static bool checkBubbleFit(bool sourceOnly) {
   }
   const bool ok = sourceBubbles == 4 && SymbioticLook::kTooltipTextMaxW == 360.0f &&
                   boundsBad == 0 && cut == 0 && wide == 0 &&
-                  (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles - crossBubbles - processBubbles - modBubbles - mxBubbles == 3916 && tensorBubbles == 95 * 4 &&
-                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 135 * 4 && crossBubbles == 17 * 4 && processBubbles == 10 * 4 && modBubbles == 12 * 4 && mxBubbles == 14 * 4 && bubbles == 4300 + 14 * 4 + 12 * 4 + 34 * 4 + 135 * 4 + 17 * 4 + 10 * 4));
+                  (sourceOnly || (formantBubbles==24 && bubbles - formantBubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles - crossBubbles - processBubbles - modBubbles - mxBubbles == 3916 && tensorBubbles == 95 * 4 &&
+                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 135 * 4 && crossBubbles == 17 * 4 && processBubbles == 10 * 4 && modBubbles == 12 * 4 && mxBubbles == 14 * 4 && bubbles == 4300 + 24 + 14 * 4 + 12 * 4 + 34 * 4 + 135 * 4 + 17 * 4 + 10 * 4));
   if (sourceOnly) return ok;
   TK_CHECK(ok);
   tk::result("RP-FIT-01", ok,

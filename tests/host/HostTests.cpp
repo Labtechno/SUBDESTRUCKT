@@ -181,7 +181,8 @@ int main(int argc, char** argv) {
       expected[sid] = static_cast<juce::uint32>(v);
     }
   }
-  bool idsOk = static_cast<int>(expected.size()) == sbd::kNumParams;
+  bool idsOk = static_cast<int>(expected.size()) == sbd::kNumParams && sbd::kNumParams == 788;
+  int addedAuto=0, typeManual=0;
   {
     auto inst = create(fmt, d, 48000.0, 256);
     std::map<juce::String, juce::uint32> byName;
@@ -198,6 +199,10 @@ int main(int argc, char** argv) {
         const auto match = order.find(name);
         if (match != order.end() && match->second != productIndex++) idsOk = false;
         byName[name] = static_cast<juce::uint32>(hp->getParameterID().getLargeIntValue());
+        if (match != order.end()) {
+          if (match->second>=782 && prm->isAutomatable()) ++addedAuto;
+          if (sbd::filterTypeId(static_cast<sbd::ParamId>(match->second)) && !prm->isAutomatable()) ++typeManual;
+        }
         if (name.startsWith("TENSOR ") && !automatable.emplace(name, prm->isAutomatable()).second) idsOk = false;
       }
     }
@@ -207,7 +212,7 @@ int main(int argc, char** argv) {
       const bool match = it != byName.end() && expected.count(spec.stableId) && expected[spec.stableId] == it->second;
       if (!match) std::printf("  G-22 identifiant inattendu pour %s\n", spec.stableId);
       idsOk = idsOk && match;
-      if (i >= 735) {
+      if (i >= 735 && i < 782) {
         const auto flag = automatable.find(juce::String(spec.name));
         if (flag == automatable.end() || flag->second != (i <= 741 || i == 781)) {
           std::printf("  G-22 automatisation VST3 inattendue pour %s\n", spec.stableId);
@@ -215,22 +220,29 @@ int main(int argc, char** argv) {
         }
       }
     }
-    idsOk = idsOk && automatable.size() == 47 && productIndex == 782 && order.size() == 782;
+    idsOk = idsOk && automatable.size() == 47 && productIndex == 788 && order.size() == 788 && addedAuto == 6 && typeManual == 3;
     std::printf("  %d parametres exposes par l'interface VST3\n", hostedParams);
   }
   TK_CHECK(idsOk);
-  tk::result(id("G-22").c_str(), idsOk, "identifiants VST3 des %d parametres = liste de reference derivee des StableID ; TENSOR 8 automatisables et 39 non automatisables",
+  tk::result(id("G-22").c_str(), idsOk, "identifiants VST3 des %d parametres = liste de reference derivee des StableID ; TENSOR 8 automatisables et 39 non automatisables, Formant 6/6, TYPE 0/3",
              sbd::kNumParams);
 
   // ---- G-21 : état via l'interface VST3 (IComponent/IEditController), rendu identique après rechargement
-  bool stateOk = false;
+  bool stateOk = true;
   char stateDetail[256] = "instances non creees";
-  {
+  for (int count : {782,788}) {
     auto a = create(fmt, d, 48000.0, 256);
     auto b = create(fmt, d, 48000.0, 256);
-    if (a && b) {
-      for (int k = 0; k < sbd::kNumParams; ++k)
-        if (auto* prm = findParam(*a, sbd::paramSpec(k).name)) prm->setValueNotifyingHost(static_cast<float>((k * 37) % 100) / 99.0f);
+    if (!a || !b) {stateOk=false; continue;}
+    {
+      for (int k = 0; k < sbd::kNumParams; ++k) {
+        auto* prm = findParam(*a, sbd::paramSpec(k).name);
+        if (!prm) { stateOk=false; continue; }
+        if (k>=count) {stateOk &= prm->getValue()==prm->getDefaultValue(); continue;}
+        float x=static_cast<float>((k * 37) % 100) / 99.0f;
+        if (count==782 && sbd::filterTypeId(static_cast<sbd::ParamId>(k))) x=std::round(4*x)/5;
+        prm->setValueNotifyingHost(x);
+      }
       // un bloc traité pour que le processeur reçoive les changements de paramètres, puis état
       {
         a->setRateAndBufferSizeDetails(48000.0, 256);
@@ -249,7 +261,7 @@ int main(int argc, char** argv) {
       const auto ra = render(*a2, 48000.0, 256, 72000);
       const auto rb = render(*b, 48000.0, 256, 72000);
       const bool sameBlob = blobA == blobB;
-      stateOk = sameBlob && same(ra, rb) && peak(ra) > 1e-4;
+      stateOk &= sameBlob && same(ra, rb) && peak(ra) > 1e-4;
       std::snprintf(stateDetail, sizeof stateDetail, "%zu octets ; blob identique %d ; rendu identique %d ; crete %.3g",
                     static_cast<size_t>(blobA.getSize()), sameBlob ? 1 : 0, same(ra, rb) ? 1 : 0, peak(ra));
       std::printf("  etat : %zu octets, blob identique apres rechargement %s, rendu identique %s\n",

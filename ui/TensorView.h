@@ -121,7 +121,7 @@ class TensorView final : public SpaceView, private juce::FocusChangeListener {
   void paintGeneration(juce::Graphics&);
   void selectTrack(int);
   TensorKeys& keys() const { return static_cast<TensorKeys&>(control(ParamId::TensorPattern)); }
-  std::array<std::unique_ptr<juce::Component>, kNumParams - kNumSoundParams> controls_;
+  std::array<std::unique_ptr<juce::Component>, kNumTensorParams> controls_;
   std::array<std::unique_ptr<TensorButton>, static_cast<std::size_t>(TensorCommand::Count)> buttons_;
   SubdestrucktProcessor::TensorEdit edit_;
   tensor::Pattern pattern_;

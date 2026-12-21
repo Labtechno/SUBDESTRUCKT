@@ -36,14 +36,38 @@ const char* qualityName(Quality q) noexcept;
 
 enum class ParamId : int {
 #define SBD_PARAM(e, ...) e,
+#define SBD_EXTEND(...)
 #include "ParamTable.inc"
+#undef SBD_EXTEND
 #undef SBD_PARAM
   Count
 };
 constexpr int kNumParams = static_cast<int>(ParamId::Count);
 constexpr int kNumSoundParams = static_cast<int>(ParamId::TensorTimingDivision);
+constexpr int kTensorEnd = static_cast<int>(ParamId::TensorEnabled) + 1;
+constexpr int kNumTensorParams = kTensorEnd - kNumSoundParams;
+constexpr int kPresetCount = kNumParams - kNumTensorParams;
+constexpr bool soundIndex(int i) noexcept {
+  return (i >= 0 && i < kNumSoundParams) || (i >= kTensorEnd && i < kNumParams);
+}
 constexpr bool isTensorParam(ParamId id) noexcept {
-  return static_cast<int>(id) >= kNumSoundParams && static_cast<int>(id) < kNumParams;
+  return static_cast<int>(id) >= kNumSoundParams && static_cast<int>(id) < kTensorEnd;
+}
+constexpr bool filterTypeId(ParamId id) noexcept {
+  return id == ParamId::FltWtType || id == ParamId::FltFmType || id == ParamId::FltGlType;
+}
+constexpr ParamId vowelFor(ParamId type) noexcept {
+  return type == ParamId::FltWtType ? ParamId::FltWtVowel :
+         type == ParamId::FltFmType ? ParamId::FltFmVowel : ParamId::FltGlVowel;
+}
+constexpr ParamId shiftFor(ParamId type) noexcept {
+  return static_cast<ParamId>(static_cast<int>(vowelFor(type)) + 1);
+}
+constexpr bool isVowel(ParamId id) noexcept {
+  return id == ParamId::FltWtVowel || id == ParamId::FltFmVowel || id == ParamId::FltGlVowel;
+}
+constexpr bool isFormantParam(ParamId id) noexcept {
+  return id >= ParamId::FltWtVowel && id <= ParamId::FltGlShift;
 }
 constexpr int kNumV1Params = 22;  // paramètres du format d'état v1 (0.1.0-b5)
 

@@ -113,28 +113,36 @@ void testEnvelopes2() {
 
 void testHeadroom() {
   // HR-01 : sous +24 dBFS, l'ELP n'est jamais engagée (chemin bit à bit identique au moteur sans ELP)
-  std::mt19937_64 rng(0x4801ULL);
-  unsigned elp = 0;
-  double pk = 0.0;
-  for (int c = 0; c < 50; ++c) {
-    G4Scenario sc;
-    sc.samples = 24000;
-    for (int p = 0; p < kNumParams; ++p) {
-      const auto& sp = paramSpec(p);
-      if (sp.type != ParamType::Float) continue;
-      std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
-      sc.state.params.v[static_cast<size_t>(p)] = u(rng);
+  const auto series = [](int count) {
+    std::mt19937_64 rng(0x4801ULL);
+    unsigned elp = 0;
+    double pk = 0.0;
+    for (int c = 0; c < 50; ++c) {
+      G4Scenario sc;
+      sc.samples = 24000;
+      int draws = 0;
+      for (int p = 0; p < count; ++p) {
+        const auto& sp = paramSpec(p);
+        if (sp.type != ParamType::Float) continue;
+        ++draws;
+        std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
+        sc.state.params.v[static_cast<size_t>(p)] = u(rng);
+      }
+      TK_CHECK(draws == (count == 782 ? 529 : 535));
+      sc.state.params[ParamId::OutGain] = std::min(sc.state.params[ParamId::OutGain], 0.0f);
+      for (ParamId f : {ParamId::FltWtOut, ParamId::FltFmOut, ParamId::FltGlOut}) sc.state.params[f] = std::min(sc.state.params[f], 0.0f);
+      sc.events = {MidiEvent::noteOn(0, 40 + c, 100)};
+      const auto r = renderG4(sc);
+      elp += r.elp;
+      pk = std::max(pk, peak(r.L));
     }
-    sc.state.params[ParamId::OutGain] = std::min(sc.state.params[ParamId::OutGain], 0.0f);
-    for (ParamId f : {ParamId::FltWtOut, ParamId::FltFmOut, ParamId::FltGlOut}) sc.state.params[f] = std::min(sc.state.params[f], 0.0f);
-    sc.events = {MidiEvent::noteOn(0, 40 + c, 100)};
-    const auto r = renderG4(sc);
-    elp += r.elp;
-    pk = std::max(pk, peak(r.L));
-  }
-  const bool hr1 = elp == 0 && pk < 16.0;
-  TK_CHECK(hr1);
-  tk::result("HR-01", hr1, "50 configurations aleatoires a gains <= 0 dB : engagements ELP %u (0 attendu), crete %.2f (< 16) : sortie inchangee par SPEC-HR-01", elp, pk);
+    tk::info("HR-01 %d : 50 configurations, ELP %u, crete %.8f", count, elp, pk);
+    return elp == 0 && pk < 16.0;
+  };
+  const bool original = series(782);
+  const bool extended = series(788);
+  TK_CHECK(original && extended);
+  tk::result("HR-01", original && extended, "50 x 529 + 50 x 535 flottants, gains <= 0 dB, ELP 0 et crete < 16 : historique %d, etendu %d", original, extended);
   // HR-02 : protocole DST-09 sous SPEC-HR-01 : engagements rapportés, garde jamais déclenchée
   std::mt19937_64 r2(0xD57ULL);
   unsigned guard = 0, elp2 = 0, nan = 0;

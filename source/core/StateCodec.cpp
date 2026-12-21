@@ -205,7 +205,7 @@ bool appendTensorSection(std::string& text, const PluginState& state) {
   if (!validateTensorState(state.tensor, error)) return false;
   const auto start = text.size();
   text += "tensor_begin 2\n";
-  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+  for (int i = kNumSoundParams; i < kTensorEnd; ++i) {
     const auto& spec = paramSpec(i);
     const auto v = state.params[static_cast<ParamId>(i)];
     if (!std::isfinite(v) || v < spec.minValue || v > spec.maxValue || v != std::round(v)) return false;
@@ -268,7 +268,7 @@ bool readTensorSection(std::string_view tail, int version, PluginState& state, s
   TensorInput input{tail};
   error = "en-tete d'etat invalide (TENSOR)";
   if (!input.take(version == 9 ? "tensor_begin 1\n" : "tensor_begin 2\n")) return false;
-  const int count = version == 9 ? idx(ParamId::TensorEnabled) : kNumParams;
+  const int count = version == 9 ? idx(ParamId::TensorEnabled) : kTensorEnd;
   for (int i = kNumSoundParams; i < count; ++i) {
     const auto& spec = paramSpec(i);
     int value = 0;
@@ -307,7 +307,7 @@ bool readTensorSection(std::string_view tail, int version, PluginState& state, s
 }  // namespace
 
 bool PluginState::hasTensorData() const {
-  for (int i = kNumSoundParams; i < kNumParams; ++i)
+  for (int i = kNumSoundParams; i < kTensorEnd; ++i)
     if (params[static_cast<ParamId>(i)] != paramSpec(i).defaultValue) return true;
   return tensor != TensorState{};
 }
@@ -491,18 +491,28 @@ std::string encodeState(const PluginState& state, const std::string& writer, Sta
   const bool topologyOff = std::any_of(state.routes.begin(), state.routes.end(), [](const Route& r) { return !r.enabled; });
   // Avec une liaison, un lecteur v8 restitue implicitement ON. Comparer
   // le bit exact pour que toute valeur invalide passe aussi par la validation.
+  const bool extended = [&] {
+    for (auto id : {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType})
+      if (state.params[id] > 4) return true;
+    for (int i = kTensorEnd; i < kNumParams; ++i)
+      if (floatBits(state.params.v[static_cast<size_t>(i)]) != floatBits(paramSpec(i).defaultValue)) return true;
+    return std::any_of(state.mod.routes.begin(), state.mod.routes.end(),
+                       [](const ModRoute& r) { return isFormantParam(r.dest); });
+  }();
   const bool writeTensor = scope == StateScope::Daw && [&] {
+    if (extended) return true;
     if (state.params[ParamId::TensorEnabled] != (tensorLink ? 1.f : 0.f)) return true;
     for (int i = kNumSoundParams; i < idx(ParamId::TensorEnabled); ++i)
       if (state.params[static_cast<ParamId>(i)] != paramSpec(i).defaultValue) return true;
     return state.tensor != TensorState{};
   }();
-  const int writtenVersion = writeTensor ? 10 : tensorLink ? 8 : topologyOff ? 7 : 6;
+  const int writtenVersion = extended ? 11 : writeTensor ? 10 : tensorLink ? 8 : topologyOff ? 7 : 6;
   o += "SUBDESTRUCKT_STATE " + std::to_string(writtenVersion) + "\n";
   o += "writer " + (writer.empty() ? std::string("-") : writer) + "\n";
   o += std::string("scope ") + (scope == StateScope::Daw ? "daw" : "preset") + "\n";
   char buf[200];
-  for (int i = 0; i < kNumSoundParams; ++i) {
+  for (int i = 0; i < (extended ? kNumParams : kNumSoundParams); ++i) {
+    if (!soundIndex(i)) continue;
     const float v = state.params.v[static_cast<size_t>(i)];
     // la valeur lisible est informative uniquement (la lecture utilise les bits)
     std::snprintf(buf, sizeof buf, "param %s 0x%08x %.9g\n", paramSpec(i).stableId, static_cast<unsigned>(floatBits(v)),
@@ -557,7 +567,7 @@ std::string encodeState(const PluginState& state, const std::string& writer, Sta
 bool decodeState(const std::string& text, PluginState& out, std::string& error) {
   PluginState s;  // défauts : migration implicite des sections absentes du format v1
   s.mod = ModMatrixState{};
-  std::array<bool, kNumSoundParams> seen{};
+  std::array<bool, kNumParams> seen{};
   bool haveTopology = false, haveEnd = false, haveScope = false, haveInstance = false, haveModNext = false;
   int version = 0;
   std::string_view rest = text;
@@ -614,6 +624,7 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
       if (!parseHex32(w[2], bits)) return fail("valeur invalide pour " + w[1]);
       const float v = bitsFloat(bits);
       if (!std::isfinite(v) || v < spec.minValue || v > spec.maxValue) return fail("valeur hors plage ou non finie pour " + w[1]);
+      if (version < 11 && filterTypeId(id) && v > 4) return fail("Unsupported filter type for this state version");
       if (seen[static_cast<size_t>(id)]) return fail("parametre duplique : " + w[1]);
       seen[static_cast<size_t>(id)] = true;
       s.params[id] = v;
@@ -621,7 +632,7 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
       if (haveScope || haveTopology || w.size() != 2 || (w[1] != "daw" && w[1] != "preset")) return fail("ligne scope invalide");
       haveScope = true;
       s.hasInstance = w[1] == "daw";
-      if (version >= 9 && !s.hasInstance) return fail("ligne scope invalide (TENSOR v" + std::to_string(version) + ", preset)");
+      if ((version == 9 || version == 10) && !s.hasInstance) return fail("ligne scope invalide (TENSOR v" + std::to_string(version) + ", preset)");
     } else if (k == "topology") {
       std::uint32_t nx = 0;
       if (haveTopology || w.size() != 2 || w[1].rfind("next=", 0) != 0 || !parseUnsigned(w[1].substr(5), nx) || nx == 0)
@@ -694,6 +705,7 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
         m.dest = dest;
       else
         return fail("destination de modulation inconnue : " + w[3]);
+      if (version < 11 && isFormantParam(m.dest)) return fail("Unsupported modulation target for this state version");
       if (!parseFloatHex(w[4], m.depth) || !parseUnsigned(w[5], u) || u >= static_cast<std::uint32_t>(ModCurve::Count))
         return fail("ligne mod invalide (profondeur/courbe)");
       m.curve = static_cast<ModCurve>(u);
@@ -762,9 +774,9 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
   if (!haveEnd || !haveTopology) return fail("etat incomplet");
   if (!v1 && (!haveScope || !haveModNext)) return fail("etat incomplet (scope/modnext)");
   if (!v1 && s.hasInstance != haveInstance) return fail("section instance incoherente avec le scope");
-  if (version >= 9 && !s.tensorSection) return fail("etat incomplet (TENSOR v" + std::to_string(version) + ")");
-  for (int i = 0; i < kNumSoundParams; ++i)
-    if (!seen[static_cast<size_t>(i)] && paramSpec(i).version <= version)
+  if (version >= 9 && s.hasInstance != s.tensorSection) return fail("etat incomplet (TENSOR v" + std::to_string(version) + ")");
+  for (int i = 0; i < kNumParams; ++i)
+    if (soundIndex(i) && !seen[static_cast<size_t>(i)] && paramSpec(i).version <= version)
       return fail(std::string("parametre manquant : ") + paramSpec(i).stableId);
   if (v1) s.hasInstance = false;  // 0.1.0-b5 : aucune préférence d'instance enregistrée
   // migration explicite vers le format 4 (ARCH-G4.3, RF-04) : tout état ou preset antérieur conserve le rendu historique

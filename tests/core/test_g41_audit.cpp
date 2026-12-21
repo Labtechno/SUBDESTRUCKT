@@ -457,7 +457,7 @@ void runAuditTests() {
     }
   }
   int tensorEffective = 0;
-  for (int p = kNumSoundParams; p < kNumParams; ++p) {
+  for (int p = kNumSoundParams; p < kTensorEnd; ++p) {
     if (auditTensor(static_cast<ParamId>(p), renders)) {
       ++tensorEffective;
       ++effective;
@@ -466,7 +466,26 @@ void runAuditTests() {
       tk::info("AUD-01 sans effet audio valide : %s", paramSpec(p).stableId);
     }
   }
-  const bool ok = silent.empty() && kNumSoundParams == 735 && tensorEffective == 47 && effective == 773 && excepted == 9;
+  const int historical = effective;
+  for (int p=782;p<788;++p) {
+    G4Scenario a;
+    a.samples=9600;
+    a.block=64;
+    a.events=baseEvents();
+    a.state.bank="factory:harmonic";
+    a.state.params[ParamId::Op1Level]=.5f;
+    const std::string slot=p<784?"flt.wt":p<786?"flt.fm":"flt.gl";
+    setKey(a.state,slot+".type",5);
+    setKey(a.state,slot+".mix",1);
+    auto b=a;
+    b.state.params.v[p]=(p%2)?12.f:1.f;
+    const auto x=renderG4(a), y=renderG4(b);
+    renders+=2;
+    if (!x.nonFinite && !y.nonFinite && allFinite(x.L) && allFinite(x.R) && allFinite(y.L) && allFinite(y.R) &&
+        peak(x.L)>0 && peak(y.L)>0 && (!th::sameFloats(x.L,y.L) || !th::sameFloats(x.R,y.R))) ++effective;
+    else { silent.emplace_back(paramSpec(p).stableId); tk::info("AUD-01 Formant : %s",paramSpec(p).stableId); }
+  }
+  const bool ok = silent.empty() && kNumSoundParams == 735 && tensorEffective == 47 && historical == 773 && effective == 779 && excepted == 9;
   TK_CHECK(ok);
   tk::result("AUD-01", ok, "%d parametres : %d avec effet audio mesure (dont %d TENSOR), %d exceptions justifiees (armements, criteres dedies), %zu sans effet ; %d rendus",
              kNumParams, effective, tensorEffective, excepted, silent.size(), renders);

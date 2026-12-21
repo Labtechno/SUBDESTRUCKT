@@ -86,8 +86,8 @@ juce::String tensorCaption(ParamId id) {
       "HIGH WORD", "LOW WORD", "LOCKED / EVOLVING", "PITCH / GATE", "A", "B", "C", "D", "RESYNC"};
   static constexpr const char* drift[] = {
       "VARIATION", "PROBABILITY", "DEVIATION", "HALF LIFE", "UNI / BI", "OUTPUT LEVEL"};
-  static_assert(std::size(names) + 4 * std::size(drift) + 1 == kNumParams - kNumSoundParams);
-  static_assert(idx(ParamId::TensorEnabled) == kNumParams - 1);
+  static_assert(std::size(names) + 4 * std::size(drift) + 1 == kNumTensorParams);
+  static_assert(idx(ParamId::TensorEnabled) == kTensorEnd - 1);
   if (id == ParamId::TensorEnabled) return "TENSOR";
   if (!isTensorParam(id)) return {};
   const auto i = static_cast<std::size_t>(idx(id) - kNumSoundParams);

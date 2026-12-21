@@ -96,7 +96,7 @@ const char* randomFamilyName(RandomFamily f) noexcept {
 }
 
 bool paramInFamily(ParamId id, RandomFamily f) noexcept {
-  if (idx(id) < 0 || idx(id) >= kNumSoundParams) return false;
+  if (!soundIndex(idx(id))) return false;
   const char* g = paramSpec(id).group;
   switch (f) {
     case RandomFamily::Wavetable: return std::strcmp(g, "wt") == 0;
@@ -416,7 +416,10 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     } else {
       const double p = mutate ? inten * sc * 0.1 : inten * sc;
       const double draw = rng.uniform(), pick = rng.uniform();
-      if (draw < p) v = static_cast<float>(std::floor(s.minValue + pick * (s.maxValue - s.minValue + 1.0)));
+      // Preserve the historical draws, including their order, even on a Formant slot.
+      if (filterTypeId(id) && before == 5.f) continue;
+      const float top = filterTypeId(id) ? 4.f : s.maxValue;
+      if (draw < p) v = static_cast<float>(std::floor(s.minValue + pick * (top - s.minValue + 1.0)));
     }
     v = sanitize(id, v);
     if (v != before) ++res.changed;
@@ -583,13 +586,13 @@ void UndoStack::push(const PluginState& before, const PluginState& after, const 
     PluginState dst;
     if (domain == HistoryDomain::Tensor) {
       dst.tensor = src.tensor;
-      std::copy(src.params.v.begin() + kNumSoundParams, src.params.v.end(), dst.params.v.begin() + kNumSoundParams);
+      std::copy(src.params.v.begin() + kNumSoundParams, src.params.v.begin() + kTensorEnd, dst.params.v.begin() + kNumSoundParams);
     } else {
       dst = src;
       dst.tensor = {};
       dst.tensorSection = false;
       const auto defaults = ParamValues::defaults();
-      std::copy(defaults.v.begin() + kNumSoundParams, defaults.v.end(), dst.params.v.begin() + kNumSoundParams);
+      std::copy(defaults.v.begin() + kNumSoundParams, defaults.v.begin() + kTensorEnd, dst.params.v.begin() + kNumSoundParams);
     }
     return dst;
   };
