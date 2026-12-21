@@ -1361,3 +1361,36 @@ déjà terminée sans réexécuter le produit. Dans Bandes.cpp et Rendus.cpp, ga
 inchangés pour la crête, le plafond +6 dB, le modèle et la dent de scie à ±3 dB.
 Archiver les deux écarts pour tous les identifiants et leurs extrêmes. Aucune
 modification du produit ni du verdict FO-STABLE ou FO-CPU.
+
+### Formant · « Simple et sûre (Recommandé) », b315ce20, avant calibration
+
+21 décembre 2026 à 13 h 13. Décision du propriétaire et mise en œuvre validée
+par Claude. Les anciennes campagnes sont conservées. Nouvelle table de gain commun
+en fonction de RES et VOWEL uniquement, interpolation continue, lissage de 20 ms,
+aucune détection de signal ni de hauteur. Produit limité à Formant.h et Filters.cpp.
+
+- Rendus.cpp et Bandes.cpp, calibration privée hors produit sur les arbres F2
+  (source 21b12fa3500c5198296a26a5c538a0eee950fd4f). Maximiser par nœud en centièmes
+  de dB entiers inférieurs au premier plafond rencontré. Vérifier les marges sur
+  la dent de scie, les milieux, SHIFT et KEY, bruit, Init stéréo sans normalisation,
+  changements de note et excitations. À RES 1, conserver la réponse F2 sans gain
+  pour ne pas accroître la crête FO-STABLE. Ne jamais ajuster après un résultat
+  valide pour faire passer une mesure CPU.
+- Même grille de 41 472 comparaisons, 5 616 compléments, 72 parcours et 288 variations.
+  Exiger crêtes strictement sous 0 dBFS au module, y compris les deux canaux des
+  parcours et excitations (OUT 0, MIX 100 %). Conserver également les variations
+  historiques de MIX et OUT, dont le cas de contrainte OUT +24, et relever
+  séparément tout dépassement même sur le signal sec. Dent de scie au plus +1 dB
+  du filtre coupé. Niveaux relevés sans autre borne et distribués avec médianes
+  et extrêmes. Contrôler la somme par référence indépendante et conserver les
+  critères de forme, continuité et pente. Comparer les douze FO-STABLE à F2,
+  même scène, sans réduire les autres exigences.
+- run.py, garde CPU 0d9a4751 et tous les témoins intacts. Verdict groupé de toute
+  la batterie privée avant décision. Aucun changement de la barrière officielle.
+
+FO-MATRIX du candidat simple, premier refus de sound==reference dans Registre.cpp
+inchangé. Avant correction, isoler dans Rendus.cpp six démarrages à froid,
+VOWEL à 0,25 et 0,75 directement ou par TENSOR, 2 048 trames de préparation
+silencieuse puis note 60, comparer les 4 096 mots et la destination. Si le défaut
+est confirmé, corriger la seule initialisation du gain et refaire les batteries
+complètes. Ni le témoin ni une assertion de Registre.cpp ne changent.

@@ -444,3 +444,192 @@ de référence (433 fichiers), le dossier audio (201 fichiers) et les quatre var
 du § 16 reste identique avant et après. Les empreintes avant et après reclassement
 sont dans le sous-dossier privé `controles/`. Seuls les deux bancs de niveau ont
 changé entre ces deux relevés. Le produit reste en travail sans commit de livraison.
+
+## 8. Compensation fixe du 21 décembre 2026 après b315ce20
+
+Décision du propriétaire à 13 h 13, « Simple et sûre (Recommandé) ».
+La réponse de Claude clôt la question de 13 h 03. Cette campagne remplace
+la table à 73 hauteurs. Les mesures précédentes et leurs échecs restent au dossier.
+Base locale `2db70595`, arbre source F2 `21b12fa3500c5198296a26a5c538a0eee950fd4f`.
+Déclarations avant mesure dans les deux registres de remise en ordre.
+
+### 8.1 Gain et correction du démarrage
+
+Le gain est le même à gauche et à droite. La table de Formant.h est interpolée
+en dB selon la position VOWEL continue (huit voyelles et sept milieux) et RES
+(0, 0,20, 0,60, 0,85, 1). Aucun suivi de hauteur ni analyse du niveau entrant.
+La cible est actualisée toutes les ⌈Fs/1 000⌉ trames, avec constante de temps
+de 20 ms, déplacement échantillon par échantillon et pente limitée à 1 dB/ms.
+Filters.cpp applique ce facteur au seul signal filtré du type 5 avant MIX et OUT.
+Aucun changement des coefficients, du limiteur, de la garde ou des états.
+
+Sur les copies F2, chaque nœud retient le plus grand centième de dB inférieur
+au plafond de la grille de calibration. 55 nœuds sont limités par les crêtes
+d’Init et 5 par le plafond de la scie. Leurs gains vont de +8,56 à +17,02 dB.
+Les 15 nœuds à RES 1 restent à 0 dB de compensation pour conserver les crêtes
+FO-STABLE de F2. La mesure porte sur les entrées définies, sans garantie de
+marge pour tout signal possible.
+
+Premier refus FO-MATRIX à la ligne 205 de Registre.cpp, `sound==reference`.
+Au démarrage, le gain gardait la première position transitoire de VOWEL pendant
+la préparation silencieuse de TENSOR. Sur WT, FM et GLOBAL, positions 0,25 et 0,75,
+après 2 048 trames de préparation puis note 60, chacun des six cas différait sur
+4 096 mots en comparant réglage direct et modulation. La valeur de prévisualisation
+au repos reste provisoire jusqu’à la première trame active ou excitation.
+Après correction, 0 mot différent sur 24 576. Les 288 cas historiques repassent,
+dont 96 changements. Registre.cpp intact. Toute la batterie a été reprise.
+La grille de niveaux est identique à l’octet près avant et après cette correction.
+
+### 8.2 Niveaux à OUT 0 dB et MIX 100 %
+
+41 472 clés distinctes, 13 824 par entrée. Le banc réinjecte la somme stéréo
+réelle WT + FM d’Init prise avant GLOBAL dans chacun des trois emplacements.
+Les deux premières lignes par signal donnent les écarts efficaces en dB,
+Formant moins la référence. La troisième donne la crête absolue au module.
+Centiles par interpolation linéaire entre rangs de 0 à N−1.
+
+| Signal | Référence ou mesure | Minimum | P05 | P25 | Médiane | P75 | P95 | Maximum |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Scie | Coupé | −20,712857 | −17,993404 | −14,535486 | −12,171584 | −9,064292 | −1,460439 | +0,996391 |
+| Scie | Multimode | −26,516555 | −20,648310 | −15,888593 | −12,622494 | −9,401653 | −2,880791 | +1,817759 |
+| Scie | Crête dBFS | −18,090191 | −18,089529 | −18,049195 | −18,045158 | −18,024604 | −18,022542 | −16,288672 |
+| Bruit | Coupé | −26,169983 | −24,074163 | −21,592628 | −20,123721 | −18,212472 | −15,329705 | −12,255673 |
+| Bruit | Multimode | −15,105955 | −13,922380 | −11,486082 | −7,873312 | −3,773189 | −2,056204 | −0,752959 |
+| Bruit | Crête dBFS | −19,204382 | −19,190418 | −18,841478 | −18,819532 | −18,758201 | −18,624955 | −18,620802 |
+| Init | Coupé | −31,624697 | −25,051612 | −20,576794 | −16,709316 | −11,335833 | −0,142903 | +2,693220 |
+| Init | Multimode | −34,591787 | −25,254458 | −21,136911 | −17,180251 | −12,095451 | −0,759279 | +2,376583 |
+| Init | Crête dBFS | −25,130317 | −22,232884 | −18,227636 | −14,645869 | −10,043928 | −0,270733 | −0,000412 |
+
+Les 41 472 crêtes restent strictement sous 0 dBFS. La plus haute atteint
+−0,000411613 dBFS sur Init, É, MIDI 72, RES 0,20, Dual Mono, SPREAD 1,
+96 kHz High. Marge très faible. Scie maximale sur È, MIDI 72, RES 0,60,
+48 kHz Eco, Linked. Les 5 616 compléments (milieux, SHIFT et KEY) restent
+aussi sous +1 dB, maximum +0,995783 dB. Les niveaux faibles restent à écouter.
+
+Toutes les valeurs sont sur le Mac dans
+`~/DEV/SUBDESTRUCKT-PREUVES-PRIVEES/Formant-Simple-b315ce20/`.
+`grille.csv` contient les identifiants, les niveaux stéréo, les écarts, crêtes et verdicts.
+SHA-256 `d616f52c10ae079f595c0ebbc705bd6e71579a15b9ee78c06ce5836f68998179`.
+`distribution.csv` donne également la distribution par voyelle.
+Qualités 0, 1, 2 pour Eco, Normal, High. Voyelles 0 à 7 dans l’ordre A, È, É, I, U, EU, O, OU.
+
+### 8.3 Dynamique, excitations et contrainte OUT
+
+- 72 parcours de notes rapides ou liées avec DRONE et silences, crête maximale
+  0,49360124, gain indépendant des notes. 288 modulations directes ou MATRIX,
+  pente maximale 0,587670 dB/ms. Le contrôle distingue les trois altérations
+  sur copies (gain absent, saut, première bande modifiée). Ces mesures ne
+  remplacent pas une écoute.
+- 10 800 excitations à OUT 0 dB et MIX 100 %, aucune crête à 1 ou au-dessus.
+  Maximum 0,150191613 en amplitude. Les 12 crêtes FO-STABLE moteur égalent
+  celles de F2, maximum 0,012517228, zéro dépassement et zéro réduction par la garde.
+- 236 520 bandes, erreur maximale de centre 0,011313 Hz, de gain 0,000061 dB.
+  108 812 664 trames de glissement isolé, 108 821 880 au module et 246 528 trames
+  de saut. Sur le module, erreurs maximales 1,73 × 10⁻¹³ en amplitude et
+  1,37 × 10⁻¹⁵ en différence successive.
+
+**Épreuve historique séparée de MIX et OUT.** Les 7 776 comparaisons du signal
+avec le modèle indépendant passent. Deux copies instrumentées du banc relèvent
+aussi la crête réelle à la sortie du module pour F2 et pour le candidat.
+Aucun dépassement à −24 ou 0 dB. À +24 dB, 564 cas supplémentaires atteignent
+ou dépassent 0 dBFS. Le fichier privé `contraintes.csv` contient les 7 776 paires.
+
+| MIX à OUT +24 | Crêtes ≥ 1 sur F2 | Sur le candidat | Nouvelles | Maximum du candidat |
+|---|---:|---:|---:|---:|
+| 0 % | 864/864 | 864/864 | 0 | +5,938200 dBFS |
+| 50 % | 144/864 | 684/864 | 540 | +1,973746 dBFS |
+| 100 % | 0/864 | 24/864 | 24 | +0,049324 dBFS |
+
+Le signal sec de 0,125 multiplié par le gain OUT de +24 dB atteint déjà 1,98111649.
+À MIX 50 %, sa seule moitié atteint 0,99055825. À RES 0,20, VOWEL au milieu
+entre I et U, la compensation de +10,49 dB amplifie la part filtrée. Il s’agit
+de crêtes flottantes internes mesurées avant la suite du traitement. Elles ne
+prouvent pas un écrêtage dans Reason. Aucun changement de MIX ou OUT, aucune
+compression, aucun masquage de ces cas.
+
+### 8.4 Compatibilité et interface
+
+- FO-SON, 16 séries de 792 scènes à 44,1 / 48 / 88,2 / 96 kHz, blocs 64 et 257,
+  commandes fixes puis mobiles, identiques au § 16 à l’octet près. À 88,2 kHz
+  et 512, les 792 scènes supplémentaires ont aussi la même empreinte SHA-256
+  `bd8ade278ae12731ea88e6220b204e1a238ed1700654cda3c4fe853fe5c9f190`.
+  Les cinq paires de WAV d’archives 012, 123, 234, 340 et 401 de 447d450e et
+  625f6c5d restent identiques. La réexportation dans Reason du candidat reste à faire.
+- 500 fichiers codec, 125 presets et 125 états VST3 avec et sans éditeur.
+  82 restaurations v11, 10 refus sans mutation, 18 annulations et rétablissements,
+  6 apprentissages MIDI, 18 valeurs, 6 suppressions et 3 refus de TYPE.
+  Série historique de 433 fichiers, audio de 201 fichiers et 4 variantes
+  de 433 fichiers conformes. Manifeste du § 16 intact avant et après.
+- FO-RT, 22 056 blocs sans allocation, libération, verrou, attente ou entrée-sortie
+  interceptés. FO-UI, 9 contrôles sans échec, 72 dispositions, 282 légendes
+  dont 141 modulées, 18 prises, 4 320 cycles au repos.
+
+### 8.5 FO-CPU · arrêt
+
+144 cas au premier essai valide, 135 PASS, 9 FAIL dont 5 couverts et **4 bloquants**.
+Les 2 016 séries brutes ont été relues séparément, avec le même verdict pour les 144 cas.
+Aucune relance. Les huit FAIL historiques concernent trois Formant modulés à fréquence audio, à vide, à 96 kHz.
+Les identifiants sont ceux de la décision `0d9a4751`. Chaque colonne donne la hausse
+en points de budget. Comparaison aux limites de +0,849216 en médiane et +1,093650
+au 95e centile sur les valeurs non arrondies. Tout FAIL reste inscrit.
+
+| Cas | Médiane F2 | P95 F2 | Médiane candidat | P95 candidat | Garde |
+|---|---:|---:|---:|---:|---|
+| 96000-64-0-V-3LM | 0,693900 | 0,825000 | 0,718800 | 0,856350 | couvert |
+| 96000-64-0-V-3DM | 0,793800 | 1,093650 | 0,856200 | 1,181400 | **médiane et P95 dépassés** |
+| 96000-64-1-V-3LM | 0,600000 | 0,887550 | 0,637500 | 1,006200 | couvert |
+| 96000-64-1-V-3DM | 0,715725 | 0,912450 | 0,793800 | 1,031250 | couvert |
+| 96000-512-0-V-3LM | 0,697659 | 0,764062 | 0,7679625 | 0,811725 | couvert |
+| 96000-512-0-V-3DM | 0,849216 | 0,910144 | 0,9214875 | 1,00468125 | **médiane dépassée** |
+| 96000-512-1-V-3LM | 0,665241 | 0,705450 | 0,686325 | 0,7437375 | couvert |
+| 96000-512-1-V-3DM | 0,792206 | 0,807806 | 0,886725 | 0,9476625 | **médiane dépassée** |
+
+Dans ces huit cas, le surcoût maximal au-delà de la garde vaut +0,0722715 point en médiane
+et +0,087750 au P95. Les trois refus à vide ont en commun le Dual Mono (SPREAD 0,5),
+trois VOWEL modulés par LFO1 et deux jeux de coefficients par filtre.
+Les comparaisons opposent sur le même binaire les filtres coupés aux trois
+filtres actifs. Les colonnes F2 sont celles d’une autre campagne. Elles ne
+permettent pas d’attribuer toute la différence à une opération particulière.
+Le détail privé se trouve dans `cpu/cpu.tsv` et dans les journaux des sept paires.
+
+**Quatrième refus, hors exception.** `96000-512-1-A-3DF`, Cross Metal en charge,
+trois Formant fixes en Dual Mono. Médiane +0,13749375 point, P95 +7,533600
+pour des plafonds de +2 et +5. F2 donnait +0,075384 et +0,078900.
+Les P95 des sept paires, en µs par bloc, expliquent le verdict.
+
+| Paire | Filtres coupés | Trois Formant | Écart en points |
+|---|---:|---:|---:|
+| 1 | 223,875 | 232,250 | +0,15703125 |
+| 2 | 233,333 | 230,583 | −0,05156250 |
+| 3 | 247,083 | 671,041 | +7,94921250 |
+| 4 | 250,792 | 688,750 | +8,21171250 |
+| 5 | 240,416 | 642,208 | +7,53360000 |
+| 6 | 271,208 | 692,875 | +7,90625625 |
+| 7 | 239,708 | 247,333 | +0,14296875 |
+
+Les paires 3 à 6 comptent 126 à 235 blocs sur 2 048 au-dessus de 500 µs avec
+Formant, 64 à 95 sans lui. Aucun dans les paires 1, 2 et 7. Le rang 1 946
+bascule donc dans le groupe lent pour quatre séries avec filtre. La dispersion
+reste admissible pour le juge (R = 0,32735625 ≤ 5 et D = 7,80624375 ≤ 10).
+Impossible d’attribuer cet épisode au Mac ou au produit sur ces seuls relevés.
+Conserver ce FAIL et diagnostiquer sur copie sans rejouer la mesure à l’identique.
+Les 72 cas à 48 kHz passent.
+
+**Proposition groupée.** Profiler sur copie le calcul de gain et les deux canaux
+quand VOWEL bouge. Rechercher une optimisation exacte dans le périmètre actuel,
+prouver l’identité audio au bit près face au candidat mesuré puis refaire toute
+la grille et les 144 cas sans changer de garde. Confirmer également la portée de la
+règle de crête pour OUT +24 dB avant de changer une cible de gain. À MIX 100 %,
+le maximum des 24 cas nouveaux est supérieur de 0,049324 dB à la limite.
+Une réduction locale de 0,05 dB couvrirait ces 24 cas sur cette seule épreuve.
+Elle ne résoudrait pas les 540 cas du mélange à 50 % ni les dépassements
+déjà présents sur le signal sec. Aucune réduction appliquée.
+
+**État de livraison.** Arrêt avant le passage officiel, les 927 comparaisons de sûreté
+du candidat et la nouvelle recette Reason. Les quatre relevés de sûreté de référence
+sont vérifiés. Aucun commit du produit, aucune commande d’installation, aucune
+publication et aucun changement de verrou. Les preuves locales incluent le diff
+des cinq fichiers du candidat (SHA-256
+`5ccff351be8b86b5693a3fd8fab50af130c76056171cee8e9aeebe5132b8d15b`)
+et le relevé CPU (SHA-256
+`2154e120c5c6122a700a368179b0ba8475eda422f9d0a2f36de1884b8b457dc0`).
