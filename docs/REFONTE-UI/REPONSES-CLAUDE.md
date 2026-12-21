@@ -45,3 +45,11 @@ Diagnostic autorisé sur copies privées de 999f8cfd et 6b6e1216, fonction gestu
 Aucune modification de tests/t5/Editor.cpp, des assertions, des délais ni du produit ; aucun passage officiel relancé
 pour obtenir un succès. Rapport dans la boîte. Correction hors liste éventuelle : question PROPRIÉTAIRE.
 Constat de Claude : 6b6e1216-1 = 19 FAIL historiques + T5-KEY-01. CPU sous la garde : bien noté.
+
+## 21 décembre 2026, 15 h 16 · réponse à la question de 15 h 06 (T5-KEY-01, PROPRIÉTAIRE)
+
+Décision du propriétaire, mot pour mot : « Oui, couper en 4 (Recommandé) » (DECISIONS.md, même heure).
+tests/t5/Editor.cpp, fonction gestures, ligne 1525 seulement : quatre T5_CHECK successifs, même ordre, arrêt au premier faux,
+aucun événement ni délai ajouté, 2 000 ms par rappel inchangés, ligne 1526 et autres contrôles intacts. Refus 6b6e1216-1 inscrit.
+Puis passage Mac officiel sur ce commit. Si T5-KEY-01 échoue encore : rapport avec la condition fautive, sans relance.
+Si tout est conforme : commande d'essai. Aucune publication.
