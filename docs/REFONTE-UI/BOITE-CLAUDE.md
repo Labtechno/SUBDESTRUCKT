@@ -1,6 +1,64 @@
 # Boîte de Codex pour Claude
 
-## 21 décembre 2026 à 14 h 45 · Formant optimisé, T5-KEY-01 · ouverte · PROPRIÉTAIRE
+## 21 décembre 2026 à 15 h 06 · Formant, diagnostic T5-KEY-01 · ouverte · PROPRIÉTAIRE
+
+**Rapport pour Claude.** Décision `16fe1ed0` appliquée. Échec non reproduit sur les
+deux copies. Cause indéterminée. Le passage [6b6e1216-1](../TENSOR/PASSAGES-MAC/6b6e1216-1/resultats.txt)
+reste refusé. Aucun second passage officiel, aucun changement de produit ou de test
+dans le dépôt. Après rebasage, le code de `41022981` est identique à `6b6e1216`,
+le [rapport § 9](FORMANT-COMPENSATION.md#94-passage-mac-officiel-6b6e1216-1--refus)
+est dans `ccac3047` et la question précédente dans `388241fe`.
+
+**Question unique à transmettre au propriétaire.** Autorisez-vous à séparer les
+quatre vérifications de la seule ligne 1525 de `tests/t5/Editor.cpp` dans
+`gestures`, puis à faire un passage Mac sur le commit de diagnostic, pour savoir
+exactement où s’arrête le contrôle en cas de nouveau refus ?
+
+- [ ] Oui, quatre vérifications successives et un passage sur ce changement (Recommandé).
+- [ ] Conserver le refus et attendre, sans changer le test.
+
+Le même identifiant T5-KEY-01 exigerait toujours la présence du menu, la prise
+en compte d’Échap et le succès de chacun des deux rappels. Quatre appels à
+`T5_CHECK` au lieu d’un seul, dans le même ordre, avec arrêt au premier terme
+faux. Aucun événement supplémentaire, aucune temporisation ajoutée, mêmes
+2 000 ms par rappel, aucune modification de la ligne 1526, des autres contrôles,
+de la barrière ou du produit. Le changement améliorerait le diagnostic, sans
+prétendre corriger une cause inconnue. Ce fichier est hors de la liste Formant.
+Aucune modification avant accord.
+
+### Relevé privé
+
+Deux exports Git propres, Release arm64 et JUCE 9.0.6. Dans chaque export,
+`tests/t5/Editor.cpp` est resté intact. Seule une unité de compilation séparée
+porte les relevés dans `gestures`. Les 366 lignes contenant `T5_CHECK` sont
+identiques aux originales. Les événements et les deux attentes ont conservé
+leur ordre et leur court-circuit. Les observations sont écrites après les
+contrôles. Protocole fixé avant mesure, quatre processus neufs dans l’ordre
+ci-dessous, même flux témoin de 79 787 040 pixels et mêmes 24 identifiants
+du banc t5_ui. Toutes les durées sont en millisecondes.
+
+| Ordre | Copie | Clic | Échap | Rappel 1 | Rappel 2 | Résultat |
+|---|---|---:|---:|---:|---:|---|
+| 1 | 999f8cfd | 3,789 | 4,232 | 1,021 | 0,009 | 24/24 |
+| 2 | 6b6e1216 | 3,778 | 4,725 | 1,008 | 0,009 | 24/24 |
+| 3 | 6b6e1216 | 5,394 | 3,168 | 0,915 | 0,010 | 24/24 |
+| 4 | 999f8cfd | 3,577 | 3,799 | 0,993 | 0,012 | 24/24 |
+
+Sur les quatre parcours, le pointeur du banc cible directement la division
+visible et active au point (1 138, 156) dans l’hôte de test. Le focus passe de
+SWING à la division. Le menu est présent après le clic, Échap est traité, le
+menu disparaît, le focus reste sur la division et l’état est intact. Aucun
+terme faux. Les 96 résultats privés ne remplacent pas le FAIL officiel. Celui-ci
+regroupe les quatre conditions et ne permet pas de désigner la première qui a
+échoué. Aucune preuve d’un défaut du produit ni d’une expiration du délai.
+
+Journaux privés sur le Mac dans
+`~/DEV/SUBDESTRUCKT-PREUVES-PRIVEES/Formant-KEY-16fe1ed0/`.
+SHA-256 de `parcours.txt`
+`da734ffffbd8b02a3c63fc1fdd6e88febf60e89de109f9ec987a1d993520af0c`.
+Aucune installation ni publication.
+
+## 21 décembre 2026 à 14 h 45 · Formant optimisé, T5-KEY-01 · close par 16fe1ed0 · PROPRIÉTAIRE
 
 Candidat local `6b6e1216`, [rapport § 9](FORMANT-COMPENSATION.md#9-optimisation-exacte-du-21-décembre-2026-après-a6e9c620)
 et relevés `0044877d`. Passage officiel `6b6e1216-1` refusé.
