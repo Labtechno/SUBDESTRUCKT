@@ -633,3 +633,145 @@ des cinq fichiers du candidat (SHA-256
 `5ccff351be8b86b5693a3fd8fab50af130c76056171cee8e9aeebe5132b8d15b`)
 et le relevé CPU (SHA-256
 `2154e120c5c6122a700a368179b0ba8475eda422f9d0a2f36de1884b8b457dc0`).
+
+## 9. Optimisation exacte du 21 décembre 2026 après a6e9c620
+
+Réponse de Claude à 13 h 45 par délégation du propriétaire. La question ouverte
+à 13 h 44 est close. Les neuf FAIL et les 2 016 séries brutes du § 8 sont conservés.
+Le rebasage a porté le rapport `f8a808b4` sur `568b14f4` et la boîte `3dfa0efa`
+sur `4f41db43`. Les empreintes des cinq fichiers de travail n’ont pas changé.
+Déclaration dans le registre de remise en ordre avant le diagnostic.
+
+### 9.1 Cross Metal en charge, trois Formant fixes en Dual Mono
+
+Le premier FAIL valide de `96000-512-1-A-3DF`, P95 +7,5336 points pour +5,
+reste inscrit. Les fichiers d’origine contiennent uniquement des temps écoulés.
+Pour séparer temps de calcul et interruptions, un exemplaire privé de Rendus.cpp
+mesure aussi le temps CPU du fil et du processus autour de processBlock.
+Quatre parcours de 8 192 blocs après chauffe sur la copie non optimisée,
+96 kHz et 512 trames, hors du juge et sans rejouer les sept paires.
+
+| Parcours | P95 écoulé en µs | P95 du fil en µs | Maximum écoulé en µs | Plus grand écart écoulé moins fil en µs |
+|---|---:|---:|---:|---:|
+| Coupé 1 | 219,79 | 220,54 | 397,88 | 60,33 |
+| Formant 1 | 228,54 | 229,17 | 296,79 | 18,29 |
+| Formant 2 | 236,67 | 237,79 | 393,38 | 61,12 |
+| Coupé 2 | 222,62 | 223,33 | 320,29 | 34,21 |
+
+La fenêtre du fil inclut la lecture des deux autres horloges. Les légers écarts
+de signe des centiles sont donc attendus. Aucun des 32 768 blocs ne dépasse
+500 µs. Aucune différence écoulé moins fil n’atteint 100 µs. Ces parcours
+montrent un coût de calcul supplémentaire avec Formant et ne reproduisent pas
+les rafales du premier essai. La cause de ces rafales reste indéterminée.
+Les attribuer à des interruptions ou à une opération du filtre serait prématuré.
+
+### 9.2 Calcul et identité
+
+Le profil sur copie isole les coefficients, les canaux et le gain. À 96 kHz,
+sur la boucle privée de 262 144 trames (médiane de onze parcours), le filtre
+complet en Dual Mono modulé passe de 37,45 à 33,73 ns par trame, puis de 37,34
+à 33,59 dans la paire suivante. Ces temps servent au diagnostic uniquement.
+
+Dans Formant.h, les deux canaux d’une bande sont contigus. Les tangentes
+restent calculées séparément en Dual Mono et partagées en Linked. Cet ordre
+permet au compilateur de traiter les deux canaux ensemble. La transposition
+et le rafraîchissement du gain sont séparés du chemin exécuté à chaque trame.
+Filters.cpp appelle le calcul stéréo et emploie le facteur exact 1 pour le seul
+type 5 à OUT 0 dB. Aucun changement de table, d’interpolation, de lissage,
+de fréquence de suivi de VOWEL, de seuil ou de registre.
+
+- Avant transfert, comparaison des mots de 64 bits des deux versions sur une
+  copie instrumentée. Les sorties de bande ou de canal, le gain et le facteur
+  de sortie du type 5 sont comparés sur les parcours qui les utilisent.
+  Les 96 journaux de grille et les six démarrages à froid correspondent au § 8.
+- Deux exécutables distincts balayent aussi 3 145 728 trames à six fréquences
+  de 44,1 à 192 kHz, avec changements de paramètres, repos et réinitialisations.
+  Les deux sorties brutes, le gain et les deux produits représentent 15 728 640
+  mots identiques. SHA-256 des 125 829 120 octets de chaque fichier
+  `7094de62f3bc0cc2547ff9c962c5f0bc729df19f9dfa09763e6a3aca853138a4`.
+- Après transfert, les 96 journaux produits sans instrumentation, les départs
+  à froid et les 12 relevés supplémentaires de MIX et OUT sont identiques au
+  § 8. Les distributions du § 8.2 restent donc applicables en entier, avec une
+  marge minimale de 0,000412 dB sur Init. Les 10 800 excitations à OUT 0 dB et
+  les 72 parcours de notes restent sous 0 dBFS. Les 564 crêtes internes
+  supplémentaires à OUT +24 dB restent au relevé, sans changement de table.
+- Le VST3 privé, les 500 fichiers codec, les 125 presets et les 125 états hébergés,
+  les 288 cas MATRIX, l’historique, le MIDI, les 22 056 blocs FO-RT et les 9 contrôles
+  d’interface passent. Les 16 séries historiques de 792 scènes, le complément à
+  88,2 kHz et 512 trames et les cinq séries de 433 fichiers sont conformes au § 16.
+  Le dossier audio de 201 fichiers passe aussi. Les 256 empreintes de rendu des
+  128 paires FO-CPU qui comparent les types de filtre sont identiques au § 8.
+
+### 9.3 FO-CPU après optimisation
+
+**136 PASS, 8 FAIL conservés et couverts, aucun autre refus.** Les 144 cas
+sont valides dès le premier essai. Les 2 016 séries brutes ont été relues
+indépendamment. Les maxima des huit exceptions sont +0,825000 en médiane et
++0,943650 au P95, sous les deux gardes inchangées de +0,849216 et +1,093650.
+
+| Cas | Médiane en points | P95 en points | Verdict brut |
+|---|---:|---:|---|
+| 96000-64-0-V-3LM | +0,643650 | +0,881250 | FAIL |
+| 96000-64-0-V-3DM | +0,793800 | +0,943650 | FAIL |
+| 96000-64-1-V-3LM | +0,668700 | +0,812550 | FAIL |
+| 96000-64-1-V-3DM | +0,784275 | +0,931350 | FAIL |
+| 96000-512-0-V-3LM | +0,700396875 | +0,79453125 | FAIL |
+| 96000-512-0-V-3DM | +0,825000 | +0,896100 | FAIL |
+| 96000-512-1-V-3LM | +0,691415625 | +0,717975 | FAIL |
+| 96000-512-1-V-3DM | +0,80938125 | +0,8914125 | FAIL |
+| 96000-512-1-A-3DF | +0,082434375 | +0,06170625 | PASS |
+
+Le dernier cas est celui de Cross Metal en charge. La nouvelle campagne sur
+l’exécutable optimisé respecte +2 et +5. Elle ne modifie pas le FAIL du § 8.5.
+Dossier privé `~/DEV/SUBDESTRUCKT-PREUVES-PRIVEES/Formant-Exact-a6e9c620/`,
+SHA-256 de `cpu/cpu.tsv`
+`826d8bf945ac3c75ad8cc67c971fc01be1b28ef1fd468ea94e84773f3a1f0267`.
+
+### 9.4 Passage Mac officiel 6b6e1216-1 · REFUS
+
+**Un seul nouveau FAIL, T5-KEY-01.** Le commit local mesuré
+`6b6e12160c63ee9a1a48dbfdbe0f1a07022535d1` a été contrôlé en 1 341 secondes
+le 21 décembre de 14 h 20 à 14 h 43. Les [résultats](../TENSOR/PASSAGES-MAC/6b6e1216-1/resultats.txt)
+comptent 705 identifiants distincts, 685 PASS et 20 FAIL. En comparant chaque
+identifiant avec 447d450e-1, 625f6c5d-1 et 999f8cfd-1, on retrouve les 19 FAIL
+historiques et ce seul changement de verdict. Aucune absence. Les 33 passages
+antérieurs du registre contenant T5-KEY-01 le donnaient PASS.
+
+Le journal privé `out/t5/t5_ui.log` donne un échec sur 24 contrôles. Le banc
+a fini les gestes de SWING et l’annulation de sa liste. Il simule un clic JUCE
+au centre de la division de TENSOR puis échoue dans
+[tests/t5/Editor.cpp, ligne 1525](../../tests/t5/Editor.cpp#L1525).
+
+```cpp
+T5_CHECK(Comp::getCurrentlyModalComponent() && key(f, Key::escapeKey) && flushEvents() && flushEvents());
+```
+
+La ligne 1652 remonte le même échec de `gestures(f, mouse)`. Il manque le détail
+du premier terme faux. La liste a pu être absente, la touche Échap non traitée
+ou l’une des deux attentes de rappel asynchrone dépasser 2 000 ms. La ligne 1526
+sur la fermeture, le focus et l’état inchangé n’a donc pas été exécutée.
+Les événements passent par le banc JUCE lui-même. Rien ici ne prouve une erreur
+de disposition du clavier, un défaut du produit ou une terminaison anormale.
+Depuis 999f8cfd, aucun changement de ui/, plugin/ ni tests/t5/.
+
+**Proposition.** Après accord, sur deux copies privées de 999f8cfd et 6b6e1216,
+consigner dans gestures la cible et le focus, la présence de la fenêtre modale,
+puis le retour de la touche et de chaque attente dans l’ordre exact, avec durée.
+Respecter le court-circuit de l’expression, sans ajouter de délai, d’événement
+ni de nouvel essai du passage officiel. Même parcours T5 des deux côtés.
+Revenir avec les traces avant tout changement du banc ou du produit.
+
+Les contrôles T2-CPU-01, T3-CPU-01 et T5B-CPU-01 passent. Les quatre fichiers
+de sûreté extraits de l’archive correspondent octet par octet au § 16, soit
+168 + 168 + 168 + 423 = 927 comparaisons. SETUP est à 2,94 ms contre 2,92,
+TOOLS à 4,28 contre 4,25 et BANK LAB à 2,95 contre 2,92, toujours au-dessus
+de la cible historique de 2 ms.
+
+Arbre source `142a1392f6200e60143053985ade891391150029`,
+plugin `b8647f1e1c297e3c5d9a8b4db1143a9275c1da85`.
+SHA-256 vérifié de l’archive privée
+`1945b87547c879abe26f639bae41335eb66384f4e9250e709957e9df7c98c0bc`.
+Seules les copies documentaires sont débarrassées des chemins personnels et
+espaces finaux. Aucun second passage, aucune modification du contrôle T5, du
+verrou ou de la barrière. Aucune publication, installation ou commande d’essai.
+Les cinq réexports dans Reason restent à faire après un passage conforme.
