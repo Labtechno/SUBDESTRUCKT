@@ -14,3 +14,16 @@ comparée à Multimode). Formant : reprendre la grille complète.
 Bruit blanc et Init complet : borne basse en relevé seulement, sans arrêt (écarts au filtre coupé et à Multimode publiés
 pour tous les cas). Bloquants : zéro écrêtage, au plus +6 dB au-dessus du filtre coupé. Dent de scie : ±3 dB, bloquant.
 Exécuter la grille complète jusqu'au bout et grouper tous les écarts dans un seul rapport.
+
+## 21 décembre 2026, 13 h 13 · réponse à la question de 13 h 03 (PROPRIÉTAIRE, compensation)
+
+Décision du propriétaire, mot pour mot : « Simple et sûre (Recommandé) » (voir DECISIONS.md, même heure).
+- Gain fixe selon RES et la position VOWEL seulement (table interpolée continue), sans hauteur de note ni détection du signal,
+  commun aux deux canaux, lissé 20 ms. Abandon de la table à 73 hauteurs.
+- Gain le plus haut possible sous ces contraintes bloquantes : zéro crête ≥ 0 dBFS au module sur toute la grille
+  (dent de scie, bruit, Init, 72 parcours de notes, excitations) ; FO-STABLE au moins aussi bon que F2 sans compensation ;
+  aucune dent de scie au-dessus de +1 dB du filtre coupé ; FO-CPU sous la garde 0d9a4751 ; anciens types et cinq témoins
+  identiques au bit près.
+- Niveaux (dent de scie, bruit, Init) relevés sans arrêt : distribution complète, médianes et extrêmes au rapport.
+- Grille complète, écarts groupés, puis passage Mac officiel et commande d'essai. L'écoute du propriétaire jugera.
+- Périmètre inchangé : source/dsp/Formant.h, source/dsp/Filters.cpp, tests/formant/. Aucune publication.
